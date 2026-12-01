@@ -62,13 +62,13 @@ function sgUpd(x, patch, extra, now) {
 /* نقطة لفائز الجولة، وتفصيلها في d.sp (g2 و g3) للنتيجة */
 function sgAward(d, winner, seg) {
     if (winner !== 1 && winner !== 2) return {};
-    const u = {}, k = "s" + winner;
-    u[k] = (d[k] || 0) + 1;
+    const u = {}, k = "s" + winner, pts = seg === 4 ? DU_PTS : 1;   /* ضد وند بثلاث نقاط (طلب محمد 1 ديسمبر 2026) */
+    u[k] = (d[k] || 0) + pts;
     const s1 = u.s1 != null ? u.s1 : (d.s1 || 0), s2 = u.s2 != null ? u.s2 : (d.s2 || 0);
     u.bh1 = Math.max(d.bh1 || 0, s2 - s1);
     u.bh2 = Math.max(d.bh2 || 0, s1 - s2);
     const sp = Object.assign({}, d.sp || {}), key = "g" + seg, cur = (sp[key] || [0, 0]).slice();
-    cur[winner - 1]++;
+    cur[winner - 1] += pts;
     sp[key] = cur; u.sp = sp;
     return u;
 }
