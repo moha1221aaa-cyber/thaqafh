@@ -71,7 +71,7 @@ try {
     const g = await until(() => D().sg.q === 2 ? D().sg : null, 5000);
     check("نعم ← الدور لفهد، ويطلع في السجل", g && g.turn === 2 && g.gs.length === 2 && g.gs[1].a === 1 && g.gs[1].p === 1, g && g.gs);
     check("المشاهد يشوف عدد الأسئلة والأجوبة (لا ونعم)", await until(() => fan.evaluate(() => /2/.test(document.querySelector(".du-q")?.textContent || "") && document.querySelectorAll(".du-g").length === 2 && /نعم/.test(document.querySelector(".du-gs").textContent) && /لا/.test(document.querySelector(".du-gs").textContent)), 5000));
-    check("ما فيه وقت يقرر لحاله (بدون tEnd)", !D().sg.tEnd);
+    check("وقت الدور 25 ث (عرض بس، المقدم يقرر)", D().sg.tEnd > 0 && Math.abs(D().sg.tEnd - Date.now() - 25000) < 8000 && D().sg.st === "play", D().sg.tEnd && D().sg.tEnd - Date.now());
     const before = D();
     await dockBtn("فهد عرفها");
     const dn = await until(() => D().sg.st === "done" ? D() : null, 6000);

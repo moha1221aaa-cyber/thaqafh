@@ -785,7 +785,7 @@ function bcNextUpd(x, now, skip) {
     if (bcBoxed(order[next]) && !opened) return null;
     /* shown (أجوبة الأسئلة اللي انكشفت) يبدأ فاضي لكل مواجهة (الشاشة تحتاج المواجهة الحالية بس)، و usedQ بس للطريقة القديمة بدون صناديق */
     const u = Object.assign(bcQuizReset(), {
-        scene: "intro", cur: next, order: order, sceneAt: now, shown: {}, mm: {},
+        scene: "intro", cur: next, order: order, sceneAt: now, shown: {},
         questions: opened ? opened.qs.slice() : pickLiveQuestions(used), gold: opened ? opened.gold.slice() : null
     });
     if (!opened) u.usedQ = used;

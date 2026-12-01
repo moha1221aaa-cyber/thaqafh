@@ -377,7 +377,7 @@ function renderLiveScreenNow() {
     /* نعيد الرسم فقط إذا تغيّر شي مهم (عشان ما ينمسح اللي تكتبه في خانة الإجابة) */
     const applied = d ? (d.order || []).map(o => o.state + (o.applied ? 1 : 0)).join(",") : "";
     const sig = d ? [d.v, d.status, d.scene, d.cur, d.phase, d.qIndex, d.answerer, d.ready1, d.ready2, d.s1, d.s2, applied, me, isAdmin,
-        bcTrack ? 1 : 0, bcSelfMuted ? 1 : 0, bcPolicyMuted ? 1 : 0, JSON.stringify(d.mm || 0), bcMicErr, bcAudioErr, bcJoined ? 1 : 0, bcConnState, bcNetQ >= 5 ? 1 : 0, bcVoiceOn ? 1 : 0, bcDiagOpen ? 1 : 0, bcAnswerOf(d, d.qIndex) ? 1 : 0, bcPredSig(d), bcUndoLive(d) ? BC_UNDO.at : 0].join("|") : "none";
+        bcTrack ? 1 : 0, bcSelfMuted ? 1 : 0, bcPolicyMuted ? 1 : 0, bcMicErr, bcAudioErr, bcJoined ? 1 : 0, bcConnState, bcNetQ >= 5 ? 1 : 0, bcVoiceOn ? 1 : 0, bcDiagOpen ? 1 : 0, bcAnswerOf(d, d.qIndex) ? 1 : 0, bcPredSig(d), bcUndoLive(d) ? BC_UNDO.at : 0].join("|") : "none";
     if (sig === liveLastSig) return false;
     liveLastSig = sig;
 
@@ -562,19 +562,10 @@ ${typeof rxBtnHTML === "function" ? rxBtnHTML(liveMatchesCache[openLiveId]) : ""
 }
 /* تحكم مايكي: يطلع بس في صفحة بداية المواجهة */
 let BC_PUB_LAST = null;
-function bcMicCtlHTML(d) { return bcHostMuteHTML(d) + bcMyMicHTML(d); }
-/* المنظم: زر كتم/فتح لكل متسابق في المواجهة الحالية */
-function bcHostMuteHTML(d) {
-    const o = bcCur(d);
-    if (!amBcHost(d) || !o || !(d.scene === "talk" || d.scene === "countdown" || d.scene === "playing")) return "";
-    const btn = (uid, name) => uid ? `<button class="bc-mybtn ${bcHostMuted(d, uid) ? "muted" : ""}" onclick="bcHostToggleMute(${jsArg(uid)})">${ic(bcHostMuted(d, uid) ? "mic-off" : "mic")} ${escapeHTML(name)}: ${bcHostMuted(d, uid) ? "مكتوم · افتح" : "اكتمه"}</button>` : "";
-    return `<div class="bc-hostmute">${btn(o.uid1, o.p1)}${btn(o.uid2, o.p2)}</div>`;
-}
-function bcMyMicHTML(d) {
-    if (!amBcHost(d) && bcHostMuted(d, currentUser && currentUser.uid)) return `<div class="bc-note">${ic("mic-off")} المنظم كتم مايكك</div>`;
+function bcMicCtlHTML(d) {
     const net = bcConnState === "RECONNECTING" ? `<div class="bc-note">${ic("alert")} النت تقطّع، نرجع نوصل الصوت...</div>`
         : (bcNetQ >= 5 && bcTrack ? `<div class="bc-note">${ic("alert")} النت عندك ضعيف، صوتك ممكن يتقطع</div>` : "");
-    if (bcTrack && bcPolicyMuted) return net + `<div class="bc-note">${ic("mic-off")} مايكك جاهز</div>`;
+    if (bcTrack && bcPolicyMuted) return net + (bcTurnOwner(d) && myLiveNum(d) && bcTurnOwner(d) !== myLiveNum(d) ? `<div class="bc-note">${ic("mic-off")} مايكك مكتوم لين ينتهي دور الثاني</div>` : `<div class="bc-note">${ic("mic-off")} مايكك جاهز</div>`);
     if (bcTrack) return net + `<button class="bc-mybtn ${bcSelfMuted ? "muted" : ""}" onclick="bcToggleSelfMute()">${ic(bcSelfMuted ? "mic-off" : "mic")} ${bcSelfMuted ? "مايكك مكتوم · اضغط للفتح" : "مايكك مفتوح · اضغط للكتم"}</button>`;
     if (bcShouldPublish(d)) return bcMicErr
         ? `<button class="bc-mybtn err" onclick="bcToggleSelfMute()">${ic("alert")} ${escapeHTML(bcMicErr)} · اضغط للمحاولة</button>`

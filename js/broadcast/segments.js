@@ -11,7 +11,8 @@
    كل أزرار المقدم في لوحة تحت الشاشة (#sgDock) خارج الرسم الجزئي، فخانة التخمين ما تنمسح مع تحديثات الشاشة. */
 const SG_ROUNDS = 3;
 const SG_TURN2_MS = 10000;   /* وقت كل دور في فقرة الحروف */
-const SG_TURN3_MS = 10000;   /* وقت كل دور في فقرة الكلمات (طلب محمد 9 نوفمبر: 10 ث) */
+const SG_TURN3_MS = 10000;
+function sgTurnMs(seg) { return seg === 2 ? SG_TURN2_MS : (seg === 4 ? DU_TURN_MS : SG_TURN3_MS); }   /* وقت كل دور في فقرة الكلمات (طلب محمد 9 نوفمبر: 10 ث) */
 const SG_LEN = 3;            /* الكلمة دايم 3 حروف */
 let SG_SPIN_MS = 4800;       /* مدة لفة العجلة (let: الاختبار يقصرها) */
 const SG_STRIKES = 3;
@@ -339,7 +340,7 @@ function sgWheelStageHTML(d) {
     return `${chip}${sgReelHTML(items, w, letter)}${res}`;
 }
 function sgTurnHTML(d, me) {
-    const sg = d.sg, nm = escapeHTML(livePlayerName(d, sg.turn)), total = d.seg === 2 ? SG_TURN2_MS : SG_TURN3_MS;
+    const sg = d.sg, nm = escapeHTML(livePlayerName(d, sg.turn)), total = sgTurnMs(d.seg);
     const left = Math.max(0, (sg.tEnd || 0) - bcNow());
     const ring = `<div class="st-ring"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="19"/><circle class="fg" id="sgRing" cx="22" cy="22" r="19" style="stroke-dashoffset:${(119.4 * (1 - Math.min(1, left / total))).toFixed(1)}"/></svg><b id="sgTimerNum">${Math.ceil(left / 1000)}</b></div>`;
     const mine = me && me === sg.turn;
@@ -445,7 +446,7 @@ function sgTick(d) {
     if (d.seg === 4) duBed(d.status === "live" && sg.st !== "done");   /* صوت خلفية الفقرة الرابعة يبدأ أول ما يتحمّل */
     document.querySelectorAll("#liveScreen .sg-hold").forEach(el => { if (bcNow() >= Number(el.dataset.after || 0)) el.classList.remove("sg-hold"); });
     if (sg.st === "play" && sg.tEnd) {
-        const total = d.seg === 2 ? SG_TURN2_MS : SG_TURN3_MS, left = Math.max(0, sg.tEnd - bcNow()), pct = Math.min(1, left / total);
+        const total = sgTurnMs(d.seg), left = Math.max(0, sg.tEnd - bcNow()), pct = Math.min(1, left / total);
         const ring = document.getElementById("sgRing"), num = document.getElementById("sgTimerNum"), t = document.getElementById("sgTurn");
         if (ring) { ring.style.strokeDashoffset = (119.4 * (1 - pct)).toFixed(1); ring.style.stroke = pct > 0.5 ? "#4ade80" : (pct > 0.25 ? "#facc15" : "#ef4444"); }
         const s = Math.ceil(left / 1000);

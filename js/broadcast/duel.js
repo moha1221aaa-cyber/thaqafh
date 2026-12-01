@@ -7,6 +7,7 @@
    - الانتقالات كلها بزر المنظم (ما فيه وقت يقرر لحاله)، والأزرار في #sgDock (segments.js sgDockPaint ← duDockPaint).
    - الجو: خلفية متحركة للتوتر (.du-bg) وصوت خلفية بدون موسيقى (audio/du_bed.mp3: همهمة واطية ونبض قلب وتكتكة، من tests/harness/audio/gen_du.py) طول الفقرة لين تنتهي الجولة. */
 const DU_ROUNDS = 1;
+const DU_TURN_MS = 25000;   /* وقت كل دور في ضد وند (طلب محمد 1 ديسمبر 2026) */
 const DU_PTS = 3;   /* نقاط الفائز في ضد وند */
 const DU_CATS = ["أندية", "لاعبين", "دول", "أكلات", "شخصيات"];
 const DU_BOT = {   /* اختيارات المتسابقين الوهميين في البث الخاص التجريبي */
@@ -146,14 +147,14 @@ function duStart() {
     const d0 = sgCur();
     if (!d0 || d0.seg !== 4 || d0.sg.st !== "pick") return;
     if (!(d0.sg.rd[0] && d0.sg.rd[1])) return roomToast("انتظر الاثنين يختارون", "hourglass");
-    sgAct((x, now) => sgUpd(x, { st: "play", turn: x.sg.first }, null, now));
+    sgAct((x, now) => sgUpd(x, { st: "play", turn: x.sg.first, tEnd: now + DU_TURN_MS }, null, now));
 }
 /* صاحب الدور يسأل خصمه سؤال (مثل: هل شخصيتك يوتيوبر؟) والخصم يجاوب، والمقدم يحط الجواب (نعم أو لا) ← الدور للثاني */
 function duAnswer(yes) {
     const d0 = sgCur();
     if (!d0 || d0.seg !== 4 || d0.sg.st !== "play") return;
     bcUndoArm("du");
-    sgAct((x, now) => sgUpd(x, { turn: sgOther(x.sg.turn), q: (x.sg.q || 0) + 1, gs: x.sg.gs.concat([{ p: x.sg.turn, a: yes ? 1 : 0 }]).slice(-30) }, null, now));
+    sgAct((x, now) => sgUpd(x, { turn: sgOther(x.sg.turn), tEnd: now + DU_TURN_MS, q: (x.sg.q || 0) + 1, gs: x.sg.gs.concat([{ p: x.sg.turn, a: yes ? 1 : 0 }]).slice(-30) }, null, now));
 }
 /* الفوز: واحد عرف اللي في بال الثاني ← +3، واللي في بالهم يطلع للكل */
 function duWin(n) {
@@ -193,7 +194,7 @@ function duHTML(d, me) {
     if (sg.st === "play") {
         const nm = escapeHTML(livePlayerName(d, sg.turn)), opp = escapeHTML(livePlayerName(d, sgOther(sg.turn)));
         const rows = sg.gs.slice().reverse().slice(0, 5).map(g => `<div class="du-g p${g.p}"><span>سؤال ${escapeHTML(livePlayerName(d, g.p))}</span><i class="${g.a ? "y" : "x"}">${g.a ? "نعم" : "لا"}</i></div>`).join("");
-        return `<div class="du-turn"><small>${me === sg.turn ? "دورك!" : "الدور على"}</small><b>${me === sg.turn ? "اسأل " + opp : nm}</b></div>${catBox}${cards}
+        return `${sgTurnHTML(d, me)}<div class="du-turn"><small>${me === sg.turn ? "دورك!" : "الدور على"}</small><b>${me === sg.turn ? "اسأل " + opp : nm}</b></div>${catBox}${cards}
 <div class="du-q">${ic("ball")} أسئلة: <b>${sg.q || 0}</b></div><div class="du-gs">${rows}</div>`;
     }
     const w = sg.win;

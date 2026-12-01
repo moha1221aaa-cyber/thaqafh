@@ -51,6 +51,14 @@ try {
         window.__q2 = BC_BOT_ST.q.length;
     });
     check("buzz → shout + answer line; point → celebration", await host.evaluate(() => window.__q1 >= 2 && window.__q2 >= 3), await host.evaluate(() => [window.__q1, window.__q2]));
+    check("mic auto-mute by turn: answer / letters / duel owner, buzz = nobody", await host.evaluate(() => [
+        bcTurnOwner({ scene: "playing", seg: 1, phase: "buzz" }) === 0,
+        bcTurnOwner({ scene: "playing", seg: 1, phase: "answer", answerer: 2 }) === 2,
+        bcTurnOwner({ scene: "playing", seg: 2, sg: { st: "play", turn: 1 } }) === 1,
+        bcTurnOwner({ scene: "playing", seg: 4, sg: { st: "play", turn: 2 } }) === 2,
+        bcTurnOwner({ scene: "playing", seg: 3, sg: { st: "cat", turn: 1 } }) === 0,
+        bcTurnOwner({ scene: "result" }) === 0
+    ].every(Boolean)));
     await sleep(6500);   /* الشارة */
     await host.evaluate(() => bcForceStart());
     check("countdown → first question", !!await until(() => db.data(REH).scene === "playing" && db.data(REH).phase === "buzz", 10000));

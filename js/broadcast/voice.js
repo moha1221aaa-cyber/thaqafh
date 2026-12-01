@@ -179,21 +179,16 @@ function bcShouldPublish(d) {
     if (!currentUser || !d || d.status !== "live" || !(d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") || !bcCur(d)) return false;
     if (bcIdentOn(d)) return false;
     if (amBcHost(d)) return true;
-    if (bcHostMuted(d, currentUser.uid)) return false;   /* المنظم كتم مايكه */
-    return !!myLiveNum(d);
+    /* الدور أو الجواب عند أحد: مايك الثاني ينكتم لحاله ويرجع يفتح أول ما ينتهي الدور (طلب محمد 1 ديسمبر 2026) */
+    const n = myLiveNum(d), owner = bcTurnOwner(d);
+    if (n && owner && owner !== n) return false;
+    return !!n;
 }
-/* كتم المنظم لمايك متسابق (d.mm = {uid: 1}): يبقى لين المنظم يفتحه، ويتصفّر مع كل مواجهة جديدة */
-function bcHostMuted(d, uid) { return !!(d && d.mm && uid && d.mm[uid]); }
-async function bcHostToggleMute(uid) {
-    if (!uid || !isAdmin) return;
-    try {
-        await liveTx(openLiveId, (y, now) => {
-            const mm = Object.assign({}, y.mm || {});
-            if (mm[uid]) delete mm[uid]; else mm[uid] = 1;
-            return { mm };
-        });
-    } catch (e) { console.error("كتم المتسابق:", e); }
-    liveLastSig = ""; renderLiveScreen(); bcSyncAudio();
+/* مين عليه الدور الحين (1 أو 2) أو 0 لو الكل يتكلم: الجواب بعد الجرس، ودور المتسابق في الفقرات 2 و 3 و 4 */
+function bcTurnOwner(d) {
+    if (!d || d.scene !== "playing") return 0;
+    if (!d.seg || d.seg === 1) return d.phase === "answer" && (d.answerer === 1 || d.answerer === 2) ? d.answerer : 0;
+    return d.sg && d.sg.st === "play" && (d.sg.turn === 1 || d.sg.turn === 2) ? d.sg.turn : 0;
 }
 
 function bcSyncAudio() {

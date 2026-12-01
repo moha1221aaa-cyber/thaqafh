@@ -2,7 +2,7 @@
    - يشتغل على جهاز المنظم بس (هو اللي يشغّل البوتات)، وما يطلع للمشاهدين لأن البث الخاص ما فيه مشاهدين
    - صوتين مختلفين عن المذيع (tts.js، v=1 و v=2). جمل ثابتة قصيرة فكل جملة تتولّد مرة وحدة وتنحفظ في الكاش
    - ما يتكلمون فوق المذيع ولا فوق بعض: طابور قصير، وأي جملة تعدّت 6 ث تنرمى
-   - كتم المنظم لمتسابق (d.mm) يسكّت صوته */
+   */
 const BC_BOT_LINES = {
     buzz: ["أنا!", "جاهز!", "أعرفها!", "هذي لي!", "سبقتكم!"],
     answer: ["جوابي أظنه صح", "خلني أجاوب بثقة", "هذا اللي عندي", "أنا متأكد منها", "جوابي جاهز"],
@@ -51,8 +51,6 @@ function bcBotPlayNext(d) {
     const x = S.q[0];
     if (x.at > now) return;
     S.q.shift();
-    const o = bcCur(d);
-    if (o && bcHostMuted(d, x.n === 1 ? o.uid1 : o.uid2)) return;
     bcBotLoad(x.text, BC_BOT_V[x.n]).then(buf => {
         if (S.src || bcSpeechSrc || openLiveId !== BC_REH) return;
         const c = liveCtx();
