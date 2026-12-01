@@ -132,7 +132,7 @@ try {
         const p2 = await device(browser, db, "p2", { api });
         await until(() => p1.$("#lvBell"), 15000); await sleep(1200);
         await p1.evaluate(() => liveBuzz());
-        check("buzz → answer phase with a 7 s timer", await until(() => { const x = liveDoc(db); return x.phase === "answer" && x.answerer === 1 && Math.abs(x.deadline - x.ansAt - 7000) < 50; }, 5000), liveDoc(db).phase);
+        check("buzz → answer phase with a 10 s timer", await until(() => { const x = liveDoc(db); return x.phase === "answer" && x.answerer === 1 && Math.abs(x.deadline - x.ansAt - 10000) < 50; }, 5000), liveDoc(db).phase);
         check("answer timer shown", await until(() => p1.$(".st-ring #lvTimerNum"), 3000));
         check("presser sees 'say your answer', no input or recorder", await until(() => p1.$(".bc-sayit"), 5000) && !(await p1.$("#liveScreen input, #liveScreen textarea, .va-box")));
         check("other player sees no verdict buttons", !(await p2.$(".bc-verdict")) && !(await p1.$(".bc-verdict")));

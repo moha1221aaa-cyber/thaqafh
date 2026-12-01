@@ -189,12 +189,17 @@ function sgOk() {
     bcUndoArm("sg");
     sgAct((x, now) => sgUpd(x, { turn: sgOther(x.sg.turn), tEnd: now + SG_TURN2_MS, cnt: (x.sg.cnt || 0) + 1 }, null, now));
 }
-/* غلط (أو انتهى وقته وما جاوب) ← يخسر الجولة والثاني ياخذ النقطة */
+/* غلط (أو انتهى وقته وما جاوب) ← استرايك، والدور للثاني. 3 استرايك ← يخسر الجولة والثاني ياخذ النقطة (طلب محمد 1 ديسمبر 2026) */
 function sgBad() {
     const d0 = sgCur();
     if (!d0 || d0.seg !== 2 || d0.sg.st !== "play") return;
     bcUndoArm("sg");
-    sgAct((x, now) => sgEndRound(x, now, sgOther(x.sg.turn), "wrong"));
+    sgAct((x, now) => {
+        const t = x.sg.turn, sk = (x.sg.sk || [0, 0]).slice(), gs = (x.sg.gs || []).concat([{ p: t, x: 1 }]).slice(-30);
+        sk[t - 1]++;
+        if (sk[t - 1] >= SG_STRIKES) return sgEndRound(x, now, sgOther(t), "strikes", { gs: gs, sk: sk });
+        return sgUpd(x, { gs: gs, sk: sk, turn: sgOther(t), tEnd: now + SG_TURN2_MS }, null, now);
+    });
 }
 function sgSkip() {
     const d0 = sgCur();
@@ -341,9 +346,11 @@ function sgTurnHTML(d, me) {
     return `<div class="sg-turn ${left <= 0 ? "over" : ""}" id="sgTurn">${ring}<div class="tx"><b>الدور على ${nm}</b><span class="ov">${ic("alarm")} انتهى الوقت</span>${mine ? `<span class="nm">دورك!</span>` : ""}</div></div>`;
 }
 function sgPlay2HTML(d, me) {
-    const sg = d.sg;
+    const sg = d.sg, o = bcCur(d) || {}, sk = sg.sk || [0, 0];
+    const box = n => `<div class="sg-sk ${sg.turn === n ? "on" : ""}"><b>${escapeHTML(n === 1 ? o.p1 : o.p2)}</b><div>${Array.from({ length: SG_STRIKES }, (_, k) => `<i class="${k < sk[n - 1] ? "full" : ""}">${k < sk[n - 1] ? ic("x") : ""}</i>`).join("")}</div></div>`;
     return `<div class="sg-prompt"><small>اذكر من</small><b>${escapeHTML(sg.cat)}</b><small>بحرف</small><span class="let">${escapeHTML(sg.letter)}</span></div>
 ${sgTurnHTML(d, me)}
+<div class="sg-sks">${box(1)}${box(2)}</div>
 <div class="sg-cnt">${ic("check-circle")} أجوبة صحيحة في الجولة: <b>${sg.cnt || 0}</b></div>`;
 }
 const SG_HITS = ["ولا حرف", "حرف صحيح", "حرفين صحيحة", "3 حروف صحيحة"];
@@ -406,7 +413,7 @@ function sgDockPaint(d) {
         else h = `<div class="${hold(SG_SPIN_MS + 200)}" data-after="${w.at + SG_SPIN_MS + 200}">${wordBox()}<div class="sg-row2"><button class="bc-ghost" onclick="sgReword()">كلمة غيرها</button><button class="bc-ghost" onclick="sgCustomWord()">${ic("pencil")} كلمة من عندي</button></div></div>`
             + btn("sgStart", "bc-go", "zap", "ابدأ الجولة (" + first + " يبدأ)", 1);
     } else if (sg.st === "play" && d.seg === 2) {
-        h = `<div class="bc-verdict"><button class="ok" onclick="sgOk()">${ic("check-circle")} صح · الدور للثاني</button><button class="no" onclick="sgBad()">${ic("x-circle")} غلط / خلص وقته</button></div>`
+        h = `<div class="bc-verdict"><button class="ok" onclick="sgOk()">${ic("check-circle")} صح · الدور للثاني</button><button class="no" onclick="sgBad()">${ic("x-circle")} غلط / خلص وقته · استرايك</button></div>`
           + `<button class="lv-link" onclick="sgSkip()">إنهاء الجولة بدون نقطة</button>`;
     } else if (sg.st === "play" && d.seg === 3) {
         h = wordBox()

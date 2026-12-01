@@ -82,9 +82,12 @@ try {
         check(`ف2 ج${r + 1}: صح ← الدور للثاني`, await until(() => D().sg.turn === sgOtherJs(p.turn) && D().sg.cnt === 1, 5000), D().sg.turn);
         const before = { s1: D().s1, s2: D().s2 };
         await click("#sgDock .bc-verdict .no");
+        await sleep(600);
+        check(`ف2 ج${r + 1}: أول غلط استرايك بس والجولة ما تنتهي`, D().sg.st === "play" && D().sg.sk.reduce((a, b) => a + b, 0) === 1, D().sg.sk);
+        for (let k = 0; k < 4 && D().sg.st === "play"; k++) { await click("#sgDock .bc-verdict .no"); await sleep(500); }
         const dn = await until(() => D().sg.st === "done" ? D() : null, 5000);
         const winner = sgOtherJs(sgOtherJs(p.turn));   /* الثاني غلط (الدور عليه) ← الأول يفوز */
-        check(`ف2 ج${r + 1}: الغلط يعطي النقطة للثاني`, dn && dn.sg.win === winner && dn["s" + winner] === before["s" + winner] + 1 && dn.sp.g2[winner - 1] >= 1, dn && { win: dn.sg.win, s1: dn.s1, s2: dn.s2 });
+        check(`ف2 ج${r + 1}: 3 استرايك تعطي النقطة للثاني`, dn && dn.sg.win === winner && dn["s" + winner] === before["s" + winner] + 1 && dn.sp.g2[winner - 1] >= 1, dn && { win: dn.sg.win, s1: dn.s1, s2: dn.s2 });
         await waitBtn(r === 2 ? "فقرة خمّن الكلمة" : "الجولة التالية");
         await dockBtn(r === 2 ? "فقرة خمّن الكلمة" : "الجولة التالية");
     }
