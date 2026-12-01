@@ -1080,3 +1080,4 @@ body.live-open #mainHeader *,body.live-open .section *,body.room-open #mainHeade
 .pr-sum-me b{font-size:20px;color:#fde68a;}
 .pr-sum .pr-skip{margin:2px 0 0;width:100%;}
 @media (prefers-reduced-motion: reduce){ .pr-sum,.pr-sum-card,.pr-panel,.st-side .pr-side.due{animation:none!important;} }
+.bc-hostmute{display:flex;flex-direction:column;gap:6px;margin-bottom:6px;}

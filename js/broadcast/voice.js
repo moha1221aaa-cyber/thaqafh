@@ -179,7 +179,21 @@ function bcShouldPublish(d) {
     if (!currentUser || !d || d.status !== "live" || !(d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") || !bcCur(d)) return false;
     if (bcIdentOn(d)) return false;
     if (amBcHost(d)) return true;
+    if (bcHostMuted(d, currentUser.uid)) return false;   /* المنظم كتم مايكه */
     return !!myLiveNum(d);
+}
+/* كتم المنظم لمايك متسابق (d.mm = {uid: 1}): يبقى لين المنظم يفتحه، ويتصفّر مع كل مواجهة جديدة */
+function bcHostMuted(d, uid) { return !!(d && d.mm && uid && d.mm[uid]); }
+async function bcHostToggleMute(uid) {
+    if (!uid || !isAdmin) return;
+    try {
+        await liveTx(openLiveId, (y, now) => {
+            const mm = Object.assign({}, y.mm || {});
+            if (mm[uid]) delete mm[uid]; else mm[uid] = 1;
+            return { mm };
+        });
+    } catch (e) { console.error("كتم المتسابق:", e); }
+    liveLastSig = ""; renderLiveScreen(); bcSyncAudio();
 }
 
 function bcSyncAudio() {
