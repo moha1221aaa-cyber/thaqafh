@@ -2,7 +2,20 @@
 /* يجلب Token أجورا من السيرفر لأن مشروع أجورا عليه Certificate:
    على Cloudflare Pages من /agora-token (functions/agora-token.js)، وعلى Netlify من دالته القديمة */
 let agoraJoinPromise = null;
-async function fetchAgoraToken(channel) {
+/* الـ token صالح 24 ساعة، فنخزّنه 20 دقيقة (لكل قناة، وللمسجّل غير الضيف لأن صلاحياتهم تختلف): فتح البث ما ينتظر السيرفر مرتين.
+   الطلب الجاري يتشارك (فتح البث + التسخين المسبق ما يطلبون مرتين)، والفاشل ما ينخزّن. */
+const AGORA_TOKEN_CACHE = {};
+function fetchAgoraToken(channel, fresh) {
+    const signed = typeof firebaseAuth !== "undefined" && firebaseAuth && firebaseAuth.currentUser ? "u" : "g";
+    const key = (channel || "") + "|" + signed;
+    const c = AGORA_TOKEN_CACHE[key];
+    if (!fresh && c && Date.now() - c.at < 20 * 60 * 1000) return c.p;
+    const p = agoraTokenRequest(channel);
+    AGORA_TOKEN_CACHE[key] = { p, at: Date.now() };
+    p.catch(() => { if (AGORA_TOKEN_CACHE[key] && AGORA_TOKEN_CACHE[key].p === p) delete AGORA_TOKEN_CACHE[key]; });
+    return p;
+}
+async function agoraTokenRequest(channel) {
     const base = location.hostname.endsWith("netlify.app") ? "/.netlify/functions/agora-token" : "/agora-token";
     const res = await fetch(base + (channel ? "?channel=" + encodeURIComponent(channel) : ""), { cache: "no-store", headers: await authHeaders() });
     let data = null;

@@ -137,6 +137,7 @@ function initLiveMatches() {
         if (liveMatchesCache.__replay) next.__replay = liveMatchesCache.__replay;   /* المشاهدة المسجّلة (record.js) */   /* البث الخاص من مستمع ثاني (bcRehListen) */
         bcNotifyChanges(liveMatchesCache, next);
         liveMatchesCache = next;
+        if (typeof bcPrewarm === "function" && Object.keys(next).some(k => k !== "__replay" && next[k] && (next[k].status === "live" || next[k].status === "scheduled") && !bcIsStale(next[k]))) bcPrewarm();
 
         const sig = Object.keys(next).sort().map(k => {
             const x = next[k];

@@ -43,12 +43,12 @@ function openLiveScreen(id) {
     bcWatchFrames();
     document.body.classList.add("live-open");
     try { liveCtx(); if (liveAudioCtx.state === "suspended") liveAudioCtx.resume(); } catch (e) {}
-    cineLoadSamples(CINE_CORE);
+    renderLiveScreen();
+    bcSyncAudio();   /* الدخول للصوت أول، والمؤثرات (21 ملف) بعده بشوي عشان ما تزاحمه على النت */
     cineLoadSamples(cineNeedFor(liveMatchesCache[id]));
+    setTimeout(() => { if (openLiveId === id) cineLoadSamples(CINE_CORE); }, 700);
     bcLoadSecret(id);
     bcPredListen(id);
-    renderLiveScreen();
-    bcSyncAudio();
     if (!liveTickTimer) liveTickTimer = setInterval(liveTick, 200);
     bcFitViewport();
 }
@@ -155,7 +155,10 @@ function liveTick() {
     if (!bcTyping()) bcFitViewport();
     bcTickMics();
     /* المايك يفتح لحاله أول ما تخلص الشارة (ما فيه تغيير في الوثيقة يحرّكه) */
-    { const pub = bcShouldPublish(d); if (pub !== BC_PUB_LAST) { BC_PUB_LAST = pub; bcSyncAudio(); } }
+    {   /* مايك أي متسابق يبقى مفتوح طول المواجهة (ما يتكتم بالدور ولا بضغطة الجرس): لو الحالة الفعلية ما طابقت المطلوب نصلحها فوراً */
+        const pub = bcShouldPublish(d);
+        if (pub !== BC_PUB_LAST || (bcTrack && bcPolicyMuted === pub && !bcSyncBusy)) { BC_PUB_LAST = pub; bcSyncAudio(); }
+    }
     bcLowerThird(d);
     tvTick(d);
     showTick(d);

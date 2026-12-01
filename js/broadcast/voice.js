@@ -40,7 +40,18 @@ function bcNumUid(uid) {
     return ((h >>> 0) % 2000000000) + 1;
 }
 
+/* تسخين مسبق: أول ما فيه بث شغال أو مجدول نحمّل مكتبة الصوت ونجيب الـ token قبل ما أحد يفتح الشاشة
+   (كانت تتحمّل وقت الفتح: مكتبة 1MB ثم token ثم دخول، فالبث يتأخر والمايك أكثر) */
+let bcWarmed = false;
+function bcPrewarm() {
+    if (bcWarmed || window.BC_REPLAY) return;
+    bcWarmed = true;
+    try { loadAgora().catch(() => { bcWarmed = false; }); } catch (e) { bcWarmed = false; }
+    try { fetchAgoraToken(BC_CHANNEL).catch(() => {}); } catch (e) {}
+}
+
 async function bcJoin() {
+    if (!bcJoined) { try { fetchAgoraToken(bcChannel()).catch(() => {}); } catch (e) {} }   /* الـ token يجي وقت ما المكتبة تتحمّل */
     await loadAgora();
     if (!bcClient) {
         bcClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -108,9 +119,14 @@ async function bcPublish() {
     if (bcTrack) return;
     if (!bcPubPromise) {
         bcPubPromise = (async () => {
-            await agoraUpgradeToken(bcClient, bcJoinedCh || bcChannel());
-            /* speech_standard: مخصص للكلام وأثبت على النت الضعيف من الافتراضي (مخصص للموسيقى) */
-            const track = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true, encoderConfig: "speech_standard" });
+            /* speech_standard: مخصص للكلام وأثبت على النت الضعيف من الافتراضي (مخصص للموسيقى).
+               التوكن وفتح المايك (إذن + جهاز) مع بعض بدل ورا بعض */
+            const [, track] = await Promise.all([
+                agoraUpgradeToken(bcClient, bcJoinedCh || bcChannel()),
+                AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true, encoderConfig: "speech_standard" })
+            ]);
+            /* المايك انقطع من الجهاز (مكالمة، تطبيق ثاني أخذه): نعيد فتحه لحالنا بدل ما يبقى المتسابق بدون صوت */
+            try { track.on("track-ended", () => { if (bcTrack === track) { bcTrack = null; try { bcClient.unpublish([track]); } catch (e) {} try { track.close(); } catch (e) {} bcMicFailAt = 0; bcSyncAudio(); } }); } catch (e) {}
             /* ينتشر مكتوم لو مو وقت الكلام (bcApplyMute يفتحه بلحظة بدون أي اتصال) */
             track.__m = bcSelfMuted || bcPolicyMuted;
             if (track.__m) await track.setMuted(true).catch(() => {});
