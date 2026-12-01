@@ -1149,6 +1149,7 @@ const BC_BOT = { readyKey: "", qKey: "", at: 0, n: 0 };
 function bcBotTick(d) {
     if (openLiveId !== BC_REH || !d || d.status !== "live" || !isAdmin) return;
     const now = bcNow();
+    if (typeof bcBotVoiceTick === "function") bcBotVoiceTick(d);   /* أصواتهم وتفاعلهم (bots.js) */
     if (d.scene === "intro" && !(d.ready1 && d.ready2)) {
         const k = "r" + d.cur + ":" + d.sceneAt;
         if (BC_BOT.readyKey !== k) { BC_BOT.readyKey = k; BC_BOT.at = now + 2500; return; }

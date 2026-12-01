@@ -36,6 +36,21 @@ try {
     await host.evaluate(() => bcNext());
     check("first match intro", !!await until(() => db.data(REH).scene === "intro" && db.data(REH).cur === 0, 8000));
     check("bots press ready by themselves → welcome", !!await until(() => db.data(REH).scene === "talk" && db.data(REH).ready1 && db.data(REH).ready2, 8000));
+    /* أصوات الوهميين: كل واحد بصوت (v=1 أو 2) غير صوت المذيع، وتتحرك مع الجرس والنقاط */
+    const reqs = []; host.on("request", r => { const u = r.url(); if (/\/tts\?/.test(u)) reqs.push(u); });
+    await host.evaluate(() => { BC_BOT_ST.prev = null; BC_BOT_ST.q = []; bcBotSay(1, "buzz", 0); bcBotSay(2, "win", 0); });
+    await sleep(800);
+    check("bot voices ask /tts with their own voice (v=1 and v=2)", reqs.some(u => /[?&]v=1(&|$)/.test(u)) && reqs.some(u => /[?&]v=2(&|$)/.test(u)), reqs.length);
+    await host.evaluate(() => {
+        const d = Object.assign({}, liveMatchesCache.rehearsal);
+        BC_BOT_ST.prev = null; BC_BOT_ST.q = [];
+        bcBotVoiceTick(Object.assign({}, d, { s1: 0, s2: 0 }));
+        bcBotVoiceTick(Object.assign({}, d, { s1: 0, s2: 0, scene: "playing", phase: "answer", answerer: 2, ansAt: 5 }));
+        window.__q1 = BC_BOT_ST.q.map(x => x.n + ":" + x.at).length;
+        bcBotVoiceTick(Object.assign({}, d, { s1: 0, s2: 1, scene: "playing", phase: "reveal" }));
+        window.__q2 = BC_BOT_ST.q.length;
+    });
+    check("buzz → shout + answer line; point → celebration", await host.evaluate(() => window.__q1 >= 2 && window.__q2 >= 3), await host.evaluate(() => [window.__q1, window.__q2]));
     await sleep(6500);   /* الشارة */
     await host.evaluate(() => bcForceStart());
     check("countdown → first question", !!await until(() => db.data(REH).scene === "playing" && db.data(REH).phase === "buzz", 10000));

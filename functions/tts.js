@@ -21,6 +21,13 @@ const GEMINI_MODEL = "gemini-3.8-flash-tts";
 const GEMINI_TIMEOUT_MS = 10000;
 const GEMINI_STYLE = "an energetic Arabic TV quiz show host, clear and confident, natural Gulf delivery";
 
+/* أصوات المتسابقين الوهميين في البث الخاص (v=1 أو 2): صوتين مختلفين عن المذيع. بدون ElevenLabs (رصيده للمذيع، وصوته واحد) */
+const BOT_VOICES = {
+  "1": { gm: "Puck", az: "ar-AE-HamdanNeural" },
+  "2": { gm: "Kore", az: "ar-SA-ZariyahNeural" }
+};
+const BOT_STYLE = "a casual excited Arabic quiz-show contestant, short spontaneous reactions, natural Gulf accent";
+
 const err = (status, msg) => new Response(JSON.stringify({ error: msg }), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
 });
@@ -54,8 +61,8 @@ function findAudio(o) {
   for (const k in o) { const r = findAudio(o[k]); if (r) return r; }
   return null;
 }
-async function gemini(env, text) {
-  const voice = (env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE).trim();
+async function gemini(env, text, voiceOverride, styleOverride) {
+  const voice = voiceOverride || (env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE).trim();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), GEMINI_TIMEOUT_MS);
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
@@ -64,7 +71,7 @@ async function gemini(env, text) {
     headers: { "x-goog-api-key": env.GEMINI_API_KEY.trim(), "Content-Type": "application/json" },
     body: JSON.stringify({
       model: GEMINI_MODEL,
-      input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style: GEMINI_STYLE }] }] }],
+      input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style: styleOverride || GEMINI_STYLE }] }] }],
       response_format: { type: "audio", mime_type: "audio/wav" },
       generation_config: { speech_config: [{ voice }] }
     })
@@ -81,9 +88,9 @@ async function gemini(env, text) {
 
 const xmlEsc = (t) => t.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
 
-async function azure(env, text) {
+async function azure(env, text, voiceOverride) {
   const region = (env.AZURE_TTS_REGION || "").trim();
-  const voice = (env.AZURE_TTS_VOICE || DEFAULT_AZURE_VOICE).trim();
+  const voice = voiceOverride || (env.AZURE_TTS_VOICE || DEFAULT_AZURE_VOICE).trim();
   const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-SA'>" +
     "<voice name='" + xmlEsc(voice) + "'><prosody rate='-6%'>" + xmlEsc(text) + "</prosody></voice></speak>";
   const r = await fetch("https://" + encodeURIComponent(region) + ".tts.speech.microsoft.com/cognitiveservices/v1", {
@@ -124,10 +131,16 @@ export async function onRequestGet(context) {
 
   /* المحركات المتوفرة بالترتيب. كل محرك له مفتاح كاش لحاله، فلو تغيّر المحرك ما يطلع الصوت القديم */
   const engines = [];
+  const bot = BOT_VOICES[url.searchParams.get("v") || ""];
+  if (bot) {
+    if (env.GEMINI_API_KEY) engines.push({ key: "gm:" + bot.gm, type: "audio/wav", run: () => gemini(env, text, bot.gm, BOT_STYLE) });
+    if (env.AZURE_TTS_KEY && env.AZURE_TTS_REGION) engines.push({ key: "az:" + bot.az, run: () => azure(env, text, bot.az) });
+  } else {
   if (env.ELEVEN_KEY) engines.push({ key: "el:" + (env.ELEVEN_VOICE || DEFAULT_ELEVEN_VOICE), run: () => eleven(env, text) });
   if (env.GEMINI_API_KEY) engines.push({ key: "gm:" + (env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE), type: "audio/wav", run: () => gemini(env, text) });
   if (env.AZURE_TTS_KEY && env.AZURE_TTS_REGION) engines.push({ key: "az:" + (env.AZURE_TTS_VOICE || DEFAULT_AZURE_VOICE), run: () => azure(env, text) });
   if (env.TTS_KEY) engines.push({ key: "g:" + (env.TTS_VOICE || ""), run: () => google(env, text, url.origin) });
+  }
   if (!engines.length) return err(503, "TTS not configured");
 
   const cache = caches.default;
