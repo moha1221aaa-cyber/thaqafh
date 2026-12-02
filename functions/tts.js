@@ -13,7 +13,7 @@ import { verifyFirebaseToken, bearer } from "../lib/firebase-auth.js";
 
 const MAX_CHARS = 300;
 const DEFAULT_ELEVEN_VOICE = "2bnoa3wtrtcUW41TrSJM"; /* Mohammed Almansari (لهجة سعودية): اختاره محمد مذيع للدوري، 20 أكتوبر 2026 */
-const ELEVEN_MODEL = "eleven_multilingual_v2";
+const ELEVEN_MODEL = "eleven_v4"; /* محمد طلب موديل 4 لصوت المذيع (2 ديسمبر 2026). لا تغيّره إلا بطلبه */
 const DEFAULT_AZURE_VOICE = "ar-SA-HamedNeural";
 const DEFAULT_GEMINI_VOICE = "Alnilam";
 const GEMINI_MODEL = "gemini-3.8-flash-tts";
@@ -136,7 +136,7 @@ export async function onRequestGet(context) {
     if (env.GEMINI_API_KEY) engines.push({ key: "gm:" + bot.gm, type: "audio/wav", run: () => gemini(env, text, bot.gm, BOT_STYLE) });
     if (env.AZURE_TTS_KEY && env.AZURE_TTS_REGION) engines.push({ key: "az:" + bot.az, run: () => azure(env, text, bot.az) });
   } else {
-  if (env.ELEVEN_KEY) engines.push({ key: "el:" + (env.ELEVEN_VOICE || DEFAULT_ELEVEN_VOICE), run: () => eleven(env, text) });
+  if (env.ELEVEN_KEY) engines.push({ key: "el:" + (env.ELEVEN_VOICE || DEFAULT_ELEVEN_VOICE) + ":" + ELEVEN_MODEL, run: () => eleven(env, text) });
   if (env.GEMINI_API_KEY) engines.push({ key: "gm:" + (env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE), type: "audio/wav", run: () => gemini(env, text) });
   if (env.AZURE_TTS_KEY && env.AZURE_TTS_REGION) engines.push({ key: "az:" + (env.AZURE_TTS_VOICE || DEFAULT_AZURE_VOICE), run: () => azure(env, text) });
   if (env.TTS_KEY) engines.push({ key: "g:" + (env.TTS_VOICE || ""), run: () => google(env, text, url.origin) });
