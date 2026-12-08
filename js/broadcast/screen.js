@@ -151,6 +151,7 @@ function liveTick() {
         if (rv && rv.classList.contains("hold") && bcNow() >= bcRevealAt(d)) rv.classList.remove("hold");
     }
     bcAirClock(d);
+    bcActSeen(d);
     bcHostHeartbeat(d);
     if (!bcTyping()) bcFitViewport();
     bcTickMics();
@@ -163,6 +164,8 @@ function liveTick() {
     tvTick(d);
     showTick(d);
     if (typeof bcSetLocalQuiet === "function") bcSetLocalQuiet();
+    if (typeof bcApplyRemoteVolume === "function") bcApplyRemoteVolume();   /* الكتم بالدور (voice.js bcGatedNum) */
+    if (typeof cineDuckTick === "function") cineDuckTick(d);
     bcPerfTick(d);
     if (typeof bcBotTick === "function") bcBotTick(d);
     liveAdvanceIfDue();
@@ -370,6 +373,7 @@ function renderLiveScreenNow() {
     if (!body || !openLiveId) return;
     const d = liveMatchesCache[openLiveId];
     const me = d ? myLiveNum(d) : 0;
+    bcActSeen(d);
     bcBuzzSeen(d);
     bcDiagPanel(d);
     if (d && d.scene === "playing" && d.phase === "reveal") bcPublishShown(d);
@@ -565,7 +569,8 @@ let BC_PUB_LAST = null;
 function bcMicCtlHTML(d) {
     const net = bcConnState === "RECONNECTING" ? `<div class="bc-note">${ic("alert")} النت تقطّع، نرجع نوصل الصوت...</div>`
         : (bcNetQ >= 5 && bcTrack ? `<div class="bc-note">${ic("alert")} النت عندك ضعيف، صوتك ممكن يتقطع</div>` : "");
-    if (bcTrack && bcPolicyMuted) return net + (bcTurnOwner(d) && myLiveNum(d) && bcTurnOwner(d) !== myLiveNum(d) ? `<div class="bc-note">${ic("mic-off")} مايكك مكتوم لين ينتهي دور الثاني</div>` : `<div class="bc-note">${ic("mic-off")} مايكك جاهز</div>`);
+    if (bcTrack && bcPolicyMuted) return net + `<div class="bc-note">${ic("mic-off")} مايكك جاهز</div>`;
+    if (bcTrack && !bcSelfMuted && myLiveNum(d) && bcGatedNum(d) === myLiveNum(d)) return net + `<div class="bc-note">${ic("mic-off")} صوتك ما يوصل لين ينتهي دور الثاني</div>`;
     if (bcTrack) return net + `<button class="bc-mybtn ${bcSelfMuted ? "muted" : ""}" onclick="bcToggleSelfMute()">${ic(bcSelfMuted ? "mic-off" : "mic")} ${bcSelfMuted ? "مايكك مكتوم · اضغط للفتح" : "مايكك مفتوح · اضغط للكتم"}</button>`;
     if (bcShouldPublish(d)) return bcMicErr
         ? `<button class="bc-mybtn err" onclick="bcToggleSelfMute()">${ic("alert")} ${escapeHTML(bcMicErr)} · اضغط للمحاولة</button>`
@@ -799,7 +804,7 @@ ${bcLateHTML(d)}
         const okLast = last && last.correct ? (last.text ? `<div class="lv-last ok">${ic("check-circle")} «${escapeHTML(last.text)}»</div>` : "") : lastHTML;
         html += `
 <div class="st-reveal ${hold ? "hold" : ""}" id="stReveal">
-<div class="st-wait">والإجابة الصحيحة هي<span>.</span><span>.</span><span>.</span><i class="tv-drum" style="animation-delay:${-Math.max(0, 1600 - Math.max(0, bcRevealAt(d) - bcNow()))}ms"></i></div>
+<div class="st-wait">والإجابة الصحيحة هي<span>.</span><span>.</span><span>.</span><i class="tv-drum" style="animation-delay:${-Math.max(0, BC_SUSPENSE_MS - Math.max(0, bcRevealAt(d) - bcNow()))}ms"></i></div>
 <div class="lv-reveal ${w ? "" : "none"}">
 <div class="t">${w ? ic("check-circle") + " " + escapeHTML(livePlayerName(d, w)) + " جاوب صح! +" + bcQPts(d, d.qIndex) : ic("x-circle") + " محد جاوب صح"}</div>
 <div class="lv-muted">الإجابة الصحيحة</div>
@@ -818,7 +823,10 @@ ${(() => {
     return html;
 }
 /* وقت كشف الإجابة: بعد 1.6 ثانية من بداية لحظة الكشف */
-function bcRevealAt(d) { return (d.deadline || 0) - LIVE_REVEAL_MS + 1600; }
+/* لحظة التشويق قبل ما تطلع الإجابة: كانت 1.6 ث، والمتسابقين يسمعون المقدم يقول "صح" بالصوت وبعدها الشاشة تتأخر
+   (شكوى محمد 8 ديسمبر 2026 "تأخير بين الصوت وعناصر البث")، فصارت 0.8 ث */
+const BC_SUSPENSE_MS = 800;
+function bcRevealAt(d) { return (d.deadline || 0) - LIVE_REVEAL_MS + BC_SUSPENSE_MS; }
 
 /* ===== لوحة التشخيص (للمنظم): زمن الجرس وآخر محاولات الجواب الصوتي لكل متسابق ===== */
 let bcDiagOpen = false;

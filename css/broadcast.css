@@ -631,7 +631,7 @@
 @keyframes tvDrum{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes tvFlip{0%{opacity:0;transform:perspective(700px) rotateX(-80deg)}100%{opacity:1;transform:none}}
 @keyframes tvGlint{0%{transform:translateX(250%) skewX(-20deg)}100%{transform:translateX(-130%) skewX(-20deg)}}
-.tv-drum{display:block;height:4px;margin:12px auto 0;width:min(240px,70%);border-radius:2px;background:var(--tv-gold);transform-origin:right;animation:tvDrum 1.6s linear both;}
+.tv-drum{display:block;height:4px;margin:12px auto 0;width:min(240px,70%);border-radius:2px;background:var(--tv-gold);transform-origin:right;animation:tvDrum .8s linear both;}
 .st-reveal:not(.hold) .lv-reveal{position:relative;overflow:hidden;transform-origin:50% 0;animation:tvFlip .7s var(--tv-out) both;}
 .st-reveal:not(.hold) .lv-reveal::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:rgba(253,230,138,.28);pointer-events:none;animation:tvGlint 1.1s ease-out both .35s;}
 .st-reveal:not(.hold) .lv-reveal .a{font-size:26px;}
@@ -1080,4 +1080,18 @@ body.live-open #mainHeader *,body.live-open .section *,body.room-open #mainHeade
 .pr-sum-me b{font-size:20px;color:#fde68a;}
 .pr-sum .pr-skip{margin:2px 0 0;width:100%;}
 @media (prefers-reduced-motion: reduce){ .pr-sum,.pr-sum-card,.pr-panel,.st-side .pr-side.due{animation:none!important;} }
-/* تبويب التوقعات (مسروح): نفس نظام البث، اختيار الفائز أو التعادل */
+
+/* زر المقدم بعد الضغط: ينتظر الحالة الجديدة (engine.js BC_ACT)، وأي ضغطة ثانية ما تنحسب */
+.bc-act-busy { opacity: .55; filter: saturate(.6); cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+    .bc-act-busy { animation: bcActPulse .9s ease-in-out infinite alternate; }
+    @keyframes bcActPulse { from { opacity: .45; } to { opacity: .75; } }
+}
+
+/* شاشة تجهيز البث (engine.js bcPrepShow): تغطي الصفحة فما ينضغط زر البدء مرة ثانية */
+.bc-prep { position: fixed; inset: 0; z-index: 1999999; display: grid; place-items: center; background: rgba(5, 10, 25, .72); }
+.bc-prep-card { display: grid; justify-items: center; gap: 10px; padding: 22px 26px; border-radius: 18px; background: var(--surface, #0f1a33); color: #fff; min-width: 240px; text-align: center; }
+.bc-prep-card small { opacity: .75; font-size: 13px; }
+.bc-prep-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--gold, #facc15); animation: bcPrepSpin .8s linear infinite; }
+@keyframes bcPrepSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bc-prep-spin { animation-duration: 2.4s; } }

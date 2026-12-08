@@ -340,7 +340,32 @@ function bcQuizReset() {
     };
 }
 
+/* بدء البث (8 ديسمبر 2026، شكوى محمد: "أضغط بدء البث ويطول جداً، وأحياناً أضغط مرة ثانية"):
+   كان الزر ما يرد بشي لين تتحمّل الأسئلة من السيرفر (ثواني)، وبعد ما تختار "ابدأ الحين" ينتظر الذكاء الاصطناعي
+   لين 70 ث لكل طلب قبل أي شي يطلع، والضغطة الثانية تبدأ تجهيز ثاني (وتصرف حد /ai 4 بالدقيقة فالمحاولة الثانية تفشل).
+   الحين: ضغطة وحدة (bcStartBusy)، النافذة تطلع على طول، وبعد الاختيار شاشة "جاري تجهيز البث" بخطواتها تغطي الصفحة،
+   والذكاء الاصطناعي له BC_AI_WAIT_MS بالكثير (لو تأخر يكمل بالأسئلة الجاهزة والجمل الثابتة) */
+const BC_AI_WAIT_MS = 15000;
+let bcStartBusy = false;
+function bcPrepShow(text) {
+    let el = document.getElementById("bcPrep");
+    if (!text) { if (el) el.remove(); return; }
+    if (!el) {
+        el = document.createElement("div");
+        el.id = "bcPrep"; el.className = "bc-prep"; el.setAttribute("role", "status");
+        el.innerHTML = `<div class="bc-prep-card"><span class="bc-prep-spin" aria-hidden="true"></span><b>جاري تجهيز البث</b><small></small></div>`;
+        document.body.appendChild(el);
+    }
+    el.querySelector("small").textContent = text;
+}
+function bcTimeout(p, ms, fallback) { return Promise.race([p, new Promise(res => setTimeout(() => res(fallback), ms))]); }
 async function bcStartRound(r) {
+    if (bcStartBusy) { roomToast("البث يتجهز، انتظر شوي", "hourglass"); return; }
+    bcStartBusy = true;
+    try { await bcStartRoundRun(r); }
+    finally { bcStartBusy = false; bcPrepShow(""); }
+}
+async function bcStartRoundRun(r) {
     if (!firebaseDB || !isAdmin || !currentUser) return;
     const id = bcId(r);
     if (isLiveActive(liveMatchesCache[id])) return openLiveScreen(id);
@@ -353,9 +378,12 @@ async function bcStartRound(r) {
 
     const unlinked = [];
     ms.forEach(m => [m.p1.name, m.p2.name].forEach(n => { if (!playerLinks[n] && unlinked.indexOf(n) === -1) unlinked.push(n); }));
-    await Promise.all([bcLoadQHistory(), bcLoadHard()]).catch(() => {});   /* لتنبيه عدد الأسئلة الجاهزة */
-    const choice = await bcAskStart(r, ms.length, unlinked);
+    /* السجل والأسئلة الصعبة تتحمّل وقت ما النافذة مفتوحة (تنبيه عدد الأسئلة يطلع أول ما توصل) */
+    const loaded = Promise.all([bcLoadQHistory(), bcLoadHard()]).catch(() => {});
+    const choice = await bcAskStart(r, ms.length, unlinked, loaded);
     if (!choice) return;
+    bcPrepShow("الأسئلة...");
+    if (typeof bcPrewarm === "function") bcPrewarm();   /* مكتبة الصوت والتوكن تتحمّل وقت التجهيز، فالبث يفتح بصوته على طول */
 
     const myName = (currentUserDocData && currentUserDocData.name) || currentUser.displayName || "المنظم";
     const myAv = (currentUserDocData && currentUserDocData.photoURL) || getPlayerAvatar(myName).url;
@@ -368,24 +396,25 @@ async function bcStartRound(r) {
     }));
     /* جمل جديدة للمقدم في هذي الجولة (js/ai.js)، ولو تأخرت أو فشلت يرجع للجمل الثابتة.
        وبنفس اللحظة: سجل الأسئلة اللي انسألت، وأسئلة جديدة من الذكاء الاصطناعي على قد المواجهات */
-    roomToast("جاري تجهيز أسئلة جديدة للجولة...", "hourglass");
-    await Promise.all([bcLoadQHistory(), bcLoadHard()]);
+    await loaded;
     /* الذكاء الاصطناعي يولّد بس اللي ناقص بعد الأسئلة الصعبة اللي ما انسألت */
     const asked = new Set(bcQHist.map(bcQKey));
     const need = Math.max(0, order.length * LIVE_Q_COUNT - BC_HARD.filter(q => !asked.has(bcQKey(q.text))).length);
+    if (need) bcPrepShow("أسئلة جديدة من الذكاء الاصطناعي (" + Math.round(BC_AI_WAIT_MS / 1000) + " ث بالكثير)...");
     const [aiLines, fresh] = await Promise.all([
-        typeof aiHostLines === "function" ? aiHostLines(r, order) : null,
-        need ? bcFreshQuestions(need).catch(() => []) : []
+        typeof aiHostLines === "function" ? bcTimeout(aiHostLines(r, order), BC_AI_WAIT_MS, null) : null,
+        need ? bcTimeout(bcFreshQuestions(need).catch(() => []), BC_AI_WAIT_MS, []) : []
     ]);
-    bcFreshPool = fresh;
+    bcFreshPool = fresh || [];
     /* أسئلة كل مواجهة تتجهز الحين وأجوبتها تنختم في السيرفر (الوثيقة العامة فيها السؤال والختم بس) */
+    bcPrepShow("ختم الأجوبة...");
     let secret = await bcSealRound(id, order);
     /* الختم فشل (7 ديسمبر 2026: البث كمّل لحاله والأجوبة صارت في الوثيقة العامة بتنبيه صغير بس): نسأل المنظم */
     /* 503 = الختم مو مضبوط في السيرفر أصلاً (يكمل بالطريقة القديمة بدون سؤال)، وبالكثير 3 محاولات */
     for (let tries = 0; !secret && tries < 3 && !(bcSealErr && bcSealErr.status === 503); tries++) {
         const again = await uiConfirm("الأجوبة ما انختمت (السيرفر ما رد أو النت ضعيف).\nلو كمّلت بدون ختم، الأجوبة تكون مكتوبة في وثيقة البث وأي أحد يقدر يقراها.", { title: "الختم ما نجح", ok: "أعد المحاولة", cancel: "كمّل بدون ختم", danger: false });
         if (!again) break;
-        roomToast("جاري ختم الأجوبة...", "hourglass");
+        bcPrepShow("ختم الأجوبة (محاولة " + (tries + 2) + ")...");
         secret = await bcSealRound(id, order);
     }
     const data = Object.assign(bcQuizReset(), {
@@ -396,6 +425,7 @@ async function bcStartRound(r) {
         questions: [], usedQ: [], sceneAt: bcNow(), hostSeen: bcNow(), v: 1,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    bcPrepShow("فتح البث...");
     try {
         const wrote = await firebaseDB.runTransaction(async tx => {
             const snap = await tx.get(liveRef(id));
@@ -419,6 +449,7 @@ function liveTx(id, fn) {
     const ref = liveRef(id);
     const undoTag = bcUndoNext; bcUndoNext = "";
     let before = null;
+    bcActTxStart();
     return firebaseDB.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) return null;
@@ -441,9 +472,65 @@ function liveTx(id, fn) {
         return upd;
     }).then(upd => {
         if (undoTag && upd && before) bcUndoSet(id, before, upd.v, undoTag);
+        bcActTxDone(upd);
         return upd;
-    });
+    }, err => { bcActTxDone(null); throw err; });
 }
+
+/* ===== قفل أزرار المقدم (8 ديسمبر 2026، شكوى محمد: "دايم أضغط الزر أكثر من مرة ويفتح الجولة أو المواجهة اللي بعدها") =====
+   السبب: الضغطة الثانية تنحسب على الشاشة الجديدة (زر المرحلة الجاية يطلع بنفس المكان)، أو على الشاشة القديمة قبل ما توصل الحالة.
+   الحين لأي زر من أزرار المقدم اللي تغيّر البث:
+   1) بعد الضغطة كل أزرار المقدم مقفلة لين تنكتب الضغطة وتوصل الحالة الجديدة للجهاز (أو يرفضها السيرفر)، والزر يتلوّن (bc-act-busy)
+   2) بعد ما تتغير الشاشة (مرحلة جديدة) الأزرار ما تقبل ضغط أول BC_ACT_COOL_MS، فاللمسة الزايدة من الضغطة اللي قبلها ما تنحسب
+   3) لو الدالة ما كتبت شي (رسالة "انتظر"، أو ألغيت نافذة التأكيد) القفل ينفك بعد شوي */
+const BC_HOST_ACTS = new Set(["bcNext", "bcGoLive", "bcToTalk", "bcForceStart", "bcHostVerdict", "bcHostLateOk", "bcHostNextQ", "bcRehSkip", "bcUndo",
+    "sgSpin", "sgToLetter", "sgSpinLetter", "sgStart", "sgOk", "sgBad", "sgSkip", "sgNext", "sgHit", "sgStrike", "sgReword",
+    "duSetRoundCat", "duStart", "duAnswer", "duWin", "duSkip"]);
+const BC_ACT_COOL_MS = 400, BC_ACT_MAX_MS = 8000, BC_ACT_NOTX_MS = 3000;
+const BC_ACT = { until: 0, waitV: -1, sig: "", armAt: 0, btn: null, at: 0, tx: 0 };
+function bcActSig(d) {
+    if (!d) return "";
+    const sg = d.sg;
+    return [d.status, d.scene, d.cur, d.seg || 0, d.phase, d.qIndex, sg ? [sg.r, sg.st, sg.turn, sg.wheel ? sg.wheel.at : 0].join(".") : ""].join("|");
+}
+function bcActRelease() {
+    BC_ACT.until = 0; BC_ACT.waitV = -1; BC_ACT.tx = 0;
+    if (BC_ACT.btn) { BC_ACT.btn.classList.remove("bc-act-busy"); BC_ACT.btn = null; }
+    document.querySelectorAll(".bc-act-busy").forEach(b => b.classList.remove("bc-act-busy"));
+    const dock = document.getElementById("sgDock"); if (dock) dock.classList.remove("busy");
+}
+function bcActLocked() { return BC_ACT.until > performance.now(); }
+/* ينادى مع كل رسم ومع liveTick: الشاشة تغيّرت ← مهلة، والحالة اللي ننتظرها وصلت ← نفك القفل */
+function bcActSeen(d) {
+    const sig = bcActSig(d), now = performance.now();
+    if (sig !== BC_ACT.sig) { BC_ACT.sig = sig; BC_ACT.armAt = now + BC_ACT_COOL_MS; }
+    if (!BC_ACT.until) return;
+    if (now >= BC_ACT.until) return bcActRelease();
+    if (BC_ACT.waitV >= 0 && d && (d.v || 0) >= BC_ACT.waitV) return bcActRelease();
+    /* ما بدأت أي كتابة: الدالة رجعت بدون شي (رسالة انتظر) ولا فيه نافذة مفتوحة */
+    if (!BC_ACT.tx && now - BC_ACT.at > BC_ACT_NOTX_MS && !document.querySelector(".ui-dlg-ov")) bcActRelease();
+}
+function bcActTxStart() { if (BC_ACT.until) BC_ACT.tx++; }
+function bcActTxDone(upd) {
+    if (!BC_ACT.until || !BC_ACT.tx) return;
+    if (!upd || upd.v == null) { bcActRelease(); return; }
+    BC_ACT.waitV = Math.max(BC_ACT.waitV, upd.v);
+    bcActSeen(liveMatchesCache[openLiveId]);
+}
+document.addEventListener("click", e => {
+    if (typeof isAdmin === "undefined" || !isAdmin || !openLiveId || window.BC_REPLAY) return;
+    const b = e.target && e.target.closest ? e.target.closest("button[onclick]") : null;
+    if (!b) return;
+    const m = /^\s*(\w+)/.exec(b.getAttribute("onclick") || "");
+    if (!m || !BC_HOST_ACTS.has(m[1])) return;
+    const now = performance.now();
+    if (bcActLocked() || now < BC_ACT.armAt) {
+        e.stopImmediatePropagation(); e.preventDefault();
+        return;
+    }
+    Object.assign(BC_ACT, { until: now + BC_ACT_MAX_MS, waitV: -1, at: now, tx: 0, btn: b });
+    b.classList.add("bc-act-busy");
+}, true);
 
 /* ===== التراجع عن آخر حكم (11 نوفمبر 2026، طلب محمد): المقدم ضغط صح بدل غلط (أو العكس) ← زر "تراجع" 5 ثواني يرجّع البث مثل ما كان قبل الضغطة.
    ينحفظ نسخة من الوثيقة قبل الحكم (bcUndoArm قبل liveTx)، والتراجع يشتغل بس لو ما تغيّر شي بعد الحكم (نفس v)، عشان ما يمسح شي صار بعده ===== */
@@ -754,7 +841,7 @@ async function bcGoLive() {
 }
 
 /* نافذة اختيار وقت البث: الحين أو موعد محدد */
-function bcAskStart(r, count, unlinked) {
+function bcAskStart(r, count, unlinked, loaded) {
     return new Promise(resolve => {
         const now = new Date();
         const def = new Date(now.getTime() + 30 * 60000);
@@ -766,7 +853,7 @@ function bcAskStart(r, count, unlinked) {
 <div class="bc-ask-card">
 <div class="bc-ask-t">${ic("megaphone")} بث الجولة ${escapeHTML(String(r))}</div>
 <div class="bc-ask-s">فيها ${count} مواجهات بتنلعب ورا بعض في بث واحد.</div>
-${(() => { const asked = new Set(bcQHist.map(bcQKey)), have = BC_HARD.concat(roomBank || []).filter(q => q && q.text && !asked.has(bcQKey(q.text))).length, need = count * LIVE_Q_COUNT; return have < need ? `<div class="bc-ask-w">${ic("alert")} الأسئلة الجاهزة اللي ما انسألت ${have} بس، والجولة تحتاج ${need}. الباقي يولّده الذكاء الاصطناعي، ولو ما رد بتتكرر أسئلة قديمة.</div>` : ""; })()}
+<div class="bc-askw-slot"></div>
 ${unlinked.length ? `<div class="bc-ask-x">
 <div class="t">${ic("alert")} ${unlinked.length} متسابق مو مربوط بحساب</div>
 <div class="s">ما ينفتح له مايك (محد يسمعه)، وما يقدر يضغط "جاهز" ولا الجرس. اربطه قبل البث: المتسابق يسجّل في الموقع، وبعدها تضغط "ربط" وتختار حسابه.</div>
@@ -792,6 +879,13 @@ ${unlinked.length ? `<div class="bc-ask-x">
             done({ at: at.getTime() + bcClockOffset });   /* نحوّله لوقت السيرفر */
         });
         document.body.appendChild(box);
+        const warn = () => {
+            const slot = box.querySelector(".bc-askw-slot");
+            if (!slot) return;
+            const asked = new Set(bcQHist.map(bcQKey)), have = BC_HARD.concat(roomBank || []).filter(q => q && q.text && !asked.has(bcQKey(q.text))).length, need = count * LIVE_Q_COUNT;
+            slot.innerHTML = have < need ? `<div class="bc-ask-w">${ic("alert")} الأسئلة الجاهزة اللي ما انسألت ${have} بس، والجولة تحتاج ${need}. الباقي يولّده الذكاء الاصطناعي، ولو ما رد بتتكرر أسئلة قديمة.</div>` : "";
+        };
+        Promise.resolve(loaded).then(warn, warn);
     });
 }
 

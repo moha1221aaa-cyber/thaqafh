@@ -19,9 +19,33 @@ function bcSetLocalQuiet() {
     bcQuiet = q;
     bcApplyRemoteVolume();
 }
+/* الكتم بالدور من جهة السامع (8 ديسمبر 2026، شكوى "صوت المتسابق ينقطع عند دوره"):
+   كان مايك المتسابق اللي مو دوره ينكتم من جواله (setMuted)، وأجورا يعتبره "وقف النشر" عند كل الأجهزة،
+   فأول ما يرجع دوره كل جهاز يعيد الاشتراك في صوته (نص ثانية لثانية وأكثر على نت الجوال) وأول كلامه يضيع.
+   الحين: مايكه يظل منشور، وكل جهاز يسمع يخلي صوته صفر (setVolume، محلي وفوري) وقت دور الثاني.
+   والتسجيل (record.js) نفس الشي (u.__recG). bcGatedNum: رقم المتسابق اللي ما ينسمع الحين (0 = الكل ينسمع) */
+function bcGatedNum(d) {
+    /* ضد وند: صاحب الدور يسأل والخصم يجاوب نعم أو لا، فالاثنين لازم ينسمعون */
+    if (!d || d.seg === 4) return 0;
+    const o = bcTurnOwner(d);
+    return o ? (o === 1 ? 2 : 1) : 0;
+}
+function bcGatedUid(d) {
+    const n = bcGatedNum(d), o = n ? bcCur(d) : null;
+    return o ? ((n === 1 ? o.uid1 : o.uid2) || "") : "";
+}
 function bcApplyRemoteVolume() {
     if (!bcClient) return;
-    (bcClient.remoteUsers || []).forEach(u => { try { if (u.audioTrack) u.audioTrack.setVolume(bcQuiet || speakerMuted ? 0 : 100); } catch (e) {} });
+    const d = openLiveId ? liveMatchesCache[openLiveId] : null;
+    const g = d ? bcGatedUid(d) : "", gNum = g ? bcNumUid(g) : -1;
+    (bcClient.remoteUsers || []).forEach(u => {
+        try {
+            const gated = u.uid === gNum;
+            const v = bcQuiet || speakerMuted || gated ? 0 : 100;
+            if (u.audioTrack && u.__vol !== v) { u.audioTrack.setVolume(v); u.__vol = v; }
+            if (u.__recG) u.__recG.gain.value = gated ? 0 : 1;
+        } catch (e) {}
+    });
 }
 let bcConnState = "", bcNetQ = 0, bcRejoinT = 0, bcRepub = false, bcRejoinN = 0;
 /* نعيد بعد 1.5 ث، وكل مرة تفشل الضعف (لين 30 ث) */
@@ -59,7 +83,7 @@ async function bcJoin() {
             if (mediaType !== "audio") return;
             try {
                 await bcClient.subscribe(user, "audio");
-                if (user.audioTrack) { user.audioTrack.setVolume(speakerMuted || bcQuiet ? 0 : 100); user.audioTrack.play(); }
+                if (user.audioTrack) { user.__vol = null; bcApplyRemoteVolume(); user.audioTrack.play(); }
                 bcAudioErr = "";
             } catch (e) { console.error("بث: تعذر استقبال الصوت", e); bcAudioErr = "تعذّر استقبال الصوت"; }
             liveLastSig = ""; renderLiveScreen();
@@ -179,10 +203,8 @@ function bcShouldPublish(d) {
     if (!currentUser || !d || d.status !== "live" || !(d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") || !bcCur(d)) return false;
     if (bcIdentOn(d)) return false;
     if (amBcHost(d)) return true;
-    /* الدور أو الجواب عند أحد: مايك الثاني ينكتم لحاله ويرجع يفتح أول ما ينتهي الدور (طلب محمد 1 ديسمبر 2026) */
-    const n = myLiveNum(d), owner = bcTurnOwner(d);
-    if (n && owner && owner !== n) return false;
-    return !!n;
+    /* الكتم بالدور (طلب محمد 1 ديسمبر 2026) صار من جهة السامع (bcGatedNum)، والمايك نفسه يظل مفتوح طول المواجهة */
+    return !!myLiveNum(d);
 }
 /* مين عليه الدور الحين (1 أو 2) أو 0 لو الكل يتكلم: الجواب بعد الجرس، ودور المتسابق في الفقرات 2 و 3 و 4 */
 function bcTurnOwner(d) {
@@ -281,13 +303,14 @@ function bcSpeakers(d) {
 /* حالة مايك شخص معيّن: مفتوح؟ ومستوى صوته */
 function bcMicLevel(uid) {
     const num = bcNumUid(uid);
+    const d = liveMatchesCache[openLiveId], gated = !!d && !!uid && bcGatedUid(d) === uid;
     if (currentUser && uid === currentUser.uid) {
-        if (!bcMicOpen()) return { on: false, lvl: 0 };
+        if (!bcMicOpen() || gated) return { on: false, lvl: 0 };
         return { on: true, lvl: bcTrack.getVolumeLevel() };
     }
     if (!bcClient) return { on: false, lvl: 0 };
     const u = bcClient.remoteUsers.find(x => x.uid === num);
-    if (!u || !u.hasAudio) return { on: false, lvl: 0 };
+    if (!u || !u.hasAudio || gated) return { on: false, lvl: 0 };
     return { on: true, lvl: u.audioTrack ? u.audioTrack.getVolumeLevel() : 0 };
 }
 

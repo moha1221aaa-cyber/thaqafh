@@ -97,13 +97,15 @@ function recRx(b) { if (REC.id) REC.ev.push([Math.round(bcNow() - REC.t0), { _rx
 function recAttach() {
     if (!REC.tap) return;
     const tracks = [];
-    try { if (typeof bcClient !== "undefined" && bcClient) bcClient.remoteUsers.forEach(u => { if (u.audioTrack) tracks.push(u.audioTrack.getMediaStreamTrack()); }); } catch (e) {}
-    try { if (typeof bcTrack !== "undefined" && bcTrack) tracks.push(bcTrack.getMediaStreamTrack()); } catch (e) {}
+    try { if (typeof bcClient !== "undefined" && bcClient) bcClient.remoteUsers.forEach(u => { if (u.audioTrack) tracks.push([u.audioTrack.getMediaStreamTrack(), u]); }); } catch (e) {}
+    try { if (typeof bcTrack !== "undefined" && bcTrack) tracks.push([bcTrack.getMediaStreamTrack(), null]); } catch (e) {}
     const c = REC.tap.context;
-    tracks.forEach(t => {
+    tracks.forEach(([t, u]) => {
         if (!t || REC.srcs.has(t.id) || t.readyState === "ended") return;
-        try { const s = c.createMediaStreamSource(new MediaStream([t])); s.connect(REC.tap); REC.srcs.set(t.id, s); } catch (e) {}
+        /* كل متسابق له مستوى لحاله: وقت دور خصمه صوته صفر في التسجيل بعد (voice.js bcApplyRemoteVolume) */
+        try { const s = c.createMediaStreamSource(new MediaStream([t])), g = c.createGain(); s.connect(g); g.connect(REC.tap); REC.srcs.set(t.id, s); if (u) u.__recG = g; } catch (e) {}
     });
+    if (typeof bcApplyRemoteVolume === "function") bcApplyRemoteVolume();
 }
 function recStop(dLast) {
     if (!REC.id || !REC.mr) { REC.id = ""; return; }

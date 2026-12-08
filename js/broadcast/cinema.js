@@ -94,9 +94,22 @@ function cineGraph() {
     comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.3;
     const master = c.createGain(); master.gain.value = 0.9;
     comp.connect(master); master.connect(c.destination);
-    const bus = c.createGain(); bus.connect(comp);
-    Object.assign(CINE, { c, bus, master });
+    /* duck: المؤثرات تنخفض في جوال المتسابق ومايكه مفتوح (cineDuckTick) */
+    const duck = c.createGain(); duck.connect(comp);
+    const bus = c.createGain(); bus.connect(duck);
+    Object.assign(CINE, { c, bus, master, duck, duckV: 1 });
     return CINE;
+}
+/* 8 ديسمبر 2026 (شكوى "صوت المتسابق يتقطع"): إلغاء الصدى في الجوال يشيل أي صوت يطلع من سماعته من المايك،
+   ولو المؤثرات (التكتكة، خلفية ضد وند، أصوات الأزرار) عالية وقت ما المتسابق يتكلم ياكل معها أجزاء من كلامه.
+   الحين: جوال المتسابق ومايكه مفتوح وقت اللعب، المؤثرات عنده بـ 35% (الباقين يسمعونها عادي) */
+function cineDuckTick(d) {
+    if (!CINE.duck) return;
+    const v = d && d.status === "live" && d.scene === "playing" && typeof myLiveNum === "function" && myLiveNum(d)
+        && typeof bcMicOpen === "function" && bcMicOpen() ? 0.35 : 1;
+    if (CINE.duckV === v) return;
+    CINE.duckV = v;
+    try { CINE.duck.gain.setTargetAtTime(v, CINE.c.currentTime, 0.15); } catch (e) { CINE.duck.gain.value = v; }
 }
 function cineNow() { return cineGraph().c.currentTime + 0.04; }
 

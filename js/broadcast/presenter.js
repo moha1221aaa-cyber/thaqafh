@@ -160,7 +160,7 @@ function bcAnnouncer(d) {
         bcStopSpeech();
         return;
     } else if (d.scene === "playing" && d.phase === "reveal") {
-        key = "a" + d.cur + "_" + d.qIndex; delay = 1750;   /* بعد لحظة التشويق */
+        key = "a" + d.cur + "_" + d.qIndex; delay = 1750;   /* بعد لحظة التشويق: الشاشة تكشف بعد 0.8 ث (BC_SUSPENSE_MS)، والصوت يحتاج وقت يتولّد عند المنظم ويوصل الكاش */
         /* جملة الجواب (متجهزة مسبقاً) وبعدها جملة الموقف لو فيه موقف. جهاز المنظم يطلبها الحين عشان تكون في الكاش للكل */
         const situ = bcSituText(d);
         text = [bcRevealText(d, d.qIndex, true), situ];
