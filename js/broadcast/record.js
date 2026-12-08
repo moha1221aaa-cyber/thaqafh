@@ -16,9 +16,10 @@ function recRidOf(t0, id) { return String(t0) + "_" + String(id).replace(/[^\w]/
 function recCheckpoint() {
     if (!REC.id || !REC.rid || !REC.chunks.length) return Promise.resolve();
     REC.saved = bcNow();
+    recSyncPoint();
     const meta = { rid: REC.rid, bid: String(REC.id), title: REC.title, at: Math.round(REC.t0), dur: Math.round(recAudioMs() || (bcNow() - REC.t0)), mime: REC.mime, partial: 1 };
     let tl;
-    try { recSyncPoint(); tl = JSON.stringify({ v: 2, t0: Math.round(REC.t0), sync: REC.sync, ev: REC.ev }); } catch (e) { return Promise.resolve(); }
+    try { tl = JSON.stringify({ v: 2, t0: Math.round(REC.t0), sync: REC.sync, ev: REC.ev }); } catch (e) { return Promise.resolve(); }
     return recLocalPut({ rid: REC.rid, meta, audio: new Blob(REC.chunks, { type: REC.mime }), tl, partial: 1 }).catch(e => console.log("حفظ التسجيل:", e && e.message));
 }
 function recFlushSoon() {
@@ -57,9 +58,12 @@ function recStart(d) {
             title: bcIsReh(openLiveId) ? "بث خاص" : ("الجولة " + (d.round || "")) });
         mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
         mr.start(10000);
-        /* ساعة الصوت (وقت المحرك الصوتي) مع ساعة البث: لو الجوال علّق أو الصوت وقف لحظات، التسجيل يقصر عن الوقت الحقيقي،
-           فنحفظ نقاط مزامنة [وقت الصوت, وقت البث] والمشاهدة تحسب وقت الصورة من مكان الصوت (تأخير وبطء، شكوى محمد 10 نوفمبر) */
-        REC.ctx = c; REC.a0 = c.currentTime; REC.sync = [[0, Math.round(bcNow())]];
+        /* مزامنة الصوت والصورة (8 ديسمبر 2026، شكوى محمد: "التسجيل مو متساوي مع الصوت، فيه تأخير"؛ نفس إصلاح منصة الثقافة 10 نوفمبر):
+           الأحداث تنحفظ بوقت البث والصوت بوقت المحرك الصوتي، ولو الجوال علّق أو الصوت وقف لحظات (الشاشة طفت، مكالمة، تطبيق ثاني)
+           التسجيل يقصر عن الوقت الحقيقي والصورة تسبق الصوت أكثر وأكثر مع طول البث. الحين نقاط مزامنة [وقت الصوت, وقت البث]
+           والمشاهدة تحسب وقت الصورة من مكان الصوت نفسه */
+        REC.ctx = c; REC.a0 = c.currentTime; REC.sync = [[0, Math.round(t0)]];
+        if (c.state !== "running") c.resume().catch(() => {});
     } catch (e) { console.error("تسجيل البث: ما بدأ", e); REC.id = ""; }
 }
 function recAudioMs() { return REC.ctx ? Math.round((REC.ctx.currentTime - REC.a0) * 1000) : 0; }
@@ -258,8 +262,11 @@ async function recPlay(rid) {
     if (/res\.cloudinary\.com\/.+\/video\/upload\//.test(src)) src = src.replace(/\.(webm|m4a|mp4|ogg)(\?.*)?$/i, ".mp3");
     const audio = new Audio(safeSrc(src));
     audio.preload = "auto";
-    if (!tl.sync || !tl.sync.length) tl.sync = [[0, tl.t0]];   /* التسجيلات الأولى (قبل نقاط المزامنة) */
-    const R = { tl, audio, i: 0, st: {}, t: -1, adminWas: isAdmin, ct: -1, perf: 0, am: 0,
+    if (!tl.sync || !tl.sync.length) tl.sync = [[0, tl.t0]];   /* التسجيلات القديمة (قبل نقاط المزامنة) */
+    const offKey = "thaqafah:recOff:" + rid;
+    const R = { tl, audio, i: 0, st: {}, t: -1, adminWas: isAdmin, ct: -1, perf: 0, am: 0, rid,
+        /* تعديل يدوي (ms): موجب = الصورة تتأخر. للتسجيلات القديمة اللي ما فيها نقاط مزامنة، وينحفظ لكل تسجيل */
+        off: Number(localStorage.getItem(offKey)) || 0, offKey,
         /* مكان الصوت (ms) بنعومة: currentTime يتحدث على دفعات في بعض المتصفحات، فبين التحديثات نكمّل بساعة الجهاز (بحد 300ms) */
         audioMs() {
             const ct = audio.currentTime, p = performance.now();
@@ -269,7 +276,7 @@ async function recPlay(rid) {
         },
         last: 0,
         /* ما يرجع ورا بفروقات صغيرة (الصورة ما ترتجف)، إلا لو رجع بالشريط */
-        now() { const v = recMap(tl.sync, this.audioMs()); if (v < this.last && this.last - v < 400) return this.last; this.last = v; return v; } };
+        now() { const v = recMap(tl.sync, Math.max(0, this.audioMs() - this.off)); if (v < this.last && this.last - v < 400) return this.last; this.last = v; return v; } };
     R.audio.addEventListener("ended", () => recCtlPaint());
     window.BC_REPLAY = BC_REPLAY = R;
     isAdmin = false;   /* تشوفه كمشاهد (بدون أزرار المقدم ولا كتابة) */
@@ -310,7 +317,8 @@ function recCtlPaint() {
     const dur = (R.tl.meta.dur || 0) / 1000, cur = R.audio.currentTime || 0;
     if (!el) {
         el = document.createElement("div"); el.id = "recCtl"; el.className = "rec-ctl";
-        el.innerHTML = `<button class="rec-pp" onclick="recToggle()"></button><input type="range" min="0" step="0.5" oninput="recSeek(this.value)"><span class="rec-time"></span>`;
+        el.innerHTML = `<button class="rec-pp" onclick="recToggle()"></button><input type="range" min="0" step="0.5" oninput="recSeek(this.value)"><span class="rec-time"></span>`
+            + `<span class="rec-off" title="لو الصورة والصوت مو متساويين"><button onclick="recShift(-250)" aria-label="الصورة أبكر">−</button><b></b><button onclick="recShift(250)" aria-label="الصورة أبطأ">+</button></span>`;
         scr.appendChild(el);
     }
     const pp = el.querySelector(".rec-pp"), rg = el.querySelector("input"), tm = el.querySelector(".rec-time");
@@ -321,6 +329,16 @@ function recCtlPaint() {
     if (document.activeElement !== rg) rg.value = String(cur);
     const txt = recFmt(cur * 1000) + " / " + recFmt(dur * 1000);
     if (tm.textContent !== txt) tm.textContent = txt;
+    const ob = el.querySelector(".rec-off b"), ot = R.off ? (R.off > 0 ? "+" : "−") + (Math.abs(R.off) / 1000).toFixed(2) + " ث" : "مزامنة";
+    if (ob && ob.textContent !== ot) ob.textContent = ot;
+}
+/* تعديل المزامنة يدوياً: + الصورة تتأخر (لو تسبق الصوت)، − الصورة تتقدم */
+function recShift(ms) {
+    const R = BC_REPLAY; if (!R) return;
+    R.off = Math.max(-10000, Math.min(10000, (R.off || 0) + ms));
+    try { R.off ? localStorage.setItem(R.offKey, String(R.off)) : localStorage.removeItem(R.offKey); } catch (e) {}
+    R.last = 0; R.t = -1; R.i = 0; R.st = {}; R.am = -1e9;   /* يعيد بناء الشاشة بدون تفاعلات ولا أصوات */
+    recReplayTick(); recCtlPaint();
 }
 function recToggle() { const R = BC_REPLAY; if (!R) return; if (R.audio.paused) R.audio.play().catch(() => {}); else R.audio.pause(); recCtlPaint(); }
 function recSeek(v) { const R = BC_REPLAY; if (!R) return; R.audio.currentTime = Number(v) || 0; R.ct = -1; R.last = 0; recReplayTick(); }

@@ -82,6 +82,13 @@ try {
     await host.evaluate(a => recSeek((a + 400) / 1000), syncInfo.a);
     await sleep(500);
     check("بعد مكانه في الصوت: طلع (الصوت والصورة متوافقين)", await host.evaluate(() => liveMatchesCache.__replay.s2 === 2));
+    /* التعديل اليدوي: + يأخّر الصورة (الحدث يرجع ما طلع)، ويرجع بـ − */
+    await host.evaluate(() => { recShift(250); recShift(250); recShift(250); recShift(250); });
+    await sleep(400);
+    check("زر + يأخّر الصورة ثانية: الحدث ما طلع للحين", await host.evaluate(() => liveMatchesCache.__replay.s2 !== 2 && /\+1\.00/.test(document.querySelector("#recCtl .rec-off b").textContent)), await host.evaluate(() => document.querySelector("#recCtl .rec-off b").textContent));
+    await host.evaluate(() => { for (let i = 0; i < 4; i++) recShift(-250); });
+    await sleep(400);
+    check("وبـ − يرجع (مزامنة)", await host.evaluate(() => liveMatchesCache.__replay.s2 === 2 && BC_REPLAY.off === 0));
     await host.evaluate(() => recSeek(0));
     await sleep(600);
     check("الرجوع لأول: يرجع البث من البداية", await host.evaluate(() => liveMatchesCache.__replay.status === "live" && !liveMatchesCache.__replay.s1));
