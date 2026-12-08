@@ -32,7 +32,7 @@ try {
     check("الخلفية الخاصة بالفقرة تطلع للكل", await until(() => fan.evaluate(() => document.getElementById("liveScreen").classList.contains("du-on") && !!document.querySelector("#liveScreen .du-bg")), 6000));
     check("صوت الخلفية (بدون موسيقى) شغال عند المشاهد", await until(() => fan.evaluate(() => DU.bedOn && !!DU.bed), 8000));
     check("قبل التصنيف: المتسابق ما يقدر يختار", !(await p1.$("#duPick #duPickIn")));
-    check("المقدم يشوف 5 تصنيفات", await until(() => host.evaluate(() => document.querySelectorAll("#sgDock .du-cats button").length === 5), 5000));
+    check("المقدم يشوف 5 تصنيفات وزر عشوائي", await until(() => host.evaluate(() => document.querySelectorAll("#sgDock .du-cats button:not(.du-rand)").length === 5 && !!document.querySelector("#sgDock .du-cats .du-rand")), 5000));
     await dockBtn("شخصيات");
     const c1 = await until(() => D().sg.st === "pick" ? D().sg : null, 6000);
     check("التصنيف موحد للاثنين (شخصيات)", c1 && c1.cat === "شخصيات", c1);
