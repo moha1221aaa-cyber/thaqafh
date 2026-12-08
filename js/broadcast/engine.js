@@ -503,7 +503,8 @@ function bcActLocked() { return BC_ACT.until > performance.now(); }
 /* ينادى مع كل رسم ومع liveTick: الشاشة تغيّرت ← مهلة، والحالة اللي ننتظرها وصلت ← نفك القفل */
 function bcActSeen(d) {
     const sig = bcActSig(d), now = performance.now();
-    if (sig !== BC_ACT.sig) { BC_ACT.sig = sig; BC_ACT.armAt = now + BC_ACT_COOL_MS; }
+    /* أول رسم بعد فتح الشاشة ما فيه مهلة (ما فيه ضغطة قبلها تنحسب بالغلط) */
+    if (sig !== BC_ACT.sig) { if (BC_ACT.sig) BC_ACT.armAt = now + BC_ACT_COOL_MS; BC_ACT.sig = sig; }
     if (!BC_ACT.until) return;
     if (now >= BC_ACT.until) return bcActRelease();
     if (BC_ACT.waitV >= 0 && d && (d.v || 0) >= BC_ACT.waitV) return bcActRelease();

@@ -94,6 +94,7 @@ async function closeLiveScreen(fromPop) {
     { const ub = document.getElementById("bcUnlock"); if (ub) ub.remove(); }
     const d = liveMatchesCache[openLiveId];
     if (!fromPop && bcTrack && d && d.status === "live" && !await uiConfirm("مايكك مفتوح في البث، إذا طلعت بيتقفل. متأكد؟")) return;
+    if (typeof BC_ACT !== "undefined") BC_ACT.sig = "";   /* فتح الشاشة من جديد = أول رسم بدون مهلة */
     if (!fromPop && window.history.state && window.history.state.liveOpen) {
         window.history.back();
         return;
