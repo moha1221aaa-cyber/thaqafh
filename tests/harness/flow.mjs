@@ -157,6 +157,7 @@ try {
         /* آخر سؤال ← نتيجة المواجهة */
         upd(db, { qIndex: 4, phase: "reveal", outcome: 1, log: [2, 1, 1, 2, 1], deadline: Date.now() + 3000 });
         check("last question: button says match result", await until(() => host.evaluate(() => /نتيجة المواجهة/.test((document.querySelector(".bc-nextq") || {}).textContent || "")), 5000));
+        await sleep(500);   /* أزرار المقدم ما تقبل ضغط أول 0.4 ث بعد ما تتغير الشاشة (engine.js BC_ACT_COOL_MS) */
         await host.click(".bc-nextq");
         check("→ match result scene", await until(() => liveDoc(db).scene === "result", 5000), liveDoc(db).scene);
         /* محد ضغط الجرس 15 ث ← تنكشف الإجابة لحالها */
