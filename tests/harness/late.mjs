@@ -27,6 +27,7 @@ for (const label of ["first", "both"]) {
             const d0 = await until(() => { const x = liveDoc(db); return x.phase === "reveal" ? x : null; }, 15000);
             check("both: p2 time over → reveal with no winner", d0 && d0.outcome === 0 && d0.to2 === "0_1" && d0.s1 === 1, d0 && { o: d0.outcome, to2: d0.to2 });
             check("both: host sees two late buttons in reveal", await until(() => host.evaluate(() => document.querySelectorAll(".bc-late button").length === 2), 8000));
+            await sleep(500);   /* مهلة أزرار المقدم بعد تغيّر الشاشة (engine.js BC_ACT_COOL_MS) */
             await host.click(".bc-late button:nth-of-type(2)");
             const d = await until(() => { const x = liveDoc(db); return x.outcome === 2 ? x : null; }, 8000);
             check("both: p2 gets the point (1-1)", d && d.s1 === 1 && d.s2 === 1 && d.log[1] === 2 && d.phase === "reveal", d && { s1: d.s1, s2: d.s2, log: d.log });
