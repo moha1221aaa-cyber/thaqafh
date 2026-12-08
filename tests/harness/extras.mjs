@@ -28,6 +28,7 @@ try {
         const d1 = await until(() => { const d = liveDoc(o.db); return d.phase === "reveal" ? d : null; }, 5000);
         check("الحكم صح انكتب (+1 والكشف)", d1 && d1.s1 === 2 && d1.log[1] === 1, d1 && { s1: d1.s1, ph: d1.phase });
         check("زر تراجع يطلع للمقدم بس", !!await until(() => o.host.$(".st-hostrow .bc-undo"), 4000) && !(await o.fan.$(".bc-undo")));
+        await sleep(450);   /* أول 0.4 ث بعد تغيّر الشاشة أزرار المقدم ما تقبل ضغط (BC_ACT_COOL_MS) */
         await o.host.click(".st-hostrow .bc-undo");
         const d2 = await until(() => { const d = liveDoc(o.db); return d.phase === "answer" ? d : null; }, 5000);
         check("التراجع رجّع البث مثل قبل الحكم (السؤال نفسه، والنقطة انشالت)", d2 && d2.s1 === 1 && d2.answerer === 1 && d2.qIndex === 1 && d2.log[1] === -1 && !d2.lastAnswer && d2.v > d1.v, d2 && { s1: d2.s1, log: d2.log, la: d2.lastAnswer });
