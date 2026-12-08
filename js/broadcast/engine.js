@@ -158,7 +158,7 @@ function initLiveMatches() {
             const x = next[id];
             if ((x.status === "live" || x.status === "scheduled") && bcIsStale(x) && !bcEndedStale[id]) {
                 bcEndedStale[id] = 1;
-                liveTx(id, (y, now) => (y.status === "live" || y.status === "scheduled") && bcIsStale(y) ? { status: "ended", phase: "done", endedAt: now, endReason: "stale" } : null).catch(() => {});
+                liveTx(id, (y, now) => (y.status === "live" || y.status === "scheduled") && bcIsStale(y) ? { status: "ended", phase: "done", endedAt: now, endReason: "stale" } : null, true).catch(() => {});
             }
         });
     }, err => {
@@ -444,12 +444,13 @@ async function bcStartRoundRun(r) {
 }
 
 /* تنفيذ تعديل على البث داخل Transaction (عشان أسرع ضغطة جرس هي اللي تفوز فعلاً) */
-function liveTx(id, fn) {
+/* bg: كتابة من الخلفية (الانتقال بالوقت، المتسابقين الوهميين، قفل التوقعات): ما تنحسب على قفل أزرار المقدم (BC_ACT) */
+function liveTx(id, fn, bg) {
     if (window.BC_REPLAY) return Promise.resolve(null);   /* المشاهدة المسجّلة ما تكتب شي */
     const ref = liveRef(id);
     const undoTag = bcUndoNext; bcUndoNext = "";
     let before = null;
-    bcActTxStart();
+    if (!bg) bcActTxStart();
     return firebaseDB.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) return null;
@@ -472,9 +473,9 @@ function liveTx(id, fn) {
         return upd;
     }).then(upd => {
         if (undoTag && upd && before) bcUndoSet(id, before, upd.v, undoTag);
-        bcActTxDone(upd);
+        if (!bg) bcActTxDone(upd);
         return upd;
-    }, err => { bcActTxDone(null); throw err; });
+    }, err => { if (!bg) bcActTxDone(null); throw err; });
 }
 
 /* ===== قفل أزرار المقدم (8 ديسمبر 2026، شكوى محمد: "دايم أضغط الزر أكثر من مرة ويفتح الجولة أو المواجهة اللي بعدها") =====
@@ -486,8 +487,10 @@ function liveTx(id, fn) {
 const BC_HOST_ACTS = new Set(["bcNext", "bcGoLive", "bcToTalk", "bcForceStart", "bcHostVerdict", "bcHostLateOk", "bcHostNextQ", "bcRehSkip", "bcUndo",
     "sgSpin", "sgToLetter", "sgSpinLetter", "sgStart", "sgOk", "sgBad", "sgSkip", "sgNext", "sgHit", "sgStrike", "sgReword",
     "duSetRoundCat", "duStart", "duAnswer", "duWin", "duSkip"]);
-const BC_ACT_COOL_MS = 400, BC_ACT_MAX_MS = 8000, BC_ACT_NOTX_MS = 3000;
-const BC_ACT = { until: 0, waitV: -1, sig: "", armAt: 0, btn: null, at: 0, tx: 0 };
+/* BC_ACT_NOTX_MS: الزر ما كتب شي (رسالة "انتظر" بس) ← القفل ينفك بسرعة. البطيئة تنتظر شي قبل الكتابة (صوت السؤال، فتح الصندوق، حفظ الكلمة) */
+const BC_ACT_COOL_MS = 400, BC_ACT_MAX_MS = 8000, BC_ACT_NOTX_MS = 800, BC_ACT_SLOW_MS = 6000;
+const BC_ACT_SLOW = new Set(["bcNext", "bcHostNextQ", "sgSpin", "sgReword"]);
+const BC_ACT = { until: 0, waitV: -1, sig: "", armAt: 0, btn: null, at: 0, tx: 0, slow: false };
 function bcActSig(d) {
     if (!d) return "";
     const sg = d.sg;
@@ -509,7 +512,7 @@ function bcActSeen(d) {
     if (now >= BC_ACT.until) return bcActRelease();
     if (BC_ACT.waitV >= 0 && d && (d.v || 0) >= BC_ACT.waitV) return bcActRelease();
     /* ما بدأت أي كتابة: الدالة رجعت بدون شي (رسالة انتظر) ولا فيه نافذة مفتوحة */
-    if (!BC_ACT.tx && now - BC_ACT.at > BC_ACT_NOTX_MS && !document.querySelector(".ui-dlg-ov")) bcActRelease();
+    if (!BC_ACT.tx && now - BC_ACT.at > (BC_ACT.slow ? BC_ACT_SLOW_MS : BC_ACT_NOTX_MS) && !document.querySelector(".ui-dlg-ov")) bcActRelease();
 }
 function bcActTxStart() { if (BC_ACT.until) BC_ACT.tx++; }
 function bcActTxDone(upd) {
@@ -529,7 +532,7 @@ document.addEventListener("click", e => {
         e.stopImmediatePropagation(); e.preventDefault();
         return;
     }
-    Object.assign(BC_ACT, { until: now + BC_ACT_MAX_MS, waitV: -1, at: now, tx: 0, btn: b });
+    Object.assign(BC_ACT, { until: now + BC_ACT_MAX_MS, waitV: -1, at: now, tx: 0, btn: b, slow: BC_ACT_SLOW.has(m[1]) });
     b.classList.add("bc-act-busy");
 }, true);
 
@@ -805,7 +808,7 @@ function liveAdvanceIfDue() {
     if (bcNow() - liveLastAdvanceTry < 900) return;
     liveLastAdvanceTry = bcNow();
     liveAdvanceBusy = true;
-    liveTx(openLiveId, liveNextStep)
+    liveTx(openLiveId, liveNextStep, true)
         .catch(err => console.log("advance:", err))
         .finally(() => { liveAdvanceBusy = false; });
 }
@@ -1274,7 +1277,7 @@ function bcBotTick(d) {
         if (BC_BOT.readyKey !== k) { BC_BOT.readyKey = k; BC_BOT.at = now + 2500; return; }
         if (BC_BOT.at && now >= BC_BOT.at) {
             BC_BOT.at = 0;
-            liveTx(BC_REH, (x, t) => (x.status === "live" && x.scene === "intro") ? { ready1: true, ready2: true, scene: "talk", sceneAt: t } : null).catch(() => {});
+            liveTx(BC_REH, (x, t) => (x.status === "live" && x.scene === "intro") ? { ready1: true, ready2: true, scene: "talk", sceneAt: t } : null, true).catch(() => {});
         }
         return;
     }
@@ -1295,7 +1298,7 @@ function bcBotTick(d) {
                 const ms = Math.max(150, t - (x.qAt || (x.deadline - LIVE_BUZZ_MS)));
                 if (!x["fb" + n] || ms < x["fb" + n]) u["fb" + n] = ms;
                 return u;
-            }).catch(() => {});
+            }, true).catch(() => {});
         }
     }
 }

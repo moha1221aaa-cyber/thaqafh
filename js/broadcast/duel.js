@@ -114,7 +114,7 @@ function duGot(d, n, cat, pick, delay) {
         const rd = x.sg.rd.slice(), c = x.sg.c.slice();
         rd[n - 1] = 1; c[n - 1] = DU.picks[k].cat;
         return sgUpd(x, { rd: rd, c: c }, null, now);
-    }).catch(() => {}), delay || 0);
+    }, true).catch(() => {}), delay || 0);
     sgDockPaint(liveMatchesCache[openLiveId]);
 }
 function duLoadSecrets(d) {

@@ -391,7 +391,7 @@ function prHostLocks(d) {
     if (lk.w || PR.lkSent[tag]) return;
     PR.lkSent[tag] = 1;
     const at = d.scene === "talk" && Number(d.sceneAt) ? Number(d.sceneAt) : bcNow();
-    liveTx(openLiveId, x => (x.cur === d.cur && !((x.lks || {})[x.cur] || {}).w) ? { ["lks." + x.cur + ".w"]: at } : null).catch(() => { PR.lkSent[tag] = 0; });
+    liveTx(openLiveId, x => (x.cur === d.cur && !((x.lks || {})[x.cur] || {}).w) ? { ["lks." + x.cur + ".w"]: at } : null, true).catch(() => { PR.lkSent[tag] = 0; });
 }
 /* ينادى مع كل رسم للبث */
 function prSync(d) {

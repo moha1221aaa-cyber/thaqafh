@@ -32,7 +32,8 @@ function bcGatedNum(d) {
 }
 function bcGatedUid(d) {
     const n = bcGatedNum(d), o = n ? bcCur(d) : null;
-    return o ? ((n === 1 ? o.uid1 : o.uid2) || "") : "";
+    const uid = o ? ((n === 1 ? o.uid1 : o.uid2) || "") : "";
+    return uid && uid !== d.hostUid ? uid : "";   /* المنظم ما ينكتم أبد حتى لو هو متسابق في التجربة */
 }
 function bcApplyRemoteVolume() {
     if (!bcClient) return;

@@ -106,7 +106,7 @@ function cineGraph() {
 function cineDuckTick(d) {
     if (!CINE.duck) return;
     const v = d && d.status === "live" && d.scene === "playing" && typeof myLiveNum === "function" && myLiveNum(d)
-        && typeof bcMicOpen === "function" && bcMicOpen() ? 0.35 : 1;
+        && !amBcHost(d) && typeof bcMicOpen === "function" && bcMicOpen() ? 0.35 : 1;
     if (CINE.duckV === v) return;
     CINE.duckV = v;
     try { CINE.duck.gain.setTargetAtTime(v, CINE.c.currentTime, 0.15); } catch (e) { CINE.duck.gain.value = v; }
