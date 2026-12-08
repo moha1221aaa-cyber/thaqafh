@@ -64,6 +64,7 @@ try {
     check("اللعب بدأ، وفهد أول دور", pl && pl.turn === 2, pl);
     check("فهد يشوف دورك: اسأل سعد", await until(() => p2.evaluate(() => /دورك/.test(document.querySelector(".du-turn")?.textContent || "") && /اسأل سعد/.test(document.querySelector(".du-turn").textContent)), 5000));
     check("المقدم عنده نعم ولا وفوز للاثنين", await until(() => host.evaluate(() => { const t = document.getElementById("sgDock").textContent; return document.querySelector("#sgDock .du-act .yes") && document.querySelector("#sgDock .du-act .no") && document.querySelectorAll("#sgDock .du-wins button").length === 2 && /سعد عرفها/.test(t) && /فهد عرفها/.test(t); }), 5000));
+    await sleep(450);   /* مهلة أزرار المقدم بعد تغيّر الشاشة (engine.js BC_ACT_COOL_MS) */
     await host.evaluate(() => document.querySelector("#sgDock .du-act .no").click());
     check("لا ← الدور لسعد (سؤال 1)", !!await until(() => D().sg.turn === 1 && D().sg.q === 1 && D().sg.gs[0].a === 0 && D().sg.gs[0].p === 2, 5000));
     await sleep(450);
