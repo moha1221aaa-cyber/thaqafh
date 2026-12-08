@@ -49,6 +49,7 @@ window.addEventListener('DOMContentLoaded', () => {
             currentUser = user;
             if (user) {
                 isAdmin = (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+                if (isAdmin) setTimeout(() => { if (typeof recResume === "function") recResume(); }, 6000);   /* تسجيل بث باقي في الجهاز (record.js) */
                 listenToUserProfileDoc(user.uid);
             } else {
                 isAdmin = false;

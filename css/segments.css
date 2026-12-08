@@ -297,3 +297,6 @@
 .du-vs{width:100%;max-width:340px;margin-inline:auto;box-sizing:border-box;}
 .du-card .lk{top:6px;inset-inline-end:6px;line-height:0;}
 .du-card .lk .ic{width:14px;height:14px;}
+/* ضد وند: تنبيه المقدم قبل حد الأسئلة (DU_MAX_Q في duel.js) */
+.du-left{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:#ffd166;margin:0 0 8px}
+.du-left svg{width:15px;height:15px}

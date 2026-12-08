@@ -379,7 +379,15 @@ async function bcStartRound(r) {
     ]);
     bcFreshPool = fresh;
     /* أسئلة كل مواجهة تتجهز الحين وأجوبتها تنختم في السيرفر (الوثيقة العامة فيها السؤال والختم بس) */
-    const secret = await bcSealRound(id, order);
+    let secret = await bcSealRound(id, order);
+    /* الختم فشل (7 ديسمبر 2026: البث كمّل لحاله والأجوبة صارت في الوثيقة العامة بتنبيه صغير بس): نسأل المنظم */
+    /* 503 = الختم مو مضبوط في السيرفر أصلاً (يكمل بالطريقة القديمة بدون سؤال)، وبالكثير 3 محاولات */
+    for (let tries = 0; !secret && tries < 3 && !(bcSealErr && bcSealErr.status === 503); tries++) {
+        const again = await uiConfirm("الأجوبة ما انختمت (السيرفر ما رد أو النت ضعيف).\nلو كمّلت بدون ختم، الأجوبة تكون مكتوبة في وثيقة البث وأي أحد يقدر يقراها.", { title: "الختم ما نجح", ok: "أعد المحاولة", cancel: "كمّل بدون ختم", danger: false });
+        if (!again) break;
+        roomToast("جاري ختم الأجوبة...", "hourglass");
+        secret = await bcSealRound(id, order);
+    }
     const data = Object.assign(bcQuizReset(), {
         aiLines: aiLines || null,
         type: "round", trial: leagueTrial ? 1 : 0, round: r, status: choice.at ? "scheduled" : "live", scene: choice.at ? "waiting" : "opening", cur: -1, order: order,
@@ -499,7 +507,9 @@ function answerPost(body, timeoutMs) {
     })).then(r => r.json().catch(() => ({})).then(d => { if (!r.ok) { const e = new Error(d.error || ("answer " + r.status)); e.status = r.status; throw e; } return d; }))
       .finally(() => { if (t) clearTimeout(t); });
 }
+let bcSealErr = null;   /* آخر خطأ ختم (status من answerPost) */
 async function bcSealRound(id, order) {
+    bcSealErr = null;
     try {
         let used = [];
         const plan = order.map(() => {
@@ -508,7 +518,6 @@ async function bcSealRound(id, order) {
             return { qs, gold };
         });
         const items = [].concat(...plan.map(p => p.qs.concat(p.gold)));
-        bcSaveQHistory(items.map(q => q.text));
         const res = await answerPost({ action: "seal", id, items }, 12000);
         const out = res.items || [];
         if (out.length !== items.length) throw new Error("seal count");
@@ -523,9 +532,11 @@ async function bcSealRound(id, order) {
         if (!bx.boxes || bx.boxes.length !== order.length) throw new Error("box count");
         /* الصناديق في liveBoxes/<id> (تنكتب مع وثيقة البث بنفس الـ transaction)، والوثيقة فيها علامة بس */
         order.forEach(o => { o.boxed = true; });
+        bcSaveQHistory(items.map(q => q.text));   /* بعد ما ينجح الختم بس: محاولة فاشلة ما تحرق أسئلة ما انسألت */
         return { answers, plan: mplan, boxes: bx.boxes };
     } catch (e) {
         console.log("seal:", e && e.message);
+        bcSealErr = e || {};
         order.forEach(o => { delete o.box; delete o.boxed; });
         return null;
     }
@@ -712,12 +723,25 @@ function liveAdvanceIfDue() {
 }
 
 /* ===== تحكم المنظم ===== */
+/* ضغطتين على "ابدأ المواجهة الأولى" (7 ديسمبر 2026): الثانية كانت تنحسب "المواجهة التالية" فالبث قفز للختام والمواجهة ما انلعبت.
+   الحين: ضغطة وحدة لين تخلص، والانتقال ما يصير إلا لو البث للحين على نفس المواجهة والمشهد اللي انضغط منه */
+let bcNextBusy = false;
 async function bcNext(skip) {
     const id = openLiveId;
     const d = liveMatchesCache[id];
-    if (!d || !isAdmin) return;
+    if (!d || !isAdmin || bcNextBusy) return;
     if (skip && !await uiConfirm(`تخطي مواجهة ${livePlayerName(d, 1)} ضد ${livePlayerName(d, 2)}؟\nما بتنسجل لها نتيجة وتقدرون تلعبونها بعدين.`)) return;
-    bcOpenNext(id, skip).then(() => liveTx(id, (x, now) => bcNextUpd(x, now, skip))).catch(err => alert("تعذّر: " + err.message));
+    if (bcNextBusy) return;
+    const cur = liveMatchesCache[id] || d, seen = { cur: cur.cur, scene: cur.scene };
+    bcNextBusy = true;
+    bcOpenNext(id, skip).then(() => liveTx(id, (x, now) => x.cur === seen.cur && x.scene === seen.scene ? bcNextUpd(x, now, skip) : null))
+        .then(upd => {
+            /* بث بدون ختم: الأسئلة تنختار وقت المواجهة، فتنحفظ في السجل هنا عشان ما تنعاد في بث جاي */
+            const qs = (upd && upd.questions) || [];
+            if (qs.length && !bcSealed(qs[0]) && !bcIsReh(id)) bcSaveQHistory(qs.map(q => q.text));   /* البث الخاص ما يكتب في السجل */
+        })
+        .catch(err => alert("تعذّر: " + err.message))
+        .finally(() => { bcNextBusy = false; });
 }
 
 /* البث المجدول: يبدأ الافتتاح بضغطة المنظم بس (قبل الموعد أو بعده). العداد للعرض، وما يبدأ البث لحاله */

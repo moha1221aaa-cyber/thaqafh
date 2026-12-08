@@ -7,7 +7,27 @@
    - المشاهدة: القائمة الجانبية ← "تسجيلات البث" ← "شاهد": نفس شاشة البث بالضبط كأنك مشاهد (window.BC_REPLAY: الوقت من الصوت،
      ما يكتب شي، ما يتصل بأجورا، والمؤثرات وصوت المذيع من التسجيل نفسه)، مع تشغيل وإيقاف وشريط تقديم. */
 var BC_REPLAY = null;
-const REC = { id: "", mr: null, chunks: [], ev: [], last: {}, lastObj: null, t0: 0, tap: null, dest: null, srcs: new Map(), mime: "", title: "", stopping: null };
+const REC = { id: "", rid: "", mr: null, chunks: [], ev: [], last: {}, lastObj: null, t0: 0, tap: null, dest: null, srcs: new Map(), mime: "", title: "", stopping: null, saved: 0 };
+/* حفظ وسط البث (8 ديسمبر 2026، بعد ما ضاع تسجيل بث 7 ديسمبر كامل: كان في الذاكرة بس لين نهاية البث، والصفحة انقفلت قبل).
+   كل دقيقة، ولما الصفحة تروح للخلفية أو تنقفل، اللي انسجّل لين الحين ينحفظ في الجهاز (IndexedDB) بنفس الرقم (partial)،
+   فلو انقفل التطبيق ما يضيع إلا آخر دقيقة، ويطلع في "تسجيلات البث" بزر "ارفع" وينرفع لحاله أول ما يفتح المنظم الموقع بعدها */
+const REC_SAVE_MS = 60000;
+function recRidOf(t0, id) { return String(t0) + "_" + String(id).replace(/[^\w]/g, "").slice(0, 30); }
+function recCheckpoint() {
+    if (!REC.id || !REC.rid || !REC.chunks.length) return Promise.resolve();
+    REC.saved = bcNow();
+    const meta = { rid: REC.rid, bid: String(REC.id), title: REC.title, at: Math.round(REC.t0), dur: Math.round(recAudioMs() || (bcNow() - REC.t0)), mime: REC.mime, partial: 1 };
+    let tl;
+    try { recSyncPoint(); tl = JSON.stringify({ v: 2, t0: Math.round(REC.t0), sync: REC.sync, ev: REC.ev }); } catch (e) { return Promise.resolve(); }
+    return recLocalPut({ rid: REC.rid, meta, audio: new Blob(REC.chunks, { type: REC.mime }), tl, partial: 1 }).catch(e => console.log("حفظ التسجيل:", e && e.message));
+}
+function recFlushSoon() {
+    if (!REC.id || !REC.mr) return;
+    try { if (REC.mr.state === "recording") REC.mr.requestData(); } catch (e) {}
+    setTimeout(recCheckpoint, 300);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") recFlushSoon(); });
+window.addEventListener("pagehide", () => recCheckpoint());
 const REC_CHUNK = 700000;   /* حجم الجزء في Firestore (أقل من 1MB) */
 function recTap() { return REC.tap; }
 function recOn() { return !!REC.id; }
@@ -21,7 +41,7 @@ function recTick(d) {
     if (window.BC_REPLAY) return recReplayTick();
     if (REC.id && (REC.id !== openLiveId || !d || d.status !== "live")) recStop(REC.id === openLiveId ? d : null);
     if (!REC.id && !REC.stopping && recWant(d)) recStart(d);
-    if (REC.id) { recSyncPoint(); recSnap(d); recAttach(); }
+    if (REC.id) { recSyncPoint(); recSnap(d); recAttach(); if (bcNow() - REC.saved >= REC_SAVE_MS) recCheckpoint(); }
 }
 function recStart(d) {
     try {
@@ -32,7 +52,8 @@ function recStart(d) {
         tap.connect(dest);
         if (G.master) G.master.connect(tap);
         const mr = new MediaRecorder(dest.stream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined);
-        Object.assign(REC, { id: openLiveId, mr, chunks: [], ev: [], last: {}, lastObj: null, t0: bcNow(), tap, dest, srcs: new Map(), mime: mr.mimeType || mime || "audio/webm",
+        const t0 = bcNow();
+        Object.assign(REC, { id: openLiveId, rid: recRidOf(t0, openLiveId), saved: t0, mr, chunks: [], ev: [], last: {}, lastObj: null, t0, tap, dest, srcs: new Map(), mime: mr.mimeType || mime || "audio/webm",
             title: bcIsReh(openLiveId) ? "بث خاص" : ("الجولة " + (d.round || "")) });
         mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
         mr.start(10000);
@@ -88,8 +109,8 @@ function recStop(dLast) {
     if (!REC.id || !REC.mr) { REC.id = ""; return; }
     if (dLast) recSnap(dLast);
     recSyncPoint();
-    const r = { id: REC.id, mr: REC.mr, chunks: REC.chunks, ev: REC.ev, t0: REC.t0, t1: bcNow(), mime: REC.mime, title: REC.title, tap: REC.tap, srcs: REC.srcs, sync: REC.sync, adur: recAudioMs() };
-    Object.assign(REC, { id: "", mr: null, chunks: [], ev: [], last: {}, lastObj: null, tap: null, dest: null, srcs: new Map(), sync: null, ctx: null });
+    const r = { id: REC.id, rid: REC.rid, mr: REC.mr, chunks: REC.chunks, ev: REC.ev, t0: REC.t0, t1: bcNow(), mime: REC.mime, title: REC.title, tap: REC.tap, srcs: REC.srcs, sync: REC.sync, adur: recAudioMs() };
+    Object.assign(REC, { id: "", rid: "", mr: null, chunks: [], ev: [], last: {}, lastObj: null, tap: null, dest: null, srcs: new Map(), sync: null, ctx: null });
     REC.stopping = new Promise(res => {
         r.mr.onstop = () => res();
         try { r.mr.state !== "inactive" ? r.mr.stop() : res(); } catch (e) { res(); }
@@ -97,8 +118,8 @@ function recStop(dLast) {
     }).then(async () => {
         try { r.tap.disconnect(); } catch (e) {}
         r.srcs.forEach(s => { try { s.disconnect(); } catch (e) {} });
-        if (r.t1 - r.t0 < 5000 || !r.ev.length) return;   /* أقل من 5 ث: ما يستاهل */
-        const rid = String(r.t0) + "_" + String(r.id).replace(/[^\w]/g, "").slice(0, 30);
+        const rid = r.rid || recRidOf(r.t0, r.id);
+        if (r.t1 - r.t0 < 5000 || !r.ev.length) { await recLocal("del", rid).catch(() => {}); return; }   /* أقل من 5 ث: ما يستاهل */
         const meta = { rid, bid: String(r.id), title: r.title, at: Math.round(r.t0), dur: Math.round(r.adur || (r.t1 - r.t0)), mime: r.mime };
         const audio = new Blob(r.chunks, { type: r.mime });
         const tl = JSON.stringify({ v: 2, t0: Math.round(r.t0), sync: r.sync, ev: r.ev });
@@ -144,6 +165,7 @@ async function recUnB64(b64, z) {
 const REC_UP = {};
 async function recUpload(rid) {
     if (REC_UP[rid]) return REC_UP[rid];
+    if (REC.id && rid === REC.rid) return;   /* التسجيل الشغال الحين: ينرفع لما يخلص */
     REC_UP[rid] = (async () => {
         const x = await recLocal("get", rid);
         if (!x) return;
@@ -178,11 +200,11 @@ async function recRenderList() {
     if (!box || !isAdmin) return;
     let up = [], local = [];
     try { const s = await firebaseDB.collection("liveSecrets").doc("_recs").get(); up = ((s.exists && s.data().list) || []).slice(); } catch (e) {}
-    try { local = await recLocal("all"); } catch (e) {}
+    try { local = (await recLocal("all")).filter(x => x.rid !== REC.rid); } catch (e) {}
     up.sort((a, b) => b.at - a.at);
     const row = (m, btn) => `<div class="rec-row"><div class="t"><b>${escapeHTML(m.title || "البث")}</b><small>${escapeHTML(recDate(m.at))} · ${recFmt(m.dur)}</small></div>${btn}</div>`;
     let h = "";
-    if (local.length) h += local.map(x => row(x.meta, `<button class="bc-go" onclick="recUploadNow(${jsArg(x.rid)})">${ic("share")} ارفع</button>`)).join("");
+    if (local.length) h += local.map(x => row(Object.assign({}, x.meta, x.partial ? { title: (x.meta.title || "البث") + " (ما اكتمل)" } : {}), `<button class="bc-go" onclick="recUploadNow(${jsArg(x.rid)})">${ic("share")} ارفع</button>`)).join("");
     h += up.map(m => row(m, `<button class="bc-go" onclick="recPlay(${jsArg(m.rid)})">${ic("rocket")} شاهد</button>`)).join("");
     box.innerHTML = h || `<div class="lv-muted">ما فيه تسجيلات</div>`;
 }
@@ -190,6 +212,20 @@ async function recUploadNow(rid) {
     roomToast("جاري الرفع...", "hourglass");
     try { await recUpload(rid); roomToast("ارتفع التسجيل", "check-circle"); } catch (e) { roomToast("ما ارتفع: " + (e && e.message), "alert"); }
     recRenderList();
+}
+/* تسجيلات باقية في الجهاز (انقفل التطبيق وسط البث، أو الرفع فشل): ترتفع لحالها أول ما يدخل المنظم */
+let recResumed = false;
+function recResume() {
+    if (recResumed || !isAdmin || !window.indexedDB || window.BC_REPLAY) return;
+    recResumed = true;
+    recLocal("all").then(list => {
+        const left = (list || []).filter(x => x.rid !== REC.rid);
+        if (!left.length) return;
+        roomToast("فيه تسجيل بث ما ارتفع، جاري رفعه...", "hourglass");
+        left.reduce((p, x) => p.then(() => recUpload(x.rid)), Promise.resolve())
+            .then(() => roomToast("ارتفعت تسجيلات البث", "check-circle"))
+            .catch(e => roomToast("تسجيل البث ما ارتفع: " + (e && e.message) + " (القائمة ← تسجيلات البث ← ارفع)", "alert"));
+    }).catch(() => {});
 }
 function openRecModal() {
     if (!isAdmin) return;

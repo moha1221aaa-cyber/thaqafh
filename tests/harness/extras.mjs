@@ -54,11 +54,12 @@ try {
     /* ===== 2) التراجع في فقرة الحروف ===== */
     {
         const now = Date.now();
-        const o = await fresh({ scene: "playing", seg: 2, phase: "s2", sp: {}, s1: 3, s2: 2, sg: sg2(now) }, ["host"]);
+        /* من 1 ديسمبر 2026 الغلط استرايك، والثالث يخسّر الجولة: نبدأ والمتسابق عليه استرايكين */
+        const o = await fresh({ scene: "playing", seg: 2, phase: "s2", sp: {}, s1: 3, s2: 2, sg: Object.assign(sg2(now), { sk: [2, 0] }) }, ["host"]);
         await until(() => o.host.$("#sgDock"), 6000);
         await o.host.evaluate(() => sgBad());
         const d1 = await until(() => { const d = liveDoc(o.db); return d.sg.st === "done" ? d : null; }, 5000);
-        check("ف2: غلط ← الجولة خلصت والنقطة للثاني", d1 && d1.s2 === 3 && d1.sg.win === 2, d1 && d1.sg);
+        check("ف2: الاسترايك الثالث ← الجولة خلصت والنقطة للثاني", d1 && d1.s2 === 3 && d1.sg.win === 2, d1 && d1.sg);
         await until(() => o.host.$(".bc-undo"), 4000);
         await o.host.evaluate(() => bcUndo());
         const d2 = await until(() => { const d = liveDoc(o.db); return d.sg.st === "play" ? d : null; }, 5000);
