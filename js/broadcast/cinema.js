@@ -398,7 +398,7 @@ function cineMatchIntro(d) {
 <div class="cine-vs">${CINE_BOLT}VS<i class="rg"></i><i class="rg two"></i></div>
 <div class="cine-p p2"><div class="av"><img src="${safeSrc(bcAv(o, 2))}" alt=""></div><b>${escapeHTML(o.p2)}</b></div>
 </div>
-<div class="cine-of">المواجهة ${n} من ${total} · ${LIVE_Q_COUNT} أسئلة</div>
+<div class="cine-of">المواجهة ${n} من ${total} · ${bcQN(d)} أسئلة</div>
 <div class="cine-skip">اضغط للتخطي</div>`, 7000);
     if (!el) return;
     cineAt(el, 0, () => cinePlay("riser", 0.7, { tail: 1.5 }));

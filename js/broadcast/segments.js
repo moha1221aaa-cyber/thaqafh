@@ -118,10 +118,10 @@ function sgEnter(d, seg, now) {
     return { scene: "playing", seg: seg, phase: "s" + seg, deadline: 0, lastAnswer: null, sg: seg === 4 ? duNewRound(d, now) : sgNewRound(seg, 0, now, null), ["lks." + d.cur + ".g" + seg]: now };
 }
 /* عدد جولات الفقرة (الرابعة "ضد وند" جولة وحدة) */
-function sgRounds(seg) { return seg === 4 ? DU_ROUNDS : SG_ROUNDS; }
+function sgRounds(seg, d) { return seg === 4 ? DU_ROUNDS : (d && d.mini ? 1 : SG_ROUNDS); }   /* البث التجريبي المصغر: جولة وحدة */
 function sgNextUpd(x, now) {
     const sg = x.sg;
-    if (sg.r + 1 < sgRounds(x.seg)) return { phase: "s" + x.seg, sg: x.seg === 4 ? duNewRound(x, now) : sgNewRound(x.seg, sg.r + 1, now, sg) };
+    if (sg.r + 1 < sgRounds(x.seg, x)) return { phase: "s" + x.seg, sg: x.seg === 4 ? duNewRound(x, now) : sgNewRound(x.seg, sg.r + 1, now, sg) };
     if (x.seg === 2 || x.seg === 3) return sgEnter(x, x.seg + 1, now);
     return bcFinishUpd(x, now);
 }
@@ -422,7 +422,7 @@ function sgDockPaint(d) {
           + `<button class="sg-strike" onclick="sgStrike()">${ic("x-circle")} استرايك</button>`
           + `<div class="sg-row2">${sg.gs.length || sg.sk[0] || sg.sk[1] ? "" : `<button class="bc-ghost" onclick="sgReword()">كلمة غيرها</button><button class="bc-ghost" onclick="sgCustomWord()">${ic("pencil")} كلمة من عندي</button>`}<button class="lv-link" onclick="sgSkip()">إنهاء بدون نقطة</button></div>`;
     } else if (sg.st === "done") {
-        const last = sg.r + 1 >= SG_ROUNDS;
+        const last = sg.r + 1 >= sgRounds(d.seg, d);
         h = btn("sgNext", "bc-go", last ? (d.seg === 2 ? "zap" : "target") : "zap", d.seg === 2 ? (last ? "فقرة خمّن الكلمة" : "الجولة التالية") : (last ? "الفقرة الرابعة: ضد وند" : "الجولة التالية"));
     }
     /* البث الخاص التجريبي: تخطي الفقرة الثانية للثالثة */

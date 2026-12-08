@@ -503,6 +503,8 @@ banner.innerHTML = leagueTrial ? `<div class="trial-banner"><svg class="ic" aria
 }
 const pb = document.getElementById("trialPlayersBtn");
 if(pb) pb.style.display = leagueTrial ? "" : "none";
+const mb = document.getElementById("trialMiniBtn");
+if(mb) mb.style.display = leagueTrial ? "" : "none";
 if(leagueTrial && activeModalId === "trialPlayersModal") openTrialPlayers();
 const btn = document.getElementById("trialBtn");
 if(btn) btn.innerHTML = leagueTrial

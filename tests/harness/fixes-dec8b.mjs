@@ -38,28 +38,30 @@ try {
         await addRemotes(host); await addRemotes(p1);
         const vols = p => until(() => p.evaluate(() => window.__vol && "u_p1" in window.__vol && "u_p2" in window.__vol ? window.__vol : null), 3000);
         let hv = await vols(host);
-        check("دور سعد (1): المنظم يسمع سعد ويكتم فهد عنده", hv && hv.u_p1 === 100 && hv.u_p2 === 0, hv);
+        /* 8 ديسمبر 2026 (طلب محمد): الكتم بالدور في فقرة الأسئلة بس، والحروف وخمّن الكلمة وضد وند الاثنين ينسمعون */
+        check("فقرة الحروف: الاثنين ينسمعون", hv && hv.u_p1 === 100 && hv.u_p2 === 100, hv);
+        check("وفهد ما يطلع له إن صوته ما يوصل", await p2.evaluate(() => !/صوتك ما يوصل/.test(document.getElementById("liveScreen").textContent)));
+        /* فقرة الأسئلة: بعد الجرس صاحب الجواب بس */
+        bump(db, { seg: 1, phase: "answer", answerer: 1, buzzer: 1, sg: null, deadline: Date.now() + 60000, v: 9 });
+        await host.evaluate(() => liveTx(openLiveId, () => ({ fb1: 1 })));
+        hv = await until(() => host.evaluate(() => window.__vol.u_p1 === 100 && window.__vol.u_p2 === 0 ? window.__vol : null), 4000);
+        check("فقرة الأسئلة، جواب سعد: المنظم يسمع سعد ويكتم فهد عنده", !!hv, await host.evaluate(() => window.__vol));
         check("مايك فهد نفسه للحين منشور ومو مكتوم (ما يعيد الاشتراك لما يجي دوره)", await until(() => p2.evaluate(() => !!bcTrack && !window.__micMuted && bcShouldPublish(liveMatchesCache[openLiveId])), 6000));
         check("فهد يشوف إن صوته ما يوصل لين ينتهي الدور", !!await until(() => p2.evaluate(() => /صوتك ما يوصل/.test(document.getElementById("liveScreen").textContent)), 4000));
         const pubs0 = await p2.evaluate(() => window.__agora.publishes);
-        bump(db, { sg: Object.assign({}, sg, { turn: 2, n: 6 }), v: 9 });
-        await host.evaluate(() => liveTx(openLiveId, () => ({ fb1: 1 })));
+        bump(db, { answerer: 2, buzzer: 1, passed: true, tried1: true });
+        await host.evaluate(() => liveTx(openLiveId, () => ({ fb1: 2 })));
         hv = await until(() => host.evaluate(() => window.__vol.u_p2 === 100 && window.__vol.u_p1 === 0 ? window.__vol : null), 4000);
-        check("الدور صار لفهد: صوته يرجع على طول عند السامع، وسعد ينكتم", !!hv, await host.evaluate(() => window.__vol));
+        check("الجواب انتقل لفهد: صوته يرجع على طول عند السامع، وسعد ينكتم", !!hv, await host.evaluate(() => window.__vol));
         check("وبدون نشر جديد لمايك فهد", (await p2.evaluate(() => window.__agora.publishes)) === pubs0 && !(await p2.evaluate(() => window.__micMuted)));
         check("المؤثرات أخف في جوال صاحب المايك المفتوح وقت اللعب (35%)", !!await until(() => p2.evaluate(() => CINE.duckV === 0.35), 4000));
         check("والمنظم عنده المؤثرات كاملة", await host.evaluate(() => CINE.duckV === 1));
         /* ضد وند: الاثنين ينسمعون */
         const sg4 = { r: 0, st: "play", cat: "شخصيات", at: now, n: 7, first: 1, turn: 1, c: ["شخصيات", "شخصيات"], rd: [1, 1], q: 1, gs: [], win: 0, why: "", reveal: [], items: [], used: [], ul: [], sk: [0, 0], cnt: 0, wheel: null, tEnd: now + 25000 };
         bump(db, { seg: 4, phase: "s4", sg: sg4 });
-        await host.evaluate(() => liveTx(openLiveId, () => ({ fb1: 2 })));
-        hv = await until(() => host.evaluate(() => window.__vol.u_p2 === 100 && window.__vol.u_p1 === 100 ? window.__vol : null), 4000);
-        check("ضد وند: الاثنين ينسمعون (الخصم يجاوب نعم/لا)", !!hv, await host.evaluate(() => window.__vol));
-        /* فقرة الأسئلة: بعد الجرس صاحب الجواب بس */
-        bump(db, { seg: 1, phase: "answer", answerer: 2, buzzer: 2, sg: null, deadline: Date.now() + 60000 });
         await host.evaluate(() => liveTx(openLiveId, () => ({ fb1: 3 })));
-        hv = await until(() => host.evaluate(() => window.__vol.u_p2 === 100 && window.__vol.u_p1 === 0 ? window.__vol : null), 4000);
-        check("بعد الجرس: يسمعون صاحب الجواب بس", !!hv, await host.evaluate(() => window.__vol));
+        hv = await until(() => host.evaluate(() => window.__vol.u_p2 === 100 && window.__vol.u_p1 === 100 ? window.__vol : null), 4000);
+        check("ضد وند: الاثنين ينسمعون", !!hv, await host.evaluate(() => window.__vol));
         await Promise.all([host, p1, p2].map(p => p.context().close()));
     }
 

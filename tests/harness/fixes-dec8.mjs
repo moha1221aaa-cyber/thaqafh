@@ -2,10 +2,11 @@
    1) ضغطتين على "ابدأ المواجهة الأولى" كانت تقفز البث للختام
    2) الختم لو فشل: البث يسأل المنظم (أعد المحاولة / كمّل بدون ختم) بدل ما يكمل لحاله، والأسئلة ما تنحرق في السجل إلا بعد ما تنختم
    3) التسجيل ينحفظ في الجهاز وسط البث (كل دقيقة ولما الصفحة تروح للخلفية)، وينرفع لحاله بعدين
-   4) ضد وند: حد 10 أسئلة وتنتهي بدون نقطة
+   4) ضد وند: بدون حد للأسئلة (انشال 8 ديسمبر بطلب محمد) وزر تصنيف عشوائي
    node tests/harness/fixes-dec8.mjs */
 import { serve, FakeDB, seed, launch, device, until, sleep, liveDoc, PORT, QUESTIONS } from "./harness.mjs";
 
+const DU_CATS_T = ["أندية", "لاعبين", "دول", "أكلات", "شخصيات"];
 const srv = await serve();
 let ok = true;
 const check = (name, v, extra) => { if (!v) ok = false; console.log((v ? "PASS " : "FAIL ") + name + (extra !== undefined ? " " + JSON.stringify(extra) : "")); };
@@ -112,26 +113,34 @@ try {
         await ctx.close();
     }
 
-    /* ===== 4) ضد وند: حد 10 أسئلة ===== */
+    /* ===== 4) ضد وند: بدون حد للأسئلة (8 ديسمبر 2026، طلب محمد)، وتصنيف عشوائي ===== */
     {
         const db = new FakeDB(30);
         const now = Date.now();
-        const sg = { r: 0, st: "play", cat: "شخصيات", at: now, n: 22, first: 1, turn: 2, c: ["شخصيات", "شخصيات"], rd: [1, 1], q: 8, gs: [], win: 0, why: "", reveal: [], items: [], used: [], ul: [], sk: [0, 0], cnt: 0, wheel: null, tEnd: now + 25000 };
+        const sg = { r: 0, st: "play", cat: "شخصيات", at: now, n: 22, first: 1, turn: 2, c: ["شخصيات", "شخصيات"], rd: [1, 1], q: 10, gs: [], win: 0, why: "", reveal: [], items: [], used: [], ul: [], sk: [0, 0], cnt: 0, wheel: null, tEnd: now + 25000 };
         seed(db, "playing", { seg: 4, phase: "s4", sp: {}, s1: 4, s2: 7, ready1: true, ready2: true, sg });
         const host = await device(browser, db, "host", { viewport: vp });
         await opened(host);
         await until(() => host.$("#sgDock .du-act"), 6000);
-        const warn = await host.evaluate(() => (document.querySelector("#sgDock .du-left") || {}).textContent || "");
-        check("قبل الحد بسؤالين: تنبيه للمقدم", /باقي 2/.test(warn), warn);
-        check("العداد يطلع من 10", await host.evaluate(() => /8\s*\/\s*10/.test((document.querySelector(".du-q") || {}).textContent || "")));
+        check("ما فيه تنبيه حد", await host.evaluate(() => !document.querySelector("#sgDock .du-left")));
+        check("العداد بدون حد", await host.evaluate(() => /أسئلة:\s*10\s*$/.test(((document.querySelector(".du-q") || {}).textContent || "").trim())));
         await host.evaluate(() => duAnswer(1));
-        await until(() => liveDoc(db).sg.q === 9, 5000);
-        check("السؤال 9: للحين شغالة", liveDoc(db).sg.st === "play");
-        await until(() => host.evaluate(() => liveMatchesCache[openLiveId].sg.q === 9), 4000);
-        await host.evaluate(() => duAnswer(0));
-        const d = await until(() => { const x = liveDoc(db); return x.sg.st === "done" ? x : null; }, 5000);
-        check("السؤال العاشر ← الجولة خلصت بدون نقطة", d && d.sg.win === 0 && d.sg.why === "max" && d.sg.q === 10 && d.s1 === 4 && d.s2 === 7, d && { win: d.sg.win, why: d.sg.why, q: d.sg.q });
-        check("الشاشة تقول خلصت الأسئلة", !!await until(() => host.evaluate(() => /خلصت الأسئلة/.test(document.getElementById("liveScreen").textContent)), 4000));
+        const d = await until(() => { const x = liveDoc(db); return x.sg.q === 11 ? x : null; }, 5000);
+        check("السؤال 11: الجولة للحين شغالة", d && d.sg.st === "play" && d.sg.turn === 1, d && { st: d.sg.st, q: d.sg.q });
+        await host.context().close();
+    }
+    {
+        const db = new FakeDB(30);
+        const now = Date.now();
+        const sg = { r: 0, st: "cat", cat: "", at: now, n: 3, first: 1, turn: 0, c: ["", ""], rd: [0, 0], q: 0, gs: [], win: 0, why: "", reveal: [], items: [], used: [], ul: [], sk: [0, 0], cnt: 0, wheel: null, tEnd: 0 };
+        seed(db, "playing", { seg: 4, phase: "s4", sp: {}, ready1: true, ready2: true, sg });
+        const host = await device(browser, db, "host", { viewport: vp });
+        await opened(host);
+        const b = await until(() => host.$("#sgDock .du-rand"), 6000);
+        check("زر عشوائي للمقدم", !!b);
+        await host.evaluate(() => duSetRoundCat(-1));
+        const d = await until(() => { const x = liveDoc(db); return x.sg.st === "pick" ? x : null; }, 5000);
+        check("العشوائي اختار تصنيف من القائمة", d && DU_CATS_T.includes(d.sg.cat), d && d.sg.cat);
         await host.context().close();
     }
 } catch (e) {

@@ -9,8 +9,7 @@
 const DU_ROUNDS = 1;
 const DU_TURN_MS = 25000;   /* وقت كل دور في ضد وند (طلب محمد 1 ديسمبر 2026) */
 const DU_PTS = 3;   /* نقاط الفائز في ضد وند */
-/* حد الأسئلة (8 ديسمبر 2026، بعد بث 7 ديسمبر: 17 سؤال في 26 دقيقة): 10 (5 لكل واحد)، ولو خلصت محد عرف ← الجولة بدون نقطة */
-const DU_MAX_Q = 10;
+/* حد الأسئلة انشال (8 ديسمبر 2026، طلب محمد): الجولة تكمل لين واحد يعرف أو المقدم ينهيها بدون نقطة */
 const DU_CATS = ["أندية", "لاعبين", "دول", "أكلات", "شخصيات"];
 const DU_BOT = {   /* اختيارات المتسابقين الوهميين في البث الخاص التجريبي */
     "أندية": ["الهلال", "النصر", "ريال مدريد", "برشلونة", "الأهلي"], "لاعبين": ["سالم الدوسري", "ميسي", "رونالدو", "محمد صلاح", "ياسر القحطاني"],
@@ -140,7 +139,9 @@ async function duHostPick(n) {
 
 /* ===== أفعال المقدم ===== */
 /* التصنيف موحد للاثنين والمقدم يختاره (طلب محمد 10 نوفمبر) */
+/* i = -1: المقدم يختار "عشوائي" (8 ديسمبر 2026، طلب محمد) */
 function duSetRoundCat(i) {
+    if (i < 0) i = sgRand(DU_CATS.length);
     const d0 = sgCur(), c = DU_CATS[i];
     if (!d0 || d0.seg !== 4 || d0.sg.st !== "cat" || !c) return;
     sgAct((x, now) => sgUpd(x, { st: "pick", cat: c }, null, now));
@@ -159,7 +160,6 @@ function duAnswer(yes) {
     bcUndoArm("du");
     sgAct((x, now) => {
         const q = (x.sg.q || 0) + 1, gs = x.sg.gs.concat([{ p: x.sg.turn, a: yes ? 1 : 0 }]).slice(-30);
-        if (q >= DU_MAX_Q) return sgEndRound(x, now, 0, "max", { reveal: rv, q: q, gs: gs });
         return sgUpd(x, { turn: sgOther(x.sg.turn), tEnd: now + DU_TURN_MS, q: q, gs: gs }, null, now);
     });
 }
@@ -202,10 +202,10 @@ function duHTML(d, me) {
         const nm = escapeHTML(livePlayerName(d, sg.turn)), opp = escapeHTML(livePlayerName(d, sgOther(sg.turn)));
         const rows = sg.gs.slice().reverse().slice(0, 5).map(g => `<div class="du-g p${g.p}"><span>سؤال ${escapeHTML(livePlayerName(d, g.p))}</span><i class="${g.a ? "y" : "x"}">${g.a ? "نعم" : "لا"}</i></div>`).join("");
         return `${sgTurnHTML(d, me)}<div class="du-turn"><small>${me === sg.turn ? "دورك!" : "الدور على"}</small><b>${me === sg.turn ? "اسأل " + opp : nm}</b></div>${catBox}${cards}
-<div class="du-q">${ic("ball")} أسئلة: <b>${sg.q || 0}</b> / ${DU_MAX_Q}</div><div class="du-gs">${rows}</div>`;
+<div class="du-q">${ic("ball")} أسئلة: <b>${sg.q || 0}</b></div><div class="du-gs">${rows}</div>`;
     }
     const w = sg.win;
-    return `<div class="du-title"><b>${w ? ic("trophy") + " " + escapeHTML(livePlayerName(d, w)) + " عرفها!" : "بدون نقطة"}</b>${w ? `<small>+${DU_PTS} نقاط</small>` : sg.why === "max" ? `<small>خلصت الأسئلة (${DU_MAX_Q})</small>` : ""}</div>${catBox}${cards}
+    return `<div class="du-title"><b>${w ? ic("trophy") + " " + escapeHTML(livePlayerName(d, w)) + " عرفها!" : "بدون نقطة"}</b>${w ? `<small>+${DU_PTS} نقاط</small>` : ""}</div>${catBox}${cards}
 <div class="sg-score">${escapeHTML((bcCur(d) || {}).p1 || "")} <b>${d.s1 || 0}</b> - <b>${d.s2 || 0}</b> ${escapeHTML((bcCur(d) || {}).p2 || "")}</div>`;
 }
 
@@ -217,7 +217,7 @@ function duDockPaint(d, scr, dock) {
     const first = escapeHTML(livePlayerName(d, sg.first));
     let h = "";
     if (sg.st === "cat") {
-        h = `<div class="du-cats">${DU_CATS.map((c, i) => `<button onclick="duSetRoundCat(${i})">${escapeHTML(c)}</button>`).join("")}</div>`
+        h = `<div class="du-cats">${DU_CATS.map((c, i) => `<button onclick="duSetRoundCat(${i})">${escapeHTML(c)}</button>`).join("")}<button class="du-rand" onclick="duSetRoundCat(-1)">${ic("dice")} عشوائي</button></div>`
           + `<button class="lv-link" onclick="duSkip()">إنهاء الفقرة بدون نقطة</button>`;
     } else if (sg.st === "pick") {
         const both = sg.rd[0] && sg.rd[1];
@@ -227,7 +227,6 @@ function duDockPaint(d, scr, dock) {
           + `<button class="lv-link" onclick="duSkip()">إنهاء الفقرة بدون نقطة</button>`;
     } else if (sg.st === "play") {
         h = `<div class="du-secs">${sec(1)}${sec(2)}</div>`
-          + ((sg.q || 0) >= DU_MAX_Q - 2 ? `<div class="du-left">${ic("alert")} باقي ${DU_MAX_Q - (sg.q || 0)} ${DU_MAX_Q - (sg.q || 0) === 1 ? "سؤال" : "أسئلة"} وتنتهي بدون نقطة</div>` : "")
           + `<div class="du-act"><button class="yes" onclick="duAnswer(1)">${ic("check-circle")} نعم</button><button class="no" onclick="duAnswer(0)">${ic("x-circle")} لا</button></div>`
           + `<div class="du-wins"><button onclick="duWin(1)">${ic("trophy")} ${escapeHTML(livePlayerName(d, 1))} عرفها · فوز</button><button onclick="duWin(2)">${ic("trophy")} ${escapeHTML(livePlayerName(d, 2))} عرفها · فوز</button></div>`
           + `<button class="lv-link" onclick="duSkip()">إنهاء بدون نقطة</button>`;

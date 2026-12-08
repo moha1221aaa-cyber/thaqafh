@@ -62,6 +62,10 @@ function liveDiagRef(id) { return firebaseDB.collection("room").doc("main").coll
 /* وقت المسابقة التجريبية (leagueTrial في app.js) البث له معرّف لحاله (round_trialall)، عشان ما ينكتب فوق بث الجولة الحقيقية */
 /* المسابقة التجريبية: بث واحد فيه كل الجولات (طلب محمد 23 أكتوبر 2026)، فمعرّفه واحد مهما كانت الجولة */
 function bcId(r) { return leagueTrial ? "round_trialall" : "round_" + r; }
+/* البث التجريبي المصغر (8 ديسمبر 2026، طلب محمد): وقت المسابقة التجريبية، مواجهة وحدة بفقرات مختصرة (سؤالين، وجولة وحدة لكل فقرة)
+   للشرح أو لكشف الأخطاء قبل البث الحقيقي. معرّفه لحاله، والنتيجة ما تنكتب في أي جدول (bcApplyResults)، والتوقعات ما تشتغل (trial) */
+const BC_MINI = "round_trialmini", BC_MINI_Q = 2, BC_MINI_ROUND = "التجريبية المصغرة";
+function bcQN(d) { return d && d.mini ? BC_MINI_Q : LIVE_Q_COUNT; }
 const BC_TRIAL_ROUND = "التجريبية";
 /* ===== وقت السيرفر: فرق ساعة الجوال عن السيرفر، عشان المؤقتات تكون عادلة للكل ===== */
 let bcClockOffset = 0, bcClockSynced = false;
@@ -303,17 +307,18 @@ async function bcFreshQuestions(need) {
     }));
     return out.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
-function pickLiveQuestions(exclude) {
+function pickLiveQuestions(exclude, count) {
+    const N = count || LIVE_Q_COUNT;
     const ex = new Set((exclude || []).map(bcQKey));
     const hist = new Map(bcQHist.map((t, i) => [bcQKey(t), i]));
     const shuffle = arr => arr.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const bank = (roomBank || []).filter(q => q && q.text && q.answer);
     let picked = [];
     const fill = (pool, order) => {
-        if (picked.length >= LIVE_Q_COUNT) return;
+        if (picked.length >= N) return;
         const used = new Set(picked.map(q => bcQKey(q.text)));
         const ok = pool.filter(q => !used.has(bcQKey(q.text)) && !ex.has(bcQKey(q.text)));
-        picked = picked.concat((order ? order(ok) : shuffle(ok)).slice(0, LIVE_Q_COUNT - picked.length));
+        picked = picked.concat((order ? order(ok) : shuffle(ok)).slice(0, N - picked.length));
     };
     const fresh = q => !hist.has(bcQKey(q.text));
     fill(BC_HARD.filter(fresh));                                         /* الـ500 الصعبة اللي ما انسألت */
@@ -325,7 +330,7 @@ function pickLiveQuestions(exclude) {
     /* خلصت كلها: الأقدم في السجل (الصعبة والبنك والاحتياطي)، عشان كل مواجهة تاخذ 5 أسئلة دايماً */
     const all = BC_HARD.concat(bank, LIVE_FALLBACK_QUESTIONS);
     fill(all, oldest);
-    if (picked.length < LIVE_Q_COUNT) { ex.clear(); fill(all, oldest); }
+    if (picked.length < N) { ex.clear(); fill(all, oldest); }
     return picked.map(q => ({ text: String(q.text), answer: String(q.answer) }));
 }
 
@@ -369,6 +374,7 @@ async function bcStartRoundRun(r) {
     if (!firebaseDB || !isAdmin || !currentUser) return;
     const id = bcId(r);
     if (isLiveActive(liveMatchesCache[id])) return openLiveScreen(id);
+    if (leagueTrial && isLiveActive(liveMatchesCache[BC_MINI])) return alert("البث التجريبي المصغر للحين شغال. خلّصه أول (زر إنهاء البث).");
     /* التجربة: كل المواجهات اللي ما انلعبت من كل الجولات بالترتيب، و round في الوثيقة اسم ("التجريبية") وجولة كل مواجهة في order[i].round */
     const allRounds = !!leagueTrial;
     const ms = matches.filter(m => (allRounds || Number(m.round) === Number(r)) && (m.s1 === "" || m.s2 === ""))
@@ -599,12 +605,12 @@ function answerPost(body, timeoutMs) {
       .finally(() => { if (t) clearTimeout(t); });
 }
 let bcSealErr = null;   /* آخر خطأ ختم (status من answerPost) */
-async function bcSealRound(id, order) {
+async function bcSealRound(id, order, count) {
     bcSealErr = null;
     try {
         let used = [];
         const plan = order.map(() => {
-            const qs = pickLiveQuestions(used); used = used.concat(qs.map(q => q.text));
+            const qs = pickLiveQuestions(used, count); used = used.concat(qs.map(q => q.text));
             const gold = [];   /* السؤال الذهبي انشال: التعادل ينتهي تعادل */
             return { qs, gold };
         });
@@ -908,7 +914,7 @@ function bcNextUpd(x, now, skip) {
     /* shown (أجوبة الأسئلة اللي انكشفت) يبدأ فاضي لكل مواجهة (الشاشة تحتاج المواجهة الحالية بس)، و usedQ بس للطريقة القديمة بدون صناديق */
     const u = Object.assign(bcQuizReset(), {
         scene: "intro", cur: next, order: order, sceneAt: now, shown: {},
-        questions: opened ? opened.qs.slice() : pickLiveQuestions(used), gold: opened ? opened.gold.slice() : null
+        questions: opened ? opened.qs.slice() : pickLiveQuestions(used, bcQN(x)), gold: opened ? opened.gold.slice() : null
     });
     if (!opened) u.usedQ = used;
     return u;
@@ -1133,7 +1139,7 @@ function bcApplyResults(id) {
     const d = liveMatchesCache[id];
     if (!d || !firebaseDB || !currentUser) return;
     /* نتيجة بث التجربة ما تنكتب إلا في جدول التجربة، ونتيجة البث الحقيقي ما تنكتب في جدول التجربة، والبث الخاص ما ينكتب أبد */
-    if (bcIsReh(id) || d.rehearsal) return;
+    if (bcIsReh(id) || d.rehearsal || d.mini) return;   /* البث التجريبي المصغر للشرح بس */
     if (!!d.trial !== !!leagueTrial) return;
     (d.order || []).forEach((o, i) => {
         if (o.state !== "done" || o.applied) return;
@@ -1265,6 +1271,51 @@ async function bcStartRehearsal() {
         openLiveScreen(BC_REH);
         roomToast("بثك الخاص بدأ: محد يشوفه غيرك", "lock");
     } catch (err) { alert("تعذّر بدء البث الخاص: " + err.message); }
+}
+/* زر "بث تجريبي مصغر" (index.html #trialMiniBtn، يطلع وقت المسابقة التجريبية بس) */
+let bcMiniBusy = false;
+async function bcStartMini() {
+    if (!firebaseDB || !isAdmin || !currentUser || bcMiniBusy) return;
+    if (!leagueTrial) return alert("البث التجريبي المصغر يشتغل وقت المسابقة التجريبية بس.");
+    if (isLiveActive(liveMatchesCache[BC_MINI])) return openLiveScreen(BC_MINI);
+    if (isLiveActive(liveMatchesCache[bcId(0)])) return alert("فيه بث تجريبي شغال. خلّصه أول.");
+    /* المتسابقين: أول مواجهة ما انلعبت في التجربة (عشان مايكاتهم وجرسهم مربوطة بحساباتهم)، ولو كلها انلعبت أول مواجهة */
+    const m = matches.find(x => x.s1 === "" || x.s2 === "") || matches[0];
+    if (!m) return alert("ما فيه مواجهات في التجربة.");
+    const ok = await uiConfirm(`بث قصير للشرح أو لكشف الأخطاء:\n${m.p1.name} ضد ${m.p2.name}\n${BC_MINI_Q} أسئلة بالجرس، وجولة وحدة من الحروف، وجولة من خمّن الكلمة، وضد وند.\n\nالنتيجة ما تنحسب في أي جدول. نبدأ؟`, { title: "بث تجريبي مصغر", ok: "ابدأ", cancel: "إلغاء", danger: false });
+    if (!ok) return;
+    bcMiniBusy = true;
+    try {
+        bcPrepShow("الأسئلة...");
+        if (typeof bcPrewarm === "function") bcPrewarm();
+        await Promise.all([bcLoadQHistory(), bcLoadHard()]).catch(() => {});
+        bcFreshPool = [];
+        const order = [{
+            p1: m.p1.name, p2: m.p2.name, round: m.round,
+            uid1: playerLinks[m.p1.name] || "", uid2: playerLinks[m.p2.name] || "",
+            av1: bcRealAv(m.p1.name), av2: bcRealAv(m.p2.name), s1: 0, s2: 0, state: "pending", applied: false
+        }];
+        bcPrepShow("ختم الأجوبة...");
+        const secret = await bcSealRound(BC_MINI, order, BC_MINI_Q);
+        const myName = (currentUserDocData && currentUserDocData.name) || currentUser.displayName || "المنظم";
+        const myAv = (currentUserDocData && currentUserDocData.photoURL) || getPlayerAvatar(myName).url;
+        const data = Object.assign(bcQuizReset(), {
+            aiLines: null, type: "round", trial: 1, mini: 1, round: BC_MINI_ROUND, status: "live", scene: "opening", cur: -1, order,
+            startAt: bcNow(), hostUid: currentUser.uid, hostName: myName, hostAv: myAv,
+            questions: [], usedQ: [], sceneAt: bcNow(), hostSeen: bcNow(), v: 1, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        bcPrepShow("فتح البث...");
+        await firebaseDB.runTransaction(async tx => {
+            tx.set(liveRef(BC_MINI), data);
+            if (secret && secret.boxes) tx.set(liveBoxesRef(BC_MINI), { boxes: secret.boxes, at: bcNow() });
+        });
+        if (secret) bcSaveSecret(BC_MINI, secret);
+        openLiveScreen(BC_MINI);
+        if (!secret) roomToast("تنبيه: الأجوبة ما انختمت، فهي مكتوبة في وثيقة البث", "alert");
+    } catch (err) {
+        console.log(err);
+        alert("تعذّر بدء البث المصغر: " + (err && err.message));
+    } finally { bcMiniBusy = false; bcPrepShow(""); }
 }
 /* المتسابقين الوهميين (جهاز المنظم بس، من liveTick): جاهز بعد 2.5 ث، والجرس بين 3 و 9 ث من بداية السؤال (وسؤال من كل 5 ما أحد يضغط) */
 const BC_BOT = { readyKey: "", qKey: "", at: 0, n: 0 };

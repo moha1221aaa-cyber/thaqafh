@@ -443,7 +443,7 @@ ${isAdmin && (live || sched) ? `<button class="bc-endbtn" onclick="bcEnd()" aria
 <div class="st-desk">${showScoreHTML(d, n)}<i>أجوبة</i></div>
 ${bcStreakHTML(d, n)}
 </div>`;
-        const mid = d.scene === "talk" ? `الترحيب` : d.scene === "playing" ? (d.seg > 1 && d.sg ? (d.seg === 4 ? `ضد وند<small>الفقرة الرابعة</small>` : `الفقرة ${d.seg}<small>الجولة ${(d.sg.r || 0) + 1} من ${SG_ROUNDS}</small>`) : d.qIndex >= LIVE_Q_COUNT ? `ذهبي<small>سؤال الحسم</small>` : `السؤال ${d.qIndex + 1}<small>من ${LIVE_Q_COUNT}</small>`) : (d.scene === "result" ? "النتيجة" : "استعدوا");
+        const mid = d.scene === "talk" ? `الترحيب` : d.scene === "playing" ? (d.seg > 1 && d.sg ? (d.seg === 4 ? `ضد وند<small>الفقرة الرابعة</small>` : `الفقرة ${d.seg}<small>الجولة ${(d.sg.r || 0) + 1} من ${sgRounds(d.seg, d)}</small>`) : d.qIndex >= bcQN(d) ? `ذهبي<small>سؤال الحسم</small>` : `السؤال ${d.qIndex + 1}<small>من ${(d.questions || []).length || bcQN(d)}</small>`) : (d.scene === "result" ? "النتيجة" : "استعدوا");
         const mc = (d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") ? bcMicCtlHTML(d) : "";
         R.pods = `
 ${mc ? `<div class="st-microw">${mc}</div>` : ""}
@@ -763,7 +763,7 @@ function bcQuizHTML(d, me) {
 <div class="lv-dots">${dots}</div>
 ${decider ? `<div class="st-decider ${bcIsGolden(d) ? "gold" : ""}">${ic(bcIsGolden(d) ? "crown" : "zap")} ${bcIsGolden(d) ? "السؤال الذهبي · أول إجابة صحيحة تفوز" : "سؤال الحسم"}</div>` : ""}
 <div class="st-qcard ${decider ? "decider" : ""}" data-q="${d.cur}-${d.qIndex}">
-<div class="st-qhead"><span>${d.qIndex >= LIVE_Q_COUNT ? "السؤال الذهبي" : `السؤال ${d.qIndex + 1} من ${LIVE_Q_COUNT}`}${bcQPts(d, d.qIndex) > 1 ? ` <b class="st-x2" dir="ltr">×2</b>` : ""}</span>${ring}</div>
+<div class="st-qhead"><span>${d.qIndex >= bcQN(d) ? "السؤال الذهبي" : `السؤال ${d.qIndex + 1} من ${(d.questions || []).length || bcQN(d)}`}${bcQPts(d, d.qIndex) > 1 ? ` <b class="st-x2" dir="ltr">×2</b>` : ""}</span>${ring}</div>
 ${d.phase === "answer" && !d.passed
     /* أحد ضغط الجرس: السؤال يختفي (23 أكتوبر 2026)، فاللي يضغط بدري عشان السرعة يجاوب من اللي سمعه بس، مثل برامج المسابقات.
        ولما ينتقل السؤال للمتسابق الثاني يرجع يطلع كامل (طلب محمد نفس اليوم) */
