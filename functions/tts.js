@@ -26,6 +26,38 @@ const BOT_VOICES = {
   "1": { gm: "Puck", az: "ar-AE-HamdanNeural" },
   "2": { gm: "Kore", az: "ar-SA-ZariyahNeural" }
 };
+/* حد صرف رصيد ElevenLabs (9 ديسمبر 2026، طلب محمد بعد فحص 9 ديسمبر):
+   أي حساب يقدر يطلب جمل جديدة، وأي أحد يقدر يسوي حساب، فبدون حد ممكن أحد يخلص الرصيد.
+   - المنظم بدون حد (جهازه يولّد جمل البث كلها)
+   - غيره: TTS_USER_HOUR جملة جديدة بالساعة لكل حساب (افتراضي 30)، و TTS_ALL_DAY باليوم لكل غير المنظم مع بعض (افتراضي 300)
+   - اللي تعدّى الحد ما ينرفض: يتخطى ElevenLabs بس ويكمّل بالمحركات المجانية (Gemini ثم Azure)، فالمذيع ما يسكت
+   - الجمل اللي في الكاش ما تنحسب (ما تصرف شي)
+   العدّاد في كاش Cloudflare (مثل حد /ai): لكل مركز بيانات لحاله ومو ذرّي 100%، فهو حماية تقريبية مو محاسبة دقيقة */
+const ADMIN_EMAIL = "moha1221aaa@gmail.com"; /* نفسه في functions/answer.js و firestore.rules */
+const PAID_PREFIX = "el:";
+async function bumpQuota(origin, key, limit, ttlSec) {
+  const cache = caches.default;
+  const req = new Request(origin + "/tts-rl/" + key);
+  const hit = await cache.match(req);
+  const n = hit ? Number(await hit.text()) || 0 : 0;
+  if (n >= limit) return false;
+  await cache.put(req, new Response(String(n + 1), { headers: { "Cache-Control": "max-age=" + ttlSec } }));
+  return true;
+}
+/* يرجّع true لو هالمستخدم يقدر يصرف من رصيد ElevenLabs جملة وحدة الحين (ويحسبها) */
+async function paidAllowed(env, origin, user) {
+  if (String(user.email || "").toLowerCase() === ADMIN_EMAIL) return true;
+  const now = Date.now(), hour = Math.floor(now / 3600000), day = Math.floor(now / 86400000);
+  const perUser = Number(env.TTS_USER_HOUR) || 30, all = Number(env.TTS_ALL_DAY) || 300;
+  const cache = caches.default;
+  /* نتأكد من الحد العام قبل ما نحسب على المستخدم، عشان ما ينحسب عليه شي ما صار */
+  const allReq = new Request(origin + "/tts-rl/all/" + day);
+  const allHit = await cache.match(allReq);
+  if (allHit && (Number(await allHit.text()) || 0) >= all) return false;
+  if (!(await bumpQuota(origin, "u/" + encodeURIComponent(user.uid) + "/" + hour, perUser, 3700))) return false;
+  return bumpQuota(origin, "all/" + day, all, 90000);
+}
+
 const BOT_STYLE = "a casual excited Arabic quiz-show contestant, short spontaneous reactions, natural Gulf accent";
 
 const err = (status, msg) => new Response(JSON.stringify({ error: msg }), {
@@ -150,7 +182,7 @@ export async function onRequestGet(context) {
      وكاش اللي بعده يُستخدم بس لو الأول فشل.
      جملة جديدة تصرف من الرصيد: لازم مستخدم مسجّل دخول (توكن Firebase).
      فحص Origin بروحه ينتجاوز بأي أداة، والجمل المحفوظة في الكاش مجانية فتطلع للكل */
-  let authed = null, waited = false;
+  let authed = null, user = null, waited = false, paid = null;
   const errors = [];
   /* ننتظر لين 2.4 ث إن الجملة توصل الكاش من جهاز ثاني (جهاز المنظم يولّدها)، بدون أي صرف من الرصيد */
   const pollCache = async (list) => {
@@ -165,9 +197,14 @@ export async function onRequestGet(context) {
   for (const e of engines) {
     let hit = await cache.match(keyFor(e));
     if (hit) return hit;
-    if (authed === null) authed = !!(await verifyFirebaseToken(bearer(request)));
+    if (authed === null) { user = await verifyFirebaseToken(bearer(request)); authed = !!user; }
     if (authed && waitFirst && !waited) { waited = true; hit = await pollCache([e]); if (hit) return hit; }
     if (!authed) continue;
+    /* رصيد ElevenLabs: بالحد (paidAllowed). لو تعدّاه، كاش المحركات المجانية أول ثم توليدها */
+    if (e.key.startsWith(PAID_PREFIX)) {
+      if (paid === null) paid = await paidAllowed(env, url.origin, user);
+      if (!paid) { errors.push("eleven: quota"); continue; }
+    }
     try {
       const audio = await e.run();
       const res = new Response(audio, {

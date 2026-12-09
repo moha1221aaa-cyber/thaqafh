@@ -57,5 +57,27 @@ check("w=1 and nobody generates: the player generates after the wait", w3.status
     const ms = Date.now() - t0;
     check("Gemini hangs → gives up after 10 s and the next engine answers", r.status === 200 && r.headers.get("X-TTS-Engine") === "az" && ms >= 9500 && ms < 12500, [r.status, r.headers.get("X-TTS-Engine"), ms]);
 }
+/* 9 ديسمبر 2026: حد ElevenLabs لكل حساب وللكل، والمنظم بدون حد. اللي تعدّى الحد يكمّل بـ Gemini (المذيع ما يسكت) */
+{
+    fakeCaches();   /* عدّادات نظيفة (الاختبارات اللي فوق ولّدت جمل بحسابات مو المنظم) */
+    env3.hang = false;
+    const env4 = { ELEVEN_KEY: "k", GEMINI_API_KEY: "g", TTS_USER_HOUR: "3", TTS_ALL_DAY: "5" };
+    const say = async (t, tok) => { const r = await runFn(onRequestGet, new Request("https://thaqafah.pages.dev/tts?t=" + encodeURIComponent(t), { headers: { Origin: "https://thaqafah.pages.dev", Authorization: "Bearer " + tok } }), env4); return r.status === 200 ? r.headers.get("X-TTS-Engine") : String(r.status) + ":" + (await r.text()).slice(0, 160); };
+    const q1 = await auth.token("u_q1", "q1@t"), q2 = await auth.token("u_q2", "q2@t"), q3 = await auth.token("u_q3", "q3@t");
+    const admin = await auth.token("u_admin", "moha1221aaa@gmail.com");
+    const g0 = gens;
+    const a = [];
+    for (let i = 0; i < 4; i++) a.push(await say("حد الحساب " + i, q1));
+    check("per account: 3 new lines with ElevenLabs, the 4th goes to Gemini", a.join() === "el,el,el,gm" && gens === g0 + 3, [a, gens - g0]);
+    { const r = await say("حد الحساب 0", q1);   /* الكاش الوهمي ما يحفظ الهيدر، فالمحرك null */
+  check("a line already in the cache is free (from the cache, no new generation)", (r === "el" || r === null) && gens === g0 + 3, r); }
+    const b = [await say("حساب ثاني 1", q2), await say("حساب ثاني 2", q2)];
+    check("second account under its own limit: ElevenLabs (all-accounts total reaches 5)", b.join() === "el,el" && gens === g0 + 5, b);
+    check("all-accounts daily cap: a fresh account goes to Gemini", await say("حساب ثالث", q3) === "gm" && gens === g0 + 5);
+    const c = [];
+    for (let i = 0; i < 4; i++) c.push(await say("جملة المنظم " + i, admin));
+    check("organizer has no limit (ElevenLabs every time)", c.every(x => x === "el") && gens === g0 + 9, c);
+    check("over the limit and Gemini not set: Azure/none → still not ElevenLabs", (await runFn(onRequestGet, new Request("https://thaqafah.pages.dev/tts?t=" + encodeURIComponent("بدون محرك مجاني"), { headers: { Origin: "https://thaqafah.pages.dev", Authorization: "Bearer " + q1 } }), { ELEVEN_KEY: "k", TTS_USER_HOUR: "3", TTS_ALL_DAY: "5" })).status === 502 && gens === g0 + 9);
+}
 check("other origin refused", (await runFn(onRequestGet, new Request("https://thaqafah.pages.dev/tts?t=x", { headers: { Origin: "https://evil.example" } }), env)).status === 403);
 auth.restore(); done();
