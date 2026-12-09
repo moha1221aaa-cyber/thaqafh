@@ -156,3 +156,19 @@ function aiSendChat() {
         aiRenderChat();
     });
 }
+
+/* زر المساعد العائم كان يغطي الأسماء على يسار البطاقات (9 ديسمبر 2026، اختيار محمد):
+   يختفي وقت النزول بالصفحة، ويرجع مع الطلوع لفوق أو أعلى الصفحة */
+(function aiFabAutoHide() {
+    let lastY = 0, ticking = false;
+    const upd = () => {
+        ticking = false;
+        const fab = document.querySelector(".ai-fab");
+        if (!fab) return;
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        if (y < 60 || y < lastY - 6) fab.classList.remove("ai-fab-hide");
+        else if (y > lastY + 6) fab.classList.add("ai-fab-hide");
+        if (Math.abs(y - lastY) > 6 || y < 60) lastY = y;
+    };
+    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+})();

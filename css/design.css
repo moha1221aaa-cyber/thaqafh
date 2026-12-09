@@ -570,9 +570,12 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .tab:focus
   border: 1px solid rgba(245,197,66,.6) !important;
   background: var(--brand-grad) !important;
   box-shadow: 0 12px 28px -8px rgba(59,130,246,.8), 0 0 0 4px rgba(245,197,66,.10) !important;
-  transition: transform .25s var(--spring);
+  transition: transform .25s var(--spring), opacity .2s ease;
 }
 .ai-fab:active{ transform: scale(.9); }
+/* يختفي وقت النزول بالصفحة (ai.js aiFabAutoHide) */
+.ai-fab.ai-fab-hide{ transform: translateX(-90px); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce){ .ai-fab{ transition: opacity .2s ease; } .ai-fab.ai-fab-hide{ transform: none; } }
 .ai-msg.ai-bot{ background: var(--bg-2); border-color: var(--line-2); }
 .ai-msg.ai-me{ background: var(--brand-grad); }
 
