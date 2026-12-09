@@ -39,6 +39,8 @@
             };
         },
         createMicrophoneAudioTrack: () => micTrack(),
+        /* الفار (var.js): مسار صوت ثاني من جهاز المنظم */
+        createCustomAudioTrack: cfg => { window.__agoraCustom = (window.__agoraCustom || 0) + 1; return { custom: 1, mst: cfg && cfg.mediaStreamTrack, close() { window.__agoraCustomClosed = (window.__agoraCustomClosed || 0) + 1; }, setVolume() {}, getMediaStreamTrack() { return cfg && cfg.mediaStreamTrack; } }; },
         setLogLevel() {}, disableLogUpload() {}
     };
 })();

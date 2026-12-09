@@ -95,6 +95,7 @@ async function closeLiveScreen(fromPop) {
     const d = liveMatchesCache[openLiveId];
     if (!fromPop && bcTrack && d && d.status === "live" && !await uiConfirm("مايكك مفتوح في البث، إذا طلعت بيتقفل. متأكد؟")) return;
     if (typeof BC_ACT !== "undefined") BC_ACT.sig = "";   /* فتح الشاشة من جديد = أول رسم بدون مهلة */
+    if (typeof varClose === "function") varClose();
     if (!fromPop && window.history.state && window.history.state.liveOpen) {
         window.history.back();
         return;
@@ -124,6 +125,7 @@ async function closeLiveScreen(fromPop) {
 
 function liveTick() {
     if (typeof recTick === "function") recTick(liveMatchesCache[openLiveId]);   /* تسجيل البث ومشاهدته (record.js) */
+    if (typeof varTick === "function") varTick(liveMatchesCache[openLiveId]);   /* الفار (var.js) */
     const d = liveMatchesCache[openLiveId];
     if (!d) return;
     if (d.status === "scheduled") { bcTickClock(d); return; }
@@ -561,6 +563,7 @@ function bcSideCtlHTML() {
 <button onclick="bcShare()" aria-label="رابط البث">${ic("share")}</button>
 <button class="${bcVoiceOn ? "" : "off"}" onclick="bcToggleVoice()" aria-label="صوت المقدم">${ic(bcVoiceOn ? "volume-2" : "volume-x")}</button>
 ${isAdmin ? `<button class="${bcDiagOpen ? "" : "off"}" onclick="bcToggleDiag()" aria-label="التشخيص">${ic("chart")}</button>` : ""}
+${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="var-btn" onclick="varOpen()" aria-label="الفار: إعادة آخر اللقطات"><b>VAR</b></button>` : ""}
 ${typeof prBtnHTML === "function" ? prBtnHTML(liveMatchesCache[openLiveId]) : ""}
 ${typeof rxBtnHTML === "function" ? rxBtnHTML(liveMatchesCache[openLiveId]) : ""}
 </div>`;
