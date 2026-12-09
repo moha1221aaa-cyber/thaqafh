@@ -372,7 +372,7 @@ ${sgTurnHTML(d, me)}
 function sgDoneHTML(d) {
     const sg = d.sg, o = bcCur(d) || {}, w = sg.win;
     const word = d.seg === 3 && sg.reveal ? `<div class="sg-word"><small>الكلمة كانت</small>${Array.from(String(sg.reveal)).map(c => `<span>${escapeHTML(c)}</span>`).join("")}</div>` : "";
-    return `${w ? `<div class="sg-win"><img src="${safeSrc(bcAv(o, w))}" alt=""><div class="t">${ic("trophy")} ${escapeHTML(livePlayerName(d, w))}</div><div class="s">+1 نقطة</div></div>` : `<div class="sg-win none"><div class="t">بدون نقطة</div></div>`}${word}
+    return `${w ? `<div class="sg-win"><img src="${safeSrc(bcAv(o, w))}" alt=""><div class="t">${ic("trophy")} ${escapeHTML(livePlayerName(d, w))}</div><div class="s">\u2066+1\u2069 نقطة</div></div>` : `<div class="sg-win none"><div class="t">بدون نقطة</div></div>`}${word}
 <div class="sg-score">${escapeHTML(o.p1 || "")} <b>${d.s1 || 0}</b> - <b>${d.s2 || 0}</b> ${escapeHTML(o.p2 || "")}</div>`;
 }
 function bcSegHTML(d, me) {

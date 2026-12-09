@@ -631,13 +631,13 @@ return `
 <div class="answer-box-col ${g.reveal1 !== null ? (g.reveal1 ? 'revealed correct' : 'revealed wrong') : ''}">
 <div class="answer-box-col-label">إجابة ${escapeHTML(g.p1Name)}</div>
 ${g.status === 'running' ? `<input type="text" id="gameInputP1" placeholder="اكتب الإجابة..." onkeydown="if(event.key==='Enter') submitGameAnswer(1)">` : `<div class="answer-reveal-text">${escapeHTML(g.revealText1 || 'تمت الإجابة')}</div>`}
-${g.reveal1 !== null ? `<div class="answer-reveal-tag ${g.reveal1 ? 'correct' : 'wrong'}">${g.reveal1 ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> صحيحة (+1)' : '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> خاطئة'}</div>` : ''}
+${g.reveal1 !== null ? `<div class="answer-reveal-tag ${g.reveal1 ? 'correct' : 'wrong'}">${g.reveal1 ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> صحيحة (\u2066+1\u2069)' : '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> خاطئة'}</div>` : ''}
 </div>
 
 <div class="answer-box-col ${g.reveal2 !== null ? (g.reveal2 ? 'revealed correct' : 'revealed wrong') : ''}">
 <div class="answer-box-col-label">إجابة ${escapeHTML(g.p2Name)}</div>
 ${g.status === 'running' ? `<input type="text" id="gameInputP2" placeholder="اكتب الإجابة..." onkeydown="if(event.key==='Enter') submitGameAnswer(2)">` : `<div class="answer-reveal-text">${escapeHTML(g.revealText2 || 'تمت الإجابة')}</div>`}
-${g.reveal2 !== null ? `<div class="answer-reveal-tag ${g.reveal2 ? 'correct' : 'wrong'}">${g.reveal2 ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> صحيحة (+1)' : '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> خاطئة'}</div>` : ''}
+${g.reveal2 !== null ? `<div class="answer-reveal-tag ${g.reveal2 ? 'correct' : 'wrong'}">${g.reveal2 ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> صحيحة (\u2066+1\u2069)' : '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> خاطئة'}</div>` : ''}
 </div>
 </div>
 

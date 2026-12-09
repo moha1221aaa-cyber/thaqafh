@@ -64,7 +64,7 @@ function renderRoomCard() {
         const url = m.avatar || getPlayerAvatar(m.name).url;
         avatars += `<img src="${safeSrc(cdnThumb(url))}" alt="">`;
     });
-    if (seated.length > 7) avatars += `<span class="more">+${seated.length - 7}</span>`;
+    if (seated.length > 7) avatars += `<span class="more">\u2066+${seated.length - 7}\u2069</span>`;
     if (!avatars) avatars = `<span class="empty">${live ? "ما أحد على المايك حالياً" : "الغرفة فاضية"}</span>`;
 
     let lockHTML = "";

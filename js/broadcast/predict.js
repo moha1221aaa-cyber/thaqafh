@@ -304,7 +304,7 @@ function prPickRow(d, k, label, o) {
     }
     const m = prLiveMatch(d, d.cur);
     const sc = m ? prScore(p, m).items.find(x => x.k === k) : null;
-    const st = sc ? (sc.ok ? `<i class="ok">${ic("check-circle")} +${k === "w" ? PR_PTS.w : PR_PTS.g}</i>` : `<i class="no">${ic("x-circle")}</i>`) : (pick === null ? "" : `<i class="wait">${ic("hourglass")}</i>`);
+    const st = sc ? (sc.ok ? `<i class="ok">${ic("check-circle")} \u2066+${k === "w" ? PR_PTS.w : PR_PTS.g}\u2069</i>` : `<i class="no">${ic("x-circle")}</i>`) : (pick === null ? "" : `<i class="wait">${ic("hourglass")}</i>`);
     return `<div class="pr-row"><span class="l">${label}</span><span class="v">${pick === null ? "—" : name(pick)}</span>${st}</div>`;
 }
 function prBoardHTML(n, uid) {
@@ -340,10 +340,10 @@ function prSummaryHTML(d, kind) {
         const label = { w: "الفائز", g2: "الحروف", g3: "الكلمات", g4: "ضد وند" };
         if (p) {
             const sc = prScore(p, prLiveMatch(d, d.cur) || {});
-            body += `<div class="pr-sum-rows">${sc.items.map(x => `<div class="${x.ok ? "ok" : "no"}"><span>${label[x.k]}</span><span>${name(x.pick)}</span><b>${x.ok ? "+" + (x.k === "w" ? PR_PTS.w : PR_PTS.g) : ic("x")}</b></div>`).join("")}${sc.bonus ? `<div class="ok bonus"><span>${ic("trophy")} كلها صح</span><span></span><b>+${PR_PTS.bonus}</b></div>` : ""}</div>
-<div class="pr-sum-got">+${sc.pts}</div>`;
+            body += `<div class="pr-sum-rows">${sc.items.map(x => `<div class="${x.ok ? "ok" : "no"}"><span>${label[x.k]}</span><span>${name(x.pick)}</span><b>${x.ok ? "\u2066+" + (x.k === "w" ? PR_PTS.w : PR_PTS.g) + "\u2069" : ic("x")}</b></div>`).join("")}${sc.bonus ? `<div class="ok bonus"><span>${ic("trophy")} كلها صح</span><span></span><b>\u2066+${PR_PTS.bonus}\u2069</b></div>` : ""}</div>
+<div class="pr-sum-got">\u2066+${sc.pts}\u2069</div>`;
         }
-    } else if (uid) body += `<div class="pr-sum-got">+${prBcPoints(d) + prRoundBoardPts(d)}</div>`;
+    } else if (uid) body += `<div class="pr-sum-got">\u2066+${prBcPoints(d) + prRoundBoardPts(d)}\u2069</div>`;
     const me = uid ? prMyRow(uid) : null;
     if (uid) body += `<div class="pr-sum-me">🎯 <b>${prTotal(d)}</b>${me && me.rank ? ` · المركز ${me.rank}` : ""}</div>`;
     const board = prBoardHTML(kind === "closing" ? 10 : 5, uid);

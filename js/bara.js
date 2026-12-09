@@ -641,7 +641,7 @@ function baraGuessHTML(s) {
 function baraResultHTML(s) {
     const r = s.res, me = baraMe(), d = r.delta || {};
     const g = r.choice == null ? "ما خمّن" : r.ok ? "خمّن صح: " + r.choice : "خمّن غلط: " + r.choice;
-    const gained = s.pids.filter(u => d[u]).map(u => `<span class="bara-gain${u === me ? " me" : ""}">${escapeHTML(baraName(s, u))} +${d[u]}</span>`).join("");
+    const gained = s.pids.filter(u => d[u]).map(u => `<span class="bara-gain${u === me ? " me" : ""}">${escapeHTML(baraName(s, u))} \u2066+${d[u]}\u2069</span>`).join("");
     return `<div class="bara-panel word"><div class="bara-p-k">السالفة كانت</div><div class="bara-word">${escapeHTML(r.word)}</div>
 <div class="bara-p-s">${escapeHTML(baraName(s, r.out))} برا السالفة · ${r.caught ? "انكشف" : "ما انكشف"} · ${escapeHTML(g)}</div>
 ${gained ? `<div class="bara-gains">${gained}</div>` : `<div class="bara-p-s">ما أحد كسب نقاط بهالجولة</div>`}</div>
@@ -708,7 +708,7 @@ function baraRulesHTML() {
 <li><b>الكشف:</b> لو أكثر واحد انصوّت عليه هو اللي برا السالفة انكشف، ولو غيره أو تعادل ما انكشف. وبالحالتين يخمّن السالفة من 8 خيارات.</li>
 </ol>
 <h4>النقاط</h4>
-<ul><li>صوّتت صح: +${BARA.VOTE}</li><li>برا السالفة وما انكشفت: +${BARA.ESCAPE}</li><li>خمّنت السالفة صح: +${BARA.GUESS}</li><li>ما صوّتت: صفر</li></ul>
+<ul><li>صوّتت صح: \u2066+${BARA.VOTE}\u2069</li><li>برا السالفة وما انكشفت: \u2066+${BARA.ESCAPE}\u2069</li><li>خمّنت السالفة صح: \u2066+${BARA.GUESS}\u2069</li><li>ما صوّتت: صفر</li></ul>
 <p>ما فيه وقت: المنظم يمشّي كل مرحلة. والأكثر نقاط بعد آخر جولة يفوز.</p>
 </div></div>`;
 }

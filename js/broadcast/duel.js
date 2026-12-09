@@ -205,7 +205,7 @@ function duHTML(d, me) {
 <div class="du-q">${ic("ball")} أسئلة: <b>${sg.q || 0}</b></div><div class="du-gs">${rows}</div>`;
     }
     const w = sg.win;
-    return `<div class="du-title"><b>${w ? ic("trophy") + " " + escapeHTML(livePlayerName(d, w)) + " عرفها!" : "بدون نقطة"}</b>${w ? `<small>+${DU_PTS} نقاط</small>` : ""}</div>${catBox}${cards}
+    return `<div class="du-title"><b>${w ? ic("trophy") + " " + escapeHTML(livePlayerName(d, w)) + " عرفها!" : "بدون نقطة"}</b>${w ? `<small>\u2066+${DU_PTS}\u2069 نقاط</small>` : ""}</div>${catBox}${cards}
 <div class="sg-score">${escapeHTML((bcCur(d) || {}).p1 || "")} <b>${d.s1 || 0}</b> - <b>${d.s2 || 0}</b> ${escapeHTML((bcCur(d) || {}).p2 || "")}</div>`;
 }
 

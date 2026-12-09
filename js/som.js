@@ -750,7 +750,7 @@ function somBidHTML(s, p) {
 <div class="som-amt-v"><b>${somFmt(somDraft.bid)}</b><small>${s.high ? "أكثر من " + somFmt(s.high) : "من " + somFmt(SOM.MIN)} لين ${somFmt(Math.min(p.bal, s.high + SOM.JUMP))}</small></div>
 <button class="som-step" onclick="somStep(1)" aria-label="أكثر">+</button>
 </div>
-<div class="som-quick">${[500, 1000, 2500].map(v => `<button onclick="somAdd(${v})">+${somFmt(v)}</button>`).join("")}<button onclick="somMaxBid()">الأقصى</button></div>`;
+<div class="som-quick">${[500, 1000, 2500].map(v => `<button onclick="somAdd(${v})">\u2066+${somFmt(v)}\u2069</button>`).join("")}<button onclick="somMaxBid()">الأقصى</button></div>`;
     else h += `<div class="som-note">ما معك فلوس تعلّي على ${somFmt(s.high)}</div>`;
     h += `<div class="som-btns">${canRaise ? `<button class="som-b gold" onclick="somBid()">سوم ${somFmt(somDraft.bid)}</button>` : ""}${entered ? `<button class="som-b ghost" onclick="somHold()">ثبّت ${somFmt(s.bids[p.uid])}</button>` : ""}<button class="som-b danger" onclick="somFold()">انسحاب</button></div>`;
     return h;
