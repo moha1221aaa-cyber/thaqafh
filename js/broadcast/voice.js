@@ -9,7 +9,14 @@ let bcSyncBusy = false, bcSyncAgain = false;
 let bcMyUid = null;
 /* القناة: البث الخاص (بروفة المنظم) له قناة لحاله، فمحد يسمعه ولا يطلع في عدد المستمعين */
 let bcJoinedCh = "";
-function bcChannel() { return typeof bcIsReh === "function" && bcIsReh(openLiveId) ? "thaqafah_live_rehearsal" : BC_CHANNEL; }
+/* 9 ديسمبر 2026: قناة لكل بث (كان كل البثوث على قناة وحدة، فمتسابق قاعد في بث معلّق ومايكه مفتوح يُسمع في البث الجديد).
+   الاسم لازم يطابق LIVE_CH في functions/agora-token.js */
+function bcChannelOf(id) {
+    if (typeof bcIsReh === "function" && bcIsReh(id)) return "thaqafah_live_rehearsal";
+    const k = String(id || "").replace(/^round_/, "").toLowerCase();
+    return /^[a-z0-9]{1,24}$/.test(k) ? BC_CHANNEL + "_" + k : BC_CHANNEL;
+}
+function bcChannel() { return bcChannelOf(openLiveId); }
 /* وقت جوابي بالصوت (VA.rec): أصوات البث كلها عندي تسكت، عشان إلغاء الصدى ما يقطّع كلامي (voice-answer.js).
    الحالة تنحسب من وجود التسجيل نفسه، و liveTick يعيدها كل 200ms، فما تعلق ساكتة أبد */
 let bcQuiet = false;
@@ -68,11 +75,11 @@ function bcNumUid(uid) {
 /* تسخين مسبق: أول ما فيه بث شغال أو مجدول نحمّل مكتبة الصوت ونجيب الـ token قبل ما أحد يفتح الشاشة
    (كانت تتحمّل وقت الفتح: مكتبة 1MB ثم token ثم دخول، فالبث يتأخر والمايك أكثر) */
 let bcWarmed = false;
-function bcPrewarm() {
-    if (bcWarmed || window.BC_REPLAY) return;
-    bcWarmed = true;
-    try { loadAgora().catch(() => { bcWarmed = false; }); } catch (e) { bcWarmed = false; }
-    try { fetchAgoraToken(BC_CHANNEL).catch(() => {}); } catch (e) {}
+function bcPrewarm(id) {
+    if (window.BC_REPLAY) return;
+    if (!bcWarmed) { bcWarmed = true; try { loadAgora().catch(() => { bcWarmed = false; }); } catch (e) { bcWarmed = false; } }
+    if (!id) id = Object.keys(liveMatchesCache || {}).find(k => k !== "__replay" && isLiveActive(liveMatchesCache[k]));
+    if (id) { try { fetchAgoraToken(bcChannelOf(id)).catch(() => {}); } catch (e) {} }   /* التوكن مخزّن 20 دقيقة لكل قناة، فالتكرار ما يطلب السيرفر */
 }
 
 async function bcJoin() {
@@ -225,7 +232,7 @@ function bcSyncAudio() {
             const listen = !!(d && d.status === "live");
             try {
                 if (!listen) { if (bcJoined || bcTrack) await bcLeave(); continue; }
-                if (bcJoined && bcJoinedCh && bcJoinedCh !== bcChannel()) await bcLeave();   /* انتقل بين البث الخاص والبث العام */
+                if (bcJoined && bcJoinedCh && bcJoinedCh !== bcChannel()) await bcLeave();   /* انتقل لبث ثاني (كل بث له قناة) */
                 await bcJoin();
                 if (bcRepub && bcTrack) {
                     bcRepub = false;

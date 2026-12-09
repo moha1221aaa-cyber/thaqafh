@@ -3,6 +3,7 @@
 
 import { verifyFirebaseToken, bearer } from "../lib/firebase-auth.js";
 
+const LIVE_CH = /^thaqafah_live_round_[a-z0-9]{1,24}$/;
 const CHANNELS = ["thaqafah_main_room", "thaqafah_live_round", "thaqafah_live_rehearsal"];   /* rehearsal: البث الخاص (بروفة المنظم لحاله) */
 const DEFAULT_APP_ID = "6affdf8140bb4004b2ec1ba75d202bbc";
 const TTL_SECONDS = 60 * 60 * 24;
@@ -67,7 +68,8 @@ export async function buildRtcToken(appId, appCertificate, channel, ttl, issueTs
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const q = url.searchParams.get("channel");
-  const channel = CHANNELS.indexOf(q) !== -1 ? q : CHANNELS[0];
+  /* 9 ديسمبر 2026: كل بث له قناة صوت لحاله (masro7_live_<معرّف البث>)، كان كل البثوث على قناة وحدة فبث معلّق يُسمع في البث الجديد */
+  const channel = CHANNELS.indexOf(q) !== -1 || LIVE_CH.test(q || "") ? q : CHANNELS[0];
 
   const env = context.env || {};
   const appId = clean(env.AGORA_APP_ID) || DEFAULT_APP_ID;

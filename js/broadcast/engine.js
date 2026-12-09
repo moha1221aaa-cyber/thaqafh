@@ -204,6 +204,7 @@ function renderLiveBars() {
 <span class="dot"></span>
 <span class="lb-txt">بث الجولة ${escapeHTML(String(d.round))} · ${info}</span>
 <span class="lb-go">${ic("volume-2")} ${d.status === "scheduled" ? "ادخل" : "استمع"}</span>
+${isAdmin ? `<button class="lb-end" onclick="event.stopPropagation();bcEndOther(this.closest('.live-bar').dataset.id)" aria-label="إنهاء البث">إنهاء</button>` : ""}
 </div>`;
     });
     ["liveMatchesBar", "liveMatchesBarHome"].forEach(bid => {
@@ -370,11 +371,45 @@ async function bcStartRound(r) {
     try { await bcStartRoundRun(r); }
     finally { bcStartBusy = false; bcPrepShow(""); }
 }
+/* 9 ديسمبر 2026: البث ما يبدأ إلا بعد ما توصل بيانات المسابقة وحساب المنظم من السيرفر (8 ديسمبر انفتح من النسخة المحفوظة
+   في الجوال وهي بدون trial، فصار بث الجولة 1 الحقيقي باسم «مستخدم جديد» بدل بث التجربة) */
+function bcDataReady() {
+    if ((typeof leagueFresh === "undefined" || leagueFresh) && currentUserDocData) return true;
+    roomToast("لحظة، بيانات المسابقة للحين تتحمّل. جرّب بعد ثواني", "hourglass");
+    return false;
+}
+/* 9 ديسمبر 2026: بث شغال ثاني (غير الخاص) يتقفل قبل ما يبدأ الجديد، فاللي قاعدين فيه يطلعون ومايكاتهم ما تبقى مفتوحة */
+function bcOtherLive(keep) {
+    return Object.keys(liveMatchesCache).filter(k => k !== keep && k !== "__replay" && k !== BC_REH && isLiveActive(liveMatchesCache[k]));
+}
+function bcLiveLabel(id) {
+    const d = liveMatchesCache[id] || {}, o = bcCur(d) || (d.order || []).find(x => x.state !== "done") || (d.order || [])[0];
+    return `بث الجولة ${d.round || ""}` + (o ? ` (${o.p1} ضد ${o.p2})` : "");
+}
+function bcEndIds(ids) {
+    return Promise.all(ids.map(k => liveTx(k, (x, now) => isLiveActive(x) ? { status: "ended", phase: "done", endedAt: now, endReason: "host" } : null, true).catch(() => {})));
+}
+async function bcCloseOthers(keep) {
+    const others = bcOtherLive(keep);
+    if (!others.length) return true;
+    const ok = await uiConfirm("فيه بث ثاني شغال:\n" + others.map(bcLiveLabel).join("\n") + "\n\nنقفله ونبدأ الجديد؟ اللي فيه يطلعون منه.", { title: "بث ثاني شغال", ok: "اقفله وابدأ", cancel: "إلغاء", danger: false });
+    if (!ok) return false;
+    await bcEndIds(others);
+    return true;
+}
+/* زر «إنهاء» على شريط البث للمنظم: يقفل أي بث حتى لو ما له زر في الجدول (بث انفتح بالغلط) */
+async function bcEndOther(id) {
+    if (!isAdmin || !id || !isLiveActive(liveMatchesCache[id])) return;
+    if (!await uiConfirm("إنهاء " + bcLiveLabel(id) + "؟ اللي فيه يطلعون منه.", { title: "إنهاء البث" })) return;
+    await bcEndIds([id]);
+    roomToast("انتهى البث", "check-circle");
+}
 async function bcStartRoundRun(r) {
     if (!firebaseDB || !isAdmin || !currentUser) return;
-    const id = bcId(r);
+    if (!bcDataReady()) return;
+    const id = bcId(r), trial0 = !!leagueTrial;
     if (isLiveActive(liveMatchesCache[id])) return openLiveScreen(id);
-    if (leagueTrial && isLiveActive(liveMatchesCache[BC_MINI])) return alert("البث التجريبي المصغر للحين شغال. خلّصه أول (زر إنهاء البث).");
+    if (!await bcCloseOthers(id)) return;
     /* التجربة: كل المواجهات اللي ما انلعبت من كل الجولات بالترتيب، و round في الوثيقة اسم ("التجريبية") وجولة كل مواجهة في order[i].round */
     const allRounds = !!leagueTrial;
     const ms = matches.filter(m => (allRounds || Number(m.round) === Number(r)) && (m.s1 === "" || m.s2 === ""))
@@ -388,8 +423,9 @@ async function bcStartRoundRun(r) {
     const loaded = Promise.all([bcLoadQHistory(), bcLoadHard()]).catch(() => {});
     const choice = await bcAskStart(r, ms.length, unlinked, loaded);
     if (!choice) return;
+    if (!!leagueTrial !== trial0 || bcId(r) !== id) return alert("نوع المسابقة تغيّر (تجربة أو دوري) وإنت تختار. افتح البث من جديد.");
     bcPrepShow("الأسئلة...");
-    if (typeof bcPrewarm === "function") bcPrewarm();   /* مكتبة الصوت والتوكن تتحمّل وقت التجهيز، فالبث يفتح بصوته على طول */
+    if (typeof bcPrewarm === "function") bcPrewarm(id);   /* مكتبة الصوت والتوكن تتحمّل وقت التجهيز، فالبث يفتح بصوته على طول */
 
     const myName = (currentUserDocData && currentUserDocData.name) || currentUser.displayName || "المنظم";
     const myAv = (currentUserDocData && currentUserDocData.photoURL) || getPlayerAvatar(myName).url;
@@ -413,6 +449,7 @@ async function bcStartRoundRun(r) {
     ]);
     bcFreshPool = fresh || [];
     /* أسئلة كل مواجهة تتجهز الحين وأجوبتها تنختم في السيرفر (الوثيقة العامة فيها السؤال والختم بس) */
+    if (!!leagueTrial !== trial0) return alert("نوع المسابقة تغيّر (تجربة أو دوري) وقت التجهيز. افتح البث من جديد.");
     bcPrepShow("ختم الأجوبة...");
     let secret = await bcSealRound(id, order);
     /* الختم فشل (7 ديسمبر 2026: البث كمّل لحاله والأجوبة صارت في الوثيقة العامة بتنبيه صغير بس): نسأل المنظم */
@@ -1242,6 +1279,7 @@ function bcRehListen(on) {
 }
 async function bcStartRehearsal() {
     if (!firebaseDB || !isAdmin || !currentUser) return;
+    if (!bcDataReady()) return;
     bcRehListen(true);
     const snap = await liveRef(BC_REH).get().catch(() => null);
     const old = snap && snap.exists ? snap.data() : null;
@@ -1276,9 +1314,10 @@ async function bcStartRehearsal() {
 let bcMiniBusy = false;
 async function bcStartMini() {
     if (!firebaseDB || !isAdmin || !currentUser || bcMiniBusy) return;
+    if (!bcDataReady()) return;
     if (!leagueTrial) return alert("البث التجريبي المصغر يشتغل وقت المسابقة التجريبية بس.");
     if (isLiveActive(liveMatchesCache[BC_MINI])) return openLiveScreen(BC_MINI);
-    if (isLiveActive(liveMatchesCache[bcId(0)])) return alert("فيه بث تجريبي شغال. خلّصه أول.");
+    if (!await bcCloseOthers(BC_MINI)) return;
     /* المتسابقين: أول مواجهة ما انلعبت في التجربة (عشان مايكاتهم وجرسهم مربوطة بحساباتهم)، ولو كلها انلعبت أول مواجهة */
     const m = matches.find(x => x.s1 === "" || x.s2 === "") || matches[0];
     if (!m) return alert("ما فيه مواجهات في التجربة.");
@@ -1287,7 +1326,7 @@ async function bcStartMini() {
     bcMiniBusy = true;
     try {
         bcPrepShow("الأسئلة...");
-        if (typeof bcPrewarm === "function") bcPrewarm();
+        if (typeof bcPrewarm === "function") bcPrewarm(BC_MINI);
         await Promise.all([bcLoadQHistory(), bcLoadHard()]).catch(() => {});
         bcFreshPool = [];
         const order = [{

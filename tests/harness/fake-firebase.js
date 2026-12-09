@@ -34,7 +34,7 @@
     window.__dbPush = (id, payload) => { const s = subs[id]; if (s) s(payload); };
 
     function docSnap(path, rec) {
-        return { id: path.split("/").pop(), exists: !!rec, ref: docRef(path), data: () => rec ? revive(rec.data) : undefined, get: k => rec ? revive(rec.data)[k] : undefined };
+        return { id: path.split("/").pop(), exists: !!rec, ref: docRef(path), metadata: { fromCache: false, hasPendingWrites: false }, data: () => rec ? revive(rec.data) : undefined, get: k => rec ? revive(rec.data)[k] : undefined };
     }
     function docRef(path) {
         return {
@@ -45,6 +45,7 @@
             update: (data) => db("update", { path, data: plain(data) }),
             delete: () => db("delete", { path }),
             onSnapshot(cb, err) {
+                if (cb && typeof cb === "object") { cb = err; err = arguments[2]; }   /* onSnapshot({ includeMetadataChanges }, cb) */
                 const id = ++subN; subs[id] = r => cb(docSnap(path, r));
                 db("sub", { id, path, kind: "doc" });
                 return () => { delete subs[id]; db("unsub", { id }); };

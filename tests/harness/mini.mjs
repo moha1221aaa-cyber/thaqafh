@@ -37,12 +37,19 @@ try {
     check("سؤالين بالجرس (والعادي 5)", r.q === 2 && r.qn === 5, r);
     check("بعد أول جولة حروف ← خمّن الكلمة، وبعدها ← ضد وند", r.afterS2 === 3 && r.afterS3 === 4 && r.normalS2 === 1, r);
 
-    /* بث التجربة الكامل ما يبدأ والمصغر شغال */
+    /* بث التجربة الكامل ما يبدأ والمصغر شغال: يسأل يقفله (9 ديسمبر 2026)، والإلغاء يخليه */
     const alerts = [];
     host.on("dialog", dlg => { alerts.push(dlg.message()); dlg.dismiss().catch(() => {}); });
-    await host.evaluate(() => { bcAskStart = async () => ({ at: 0 }); bcStartRound(2); });
+    await host.evaluate(() => { renderLiveBars(); window.__endBtn = !!document.querySelector('.live-bar[data-id="round_trialmini"] .lb-end'); window.uiConfirm = async m => { window.__lastConfirm = m; return false; }; bcAskStart = async () => ({ at: 0 }); bcStartRound(2); });
     await sleep(1500);
-    check("بث التجربة الكامل ما يبدأ والمصغر شغال", !db.data("room/main/liveMatches/round_trialall") && alerts.some(t => /المصغر/.test(t)), alerts);
+    alerts.push(await host.evaluate(() => window.__lastConfirm || ""));
+    check("بث التجربة الكامل ما يبدأ والمصغر شغال (يسأل يقفله)", !db.data("room/main/liveMatches/round_trialall") && alerts.some(t => /بث ثاني شغال/.test(t) && /المصغرة/.test(t)), alerts);
+    check("المصغر باقي شغال لو ألغى", (db.data("room/main/liveMatches/round_trialmini") || {}).status === "live");
+
+    /* كل بث قناة صوت لحاله، وشريط البث فيه زر إنهاء للمنظم */
+    const ch = await host.evaluate(() => ({ a: bcChannelOf("round_trialall"), b: bcChannelOf("round_trialmini"), c: bcChannelOf("round_1"), end: window.__endBtn }));
+    check("قناة صوت لكل بث", ch.a === "masro7_live_round_trialall" && ch.b === "masro7_live_round_trialmini" && ch.c === "masro7_live_round_1", ch);
+    check("زر إنهاء على شريط البث للمنظم", ch.end, ch);
 
     /* النتيجة ما تنحسب */
     const before = JSON.stringify(db.data("league/current").matches);
@@ -51,6 +58,18 @@ try {
     await host.evaluate(() => bcApplyResults("round_trialmini"));
     await sleep(1500);
     check("نتيجة البث المصغر ما تنكتب في جدول التجربة", JSON.stringify(db.data("league/current").matches) === before);
+
+    /* بيانات المسابقة ما وصلت من السيرفر (النسخة المحفوظة بس): البث ما يبدأ (8 ديسمبر انفتح بث الجولة 1 بالغلط) */
+    const guard = await host.evaluate(async () => { leagueFresh = false; window.__lastConfirm = ""; window.uiConfirm = async m => { window.__lastConfirm = m; return true; }; await bcStartRound(2); const r = { c: window.__lastConfirm }; leagueFresh = true; return r; });
+    await sleep(800);
+    check("قبل ما توصل البيانات من السيرفر البث ما يبدأ", guard.c === "" && (db.data("room/main/liveMatches/round_trialmini") || {}).status === "live" && !db.data("room/main/liveMatches/round_trialall"), guard);
+    const cached = await host.evaluate(() => JSON.parse(localStorage.getItem(LEAGUE_CACHE_KEY) || "{}").trial);
+    check("النسخة المحفوظة في الجوال فيها التجربة", !!cached, cached);
+
+    /* الموافقة على «اقفله وابدأ» تقفل البث الثاني */
+    const closed = await host.evaluate(() => { window.uiConfirm = async () => true; return bcCloseOthers("round_trialall"); });
+    await sleep(1200);
+    check("اقفله وابدأ: البث الثاني انتهى", closed === true && (db.data("room/main/liveMatches/round_trialmini") || {}).status === "ended", closed);
 
     const errs = host.__logs.filter(l => /PAGEERROR/.test(l));
     check("no page errors", !errs.length, errs.slice(0, 3));
