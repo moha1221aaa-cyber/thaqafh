@@ -3,3 +3,7 @@ tests/rules/node_modules
 tests/rules/*.log
 app/node_modules/
 app/www/
+
+# مخرجات اختبارات المتصفح (لقطات الشاشة) لو انكتب المجلد بالغلط داخل المستودع
+speech.wav/
+node_modules/

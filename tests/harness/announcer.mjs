@@ -13,6 +13,8 @@ const check = (name, v, extra) => { console.log((v ? "PASS " : "FAIL ") + name +
 const ctx = { LIVE_Q_COUNT: 5, location: { search: "" }, players: [], matches: [], console };
 ctx.bcCur = d => (d.order || [])[d.cur] || null;
 vm.createContext(ctx);
+/* bcQPts (نقاط السؤال، 11 نوفمبر) في engine.js: ناخذها منه نفسه عشان ما تختلف */
+vm.runInContext(fs.readFileSync(ROOT + "/js/broadcast/engine.js", "utf8").match(/function bcQPts\(d, qi\) \{[\s\S]*?\n\}/)[0], ctx);
 vm.runInContext(fs.readFileSync(ROOT + "/js/broadcast/studio.js", "utf8"), ctx);
 const base = { status: "live", scene: "playing", phase: "reveal", cur: 0, round: 3, order: [{ p1: "سعد", p2: "فهد" }], questions: [{}, {}, {}, {}, {}] };
 const cases = [
