@@ -31,6 +31,8 @@ for (const mode of ["full", "reduced"]) {
     seed(db, "playing", { phase: "buzz", qIndex: 1, qAt: now, deadline: now + 9000, ready1: true, ready2: true, s1: 1, s2: 0, log: [1, -1, -1, -1, -1] });
     const browser = await launch({ wav: "speech.wav" });
     const opts = { api, reducedMotion: mode === "reduced" ? "reduce" : "no-preference", query: process.env.TV_QUERY || "" };
+    /* من 23 أكتوبر المقدم يحكم: بدون جهاز المنظم الكشف ما يصير بعد الجرس */
+    const host = await device(browser, db, "host", opts);
     const fan = await device(browser, db, "fan", opts);
     const p1 = await device(browser, db, "p1", opts);
     const p2 = await device(browser, db, "p2", Object.assign({ video: mode === "full" ? dir + "/video" : undefined }, opts));
@@ -49,6 +51,9 @@ for (const mode of ["full", "reduced"]) {
         await p2.screenshot({ path: dir + "/2-buzz-moment-p2.png" });
         step("buzz band leaves", await until(async () => !(await fan.$(".tv-buzz")), 3000));
         /* الكشف: لوحة الجواب، ولوحة النتيجة بعد ثانيتين */
+        await until(() => liveDoc(db).phase === "answer", 5000);
+        await until(() => host.evaluate(() => { const d = liveMatchesCache[openLiveId]; return !!d && d.phase === "answer"; }), 5000);
+        await host.evaluate(() => bcHostVerdict(true));
         step("reveal", await until(() => liveDoc(db).phase === "reveal", 15000));
         /* لوحة النتيجة تطلع من 3.8 لين 6.25 ث بعد الكشف، والصور هنا تاخذ ثانية وأكثر: نراقبها من الجهاز نفسه بنفس الوقت */
         await fan.evaluate(() => { window.__board = null; const t = setInterval(() => { const b = document.getElementById("tvBoard"); if (b && b.classList.contains("on") && !window.__board) { window.__board = b.innerText.replace(/\s+/g, " "); clearInterval(t); } }, 50); });
@@ -73,7 +78,7 @@ for (const mode of ["full", "reduced"]) {
         step("match intro after bumper", await until(() => fan.$(".cine"), 3000));
         await sleep(1800);
         await fan.screenshot({ path: dir + "/7-match-intro.png" });
-        const errs = [fan, p1, p2].flatMap(p => p.__logs.filter(l => /PAGEERROR/.test(l)));
+        const errs = [host, fan, p1, p2].flatMap(p => p.__logs.filter(l => /PAGEERROR/.test(l)));
         step("no page errors", !errs.length, errs.slice(0, 5));
     } catch (e) { res.ok = false; res.err = String(e.stack || e); console.log(res.err); }
     await browser.close();
