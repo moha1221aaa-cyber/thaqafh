@@ -83,7 +83,7 @@ service cloud.firestore {
       return D().scene == 'playing' && D().phase == 'buzz' && nowMs() <= D().deadline + 3000
         && changedKeys().hasOnly(['phase', 'buzzer', 'answerer', 'passed', 'deadline', 'ansAt', 'tried' + string(n), 'fb' + string(n), 'v', 'updatedAt'])
         && N().phase == 'answer' && N().buzzer == n && N().answerer == n && N().passed == false
-        && N()['tried' + string(n)] == true && within(N().deadline, 5000, 10000) && near(N().ansAt, 5000)
+        && N()['tried' + string(n)] == true && within(N().deadline, 5000, 14000) && near(N().ansAt, 5000)
         && (!(('fb' + string(n)) in changedKeys()) || (N()['fb' + string(n)] is number && N()['fb' + string(n)] >= 150 && N()['fb' + string(n)] <= 60000));
     }
     // العد خلص: أول سؤال (أي أحد، بس بعد وقته)
@@ -123,7 +123,7 @@ service cloud.firestore {
         && changedKeys().hasOnly(['phase', 'answerer', 'passed', 'lastAnswer', 'deadline', 'ansAt', 'pend', 'tried1', 'tried2', toKey(), 'v', 'updatedAt']) && toOk()
         && N().phase == 'answer' && N().passed == true && N().answerer == 3 - D().answerer
         && N()['tried' + string(N().answerer)] == true && lastOk() && N().get('pend', null) == null
-        && within(N().deadline, 5000, 10000) && near(N().ansAt, 5000);
+        && within(N().deadline, 5000, 14000) && near(N().ansAt, 5000);
     }
     function liveUserUpdate() {
       return D().get('status', '') == 'live' && liveStamp() && (

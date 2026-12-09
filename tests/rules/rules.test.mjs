@@ -57,6 +57,12 @@ await no("p2 buzzes as player 1", L(ctx.p2).update(buzz(1)));
 await no("fan buzz", L(ctx.fan).update(buzz(1)));
 await no("guest buzz", L(ctx.guest).update(buzz(1)));
 await no("p1 buzz + score", L(ctx.p1).update(Object.assign(buzz(1), { s1: 5 })));
+/* 9 ديسمبر 2026: وقت الجواب 10 ث، وساعة الجوال ممكن تسبق ساعة السيرفر بثواني، فالجرس كان ينرفض (لازم أضغطه خمس مرات) */
+await seed(LIVE, live());
+await ok("p1 buzz with the real answer time (10s)", L(ctx.p1).update(Object.assign(buzz(1), { deadline: now() + 10000 })));
+await seed(LIVE, live());
+await ok("p1 buzz from a phone clock 2.5s ahead", L(ctx.p1).update(Object.assign(buzz(1), { deadline: now() + 12500, ansAt: now() + 2500 })));
+await seed(LIVE, live());
 await no("p1 buzz with a long answer time", L(ctx.p1).update(Object.assign(buzz(1), { deadline: now() + 60000 })));
 await seed(LIVE, live({ deadline: now() - 10000 }));
 await no("p1 buzz after the time is over", L(ctx.p1).update(buzz(1)));
@@ -91,6 +97,10 @@ await no("fan: timeout reveal with fake comeback stat", L(ctx.fan).update(reveal
 await seed(LIVE, live({ phase: "answer", buzzer: 1, answerer: 1, tried1: true, deadline: now() - 500 }));
 const pass = extra => stamp(Object.assign({ phase: "answer", answerer: 2, passed: true, lastAnswer: { by: 1, text: "", correct: false, timeout: true }, deadline: now() + 7000, ansAt: now(), pend: null, tried2: true }, extra || {}));
 await ok("fan: answer time over → passes to p2", L(ctx.fan).update(pass()));
+await seed(LIVE, live({ phase: "answer", buzzer: 1, answerer: 1, tried1: true, deadline: now() - 500 }));
+await ok("fan: pass with the real answer time from a clock 2.5s ahead", L(ctx.fan).update(pass({ deadline: now() + 12500, ansAt: now() + 2500 })));
+await seed(LIVE, live({ phase: "answer", buzzer: 1, answerer: 1, tried1: true, deadline: now() - 500 }));
+await no("fan: pass with a long answer time", L(ctx.fan).update(pass({ deadline: now() + 20000 })));
 await no("fan: pass marked correct", L(ctx.fan).update(pass({ lastAnswer: { by: 1, correct: true } })));
 await no("fan: pass back to the same player", L(ctx.fan).update(pass({ answerer: 1, tried1: true, tried2: DEL() })));
 /* 27 أكتوبر 2026: علامة انتهاء الوقت (to1/to2) عشان المقدم يثبّت الجواب بعدها (bcHostLateOk) */
