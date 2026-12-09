@@ -70,7 +70,9 @@ try {
     const esc = a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const leaks = doc => {
         const j = (typeof doc === "string" ? doc : JSON.stringify(doc)).replace(/\\?"seal\\?":\\?"[^"\\]*\\?"/g, "");
-        return answers.filter(a => new RegExp("(^|[^\\p{L}\\p{N}])" + esc(a) + "([^\\p{L}\\p{N}]|$)", "u").test(j));
+        /* الجواب اللي جزء من نص سؤال (مثل «البخاري» في «من مؤلف صحيح البخاري؟») مو تسريب */
+        const inText = a => Object.keys(truth).some(t => t.includes(a));
+        return answers.filter(a => !inText(a) && new RegExp("(^|[^\\p{L}\\p{N}])" + esc(a) + "([^\\p{L}\\p{N}]|$)", "u").test(j));
     };
     const bxd = db.data("room/main/liveBoxes/round_2") || {};
     check("every match has a sealed box in liveBoxes (question texts hidden too)", d0.order.every((o, i) => o.boxed && !o.box && /^v1\./.test((bxd.boxes || [])[i] || "") && !o.qs && !o.gold));
