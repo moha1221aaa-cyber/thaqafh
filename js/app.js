@@ -631,11 +631,55 @@ body.innerHTML = `
 <div class="trial-players">
 <p class="trial-players-s">التعديل على جدول التجربة بس، والدوري الأصلي ما يتغير. النتايج اللي انلعبت تبقى.</p>
 <div class="trial-players-add"><input id="trialAddName" type="text" maxlength="40" placeholder="اسم المتسابق الجديد" onkeydown="if(event.key==='Enter')trialAddPlayer()"><button onclick="trialAddPlayer()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة</button></div>
-<div class="trial-players-list">${players.map(p => `<div class="trial-player"><span>${escapeHTML(p.name)}${played(p.name) ? ` <small>${played(p.name)} مواجهة انلعبت</small>` : ""}</span><button class="trial-del" onclick="trialRemovePlayer(${jsArg(p.name)})" aria-label="حذف ${escapeHTML(p.name)}"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg> حذف</button></div>`).join("")}</div>
+<p class="trial-players-s">الأتيام: اضغط "الفريق" جنب أي اسم وضيف أعضاءه من الحسابات، فيصير فريق وأي عضو فيه يضغط الجرس ويتكلم عن فريقه في البث.</p>
+<div class="trial-players-list">${players.map(p => `<div class="trial-player"><span>${escapeHTML(p.name)}${played(p.name) ? ` <small>${played(p.name)} مواجهة انلعبت</small>` : ""}${trialTeam(p.name).length ? ` <small class="trial-team-n">فريق · ${trialTeam(p.name).length} أعضاء</small>` : ""}</span><button class="trial-teambtn ${TRIAL_TEAM_EDIT === p.name ? "on" : ""}" onclick="trialTeamToggle(${jsArg(p.name)})"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> الفريق</button><button class="trial-del" onclick="trialRemovePlayer(${jsArg(p.name)})" aria-label="حذف ${escapeHTML(p.name)}"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg> حذف</button></div>${TRIAL_TEAM_EDIT === p.name ? trialTeamEditorHTML(p.name) : ""}`).join("")}</div>
 </div>`;
 const inp = document.getElementById("trialAddName");
 if(inp && typed) inp.value = typed;
 if(activeModalId !== "trialPlayersModal") openModal("trialPlayersModal");
+}
+/* ===== الأتيام في التجربة (10 ديسمبر 2026، طلب محمد) =====
+   league/current.trial.teams = {<اسم المتسابق في التجربة>: [uid...]} لين BC_TEAM_MAX عضو. الفريق يدخل القرعة والجدول كأنه متسابق واحد،
+   وفي البث أي عضو يضغط الجرس وجاهز ومايكه مفتوح (engine.js bcSideFields و myLiveNum، والقواعد myNum).
+   ربط الاسم بحساب (playerLinks) يصير أول عضو لو مو مربوط بعضو من الفريق */
+let TRIAL_TEAM_EDIT = "";
+function trialTeam(name) { return (leagueTrial && leagueTrial.teams && Array.isArray(leagueTrial.teams[name])) ? leagueTrial.teams[name] : []; }
+function trialTeamToggle(name) { TRIAL_TEAM_EDIT = TRIAL_TEAM_EDIT === name ? "" : name; openTrialPlayers(); }
+function trialTeamEditorHTML(name) {
+const mem = trialTeam(name);
+const taken = new Set();
+Object.keys((leagueTrial && leagueTrial.teams) || {}).forEach(k => trialTeam(k).forEach(u => taken.add(u)));
+const uname = uid => { const u = cachedUsersData[uid] || {}; return u.name || u.displayName || "مستخدم"; };
+const opts = Object.keys(cachedUsersData).filter(uid => !taken.has(uid)).map(uid => ({ uid, n: uname(uid) })).sort((a, b) => a.n.localeCompare(b.n, "ar"));
+return `<div class="trial-team">
+<div class="trial-team-list">${mem.length ? mem.map((uid, i) => `<span class="trial-mem">${i === 0 ? `<em>القائد</em> ` : ""}${escapeHTML(uname(uid))}<button onclick="trialTeamSet(${jsArg(name)}, ${jsArg(uid)}, false)" aria-label="شيل ${escapeHTML(uname(uid))}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>`).join("") : `<small>ما فيه أعضاء، يعني متسابق فردي</small>`}</div>
+${mem.length < BC_TEAM_MAX ? `<div class="trial-players-add"><select id="trialTeamPick"><option value="">اختر حساب...</option>${opts.map(o => `<option value="${escapeHTML(o.uid)}">${escapeHTML(o.n)}</option>`).join("")}</select><button onclick="trialTeamSet(${jsArg(name)}, document.getElementById('trialTeamPick').value, true)"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> ضيف</button></div>` : ""}
+</div>`;
+}
+function trialTeamSet(name, uid, add) {
+if(!uid || !isAdmin || !firebaseReady || !firebaseDB || !leagueTrial) return;
+const R = trialRefs();
+firebaseDB.runTransaction(async tx => {
+const cur = await tx.get(R.cur);
+const d = cur.exists ? cur.data() : {};
+if(!d.trial) throw new Error("التجربة مو شغالة.");
+if(!(d.playersList || []).includes(name)) throw new Error("المتسابق مو موجود");
+const teams = Object.assign({}, d.trial.teams || {});
+let mem = (teams[name] || []).filter(u => u !== uid);
+if(add) {
+if(Object.keys(teams).some(k => k !== name && (teams[k] || []).includes(uid))) throw new Error("هالحساب في فريق ثاني");
+if(mem.length >= BC_TEAM_MAX) throw new Error(`الفريق ${BC_TEAM_MAX} أعضاء بالكثير`);
+/* أول عضو والاسم مربوط بحساب: صاحب الحساب يصير القائد */
+const l0 = (d.playerLinks || {})[name];
+if(!mem.length && l0 && l0 !== uid && !Object.keys(teams).some(k => k !== name && (teams[k] || []).includes(l0))) mem.push(l0);
+mem.push(uid);
+}
+if(mem.length) teams[name] = mem; else delete teams[name];
+const links = Object.assign({}, d.playerLinks || {});
+if(mem.length && !mem.includes(links[name])) links[name] = mem[0];
+if(!mem.length && !add && links[name] === uid) delete links[name];
+tx.update(R.cur, { "trial.teams": teams, playerLinks: links, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+}).catch(err => alert("ما انحفظ الفريق: " + (err && err.code ? authErrAr(err) : err.message)));
 }
 /* التعديل transaction على league/current (لازم التجربة شغالة)، فما يكتب فوق تعديل ثاني أو بعد ما رجع الدوري الأصلي */
 function trialEditPlayers(fn) {
@@ -645,10 +689,11 @@ return firebaseDB.runTransaction(async tx => {
 const cur = await tx.get(R.cur);
 const d = cur.exists ? cur.data() : {};
 if(!d.trial) throw new Error("التجربة مو شغالة.");
-const u = fn(d.playersList || [], d.matches || [], Object.assign({}, d.playerLinks || {}));
+const u = fn(d.playersList || [], d.matches || [], Object.assign({}, d.playerLinks || {}), d.trial || {});
 tx.update(R.cur, {
 playersList: u.names, matches: u.matches, playerLinks: u.links,
 "trial.n": u.names.length,
+...(u.teams ? { "trial.teams": u.teams } : {}),
 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
 });
 return u;
@@ -668,11 +713,12 @@ async function trialRemovePlayer(name) {
 const n = matches.filter(m => (m.p1.name === name || m.p2.name === name) && trialPlayed(m)).length;
 if(players.length <= 2) return alert("التجربة تحتاج متسابقين اثنين على الأقل");
 if(!await uiConfirm(`حذف ${name} من التجربة؟` + (n ? `\nبتنشال ${n} مواجهة انلعبت له ونتايجها تطلع من الترتيب.` : ""))) return;
-trialEditPlayers((names, list, links) => {
+trialEditPlayers((names, list, links, trial) => {
 if(!names.includes(name)) throw new Error("المتسابق مو موجود");
 if(names.length <= 2) throw new Error("التجربة تحتاج متسابقين اثنين على الأقل");
 delete links[name];
-return { names: names.filter(x => x !== name), matches: trialRemoveMatches(list, name), links: links };
+const teams = Object.assign({}, (trial && trial.teams) || {}); delete teams[name];
+return { names: names.filter(x => x !== name), matches: trialRemoveMatches(list, name), links: links, teams: teams };
 }).then(u => { if(u && typeof roomToast === "function") roomToast(`انحذف ${name} من التجربة`, "check-circle"); });
 }
 

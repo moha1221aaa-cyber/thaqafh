@@ -122,7 +122,34 @@ function myLiveNum(d) {
     if (!o) return 0;
     if (o.uid1 && o.uid1 === currentUser.uid) return 1;
     if (o.uid2 && o.uid2 === currentUser.uid) return 2;
+    /* الأتيام (10 ديسمبر 2026): أي عضو في الفريق يجاوب عنه (الجرس وجاهز والمايك) */
+    if (Array.isArray(o.t1) && o.t1.indexOf(currentUser.uid) !== -1) return 1;
+    if (Array.isArray(o.t2) && o.t2.indexOf(currentUser.uid) !== -1) return 2;
     return 0;
+}
+/* ===== الأتيام في المسابقة التجريبية (10 ديسمبر 2026، طلب محمد) =====
+   الفريق متسابق واحد في التجربة (اسمه في playersList)، وأعضاؤه في league/current.trial.teams[<الاسم>] = [uid...].
+   في البث: order[i].t1/t2 (الأعضاء) و tn1/tn2 (أسماءهم للعرض)، و uid1/uid2 = القائد (أول عضو) لو الفريق مو مربوط */
+const BC_TEAM_MAX = 8;
+function bcTeamOf(name) {
+    const t = leagueTrial && leagueTrial.teams && leagueTrial.teams[name];
+    return Array.isArray(t) ? t.filter(x => typeof x === "string" && x).slice(0, BC_TEAM_MAX) : [];
+}
+function bcUserName(uid) { const u = (typeof cachedUsersData !== "undefined" && cachedUsersData[uid]) || {}; return String(u.name || u.displayName || "عضو").slice(0, 30); }
+/* حقول المواجهة: الأعضاء (لو فريق) والمربوط */
+function bcSideFields(name, n) {
+    const t = bcTeamOf(name), o = {};
+    o["uid" + n] = playerLinks[name] || t[0] || "";
+    if (t.length) { o["t" + n] = t; o["tn" + n] = t.map(bcUserName); }
+    return o;
+}
+/* كل حسابات الطرف n (الفريق كامل أو المتسابق) */
+function bcSideUids(o, n) {
+    if (!o) return [];
+    const t = Array.isArray(o["t" + n]) ? o["t" + n].slice() : [];
+    const u = n === 1 ? o.uid1 : o.uid2;
+    if (u && t.indexOf(u) === -1) t.unshift(u);
+    return t;
 }
 function amBcHost(d) { return !!(currentUser && d && d.hostUid === currentUser.uid); }
 function livePlayerName(d, n) { const o = bcCur(d) || {}; return n === 1 ? (o.p1 || "") : (n === 2 ? (o.p2 || "") : ""); }
@@ -185,8 +212,8 @@ function bcNotifyChanges(prev, next) {
             notify("البث بدأ 🔴", `بث الجولة ${x.round} من منصة فيكارو الثقافية مباشر الحين`, "live_" + id + "_" + (x.startedAt || x.sceneAt || ""), url);
         /* دورك: مواجهتك صارت الحالية في البث */
         const o = bcCur(x);
-        if (currentUser && o && x.status === "live" && (o.uid1 === currentUser.uid || o.uid2 === currentUser.uid) && x.scene === "intro" && (!p || p.cur !== x.cur || p.scene !== "intro") && openLiveId !== id)
-            notify("دورك الحين! 🎯", `مواجهتك ضد ${o.uid1 === currentUser.uid ? o.p2 : o.p1} بدأت في البث. ادخل واضغط جاهز`, "turn_" + id + "_" + x.cur, url);
+        if (currentUser && o && x.status === "live" && (bcSideUids(o, 1).indexOf(currentUser.uid) !== -1 || bcSideUids(o, 2).indexOf(currentUser.uid) !== -1) && x.scene === "intro" && (!p || p.cur !== x.cur || p.scene !== "intro") && openLiveId !== id)
+            notify("دورك الحين! 🎯", `مواجهتك ضد ${bcSideUids(o, 1).indexOf(currentUser.uid) !== -1 ? o.p2 : o.p1} بدأت في البث. ادخل واضغط جاهز`, "turn_" + id + "_" + x.cur, url);
     });
 }
 
@@ -431,7 +458,7 @@ async function bcStartRoundRun(r) {
     const myAv = (currentUserDocData && currentUserDocData.photoURL) || getPlayerAvatar(myName).url;
     const order = ms.map(m => ({
         p1: m.p1.name, p2: m.p2.name, round: m.round,
-        uid1: playerLinks[m.p1.name] || "", uid2: playerLinks[m.p2.name] || "",
+        ...bcSideFields(m.p1.name, 1), ...bcSideFields(m.p2.name, 2),
         /* الصورة بس لو حقيقية (الافتراضية تنحسب من الاسم في bcAv): 30 مواجهة بروابط الصور الافتراضية كانت 8KB تنرسل لكل جوال مع كل تحديث */
         av1: bcRealAv(m.p1.name), av2: bcRealAv(m.p2.name),
         s1: 0, s2: 0, state: "pending", applied: false
@@ -1331,7 +1358,7 @@ async function bcStartMini() {
         bcFreshPool = [];
         const order = [{
             p1: m.p1.name, p2: m.p2.name, round: m.round,
-            uid1: playerLinks[m.p1.name] || "", uid2: playerLinks[m.p2.name] || "",
+            ...bcSideFields(m.p1.name, 1), ...bcSideFields(m.p2.name, 2),
             av1: bcRealAv(m.p1.name), av2: bcRealAv(m.p2.name), s1: 0, s2: 0, state: "pending", applied: false
         }];
         bcPrepShow("ختم الأجوبة...");

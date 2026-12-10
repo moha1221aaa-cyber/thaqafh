@@ -69,6 +69,21 @@ await no("p1 buzz after the time is over", L(ctx.p1).update(buzz(1)));
 await seed(LIVE, live({ phase: "answer", buzzer: 2, answerer: 2, tried2: true }));
 await no("p1 buzz while p2 answers", L(ctx.p1).update(buzz(1)));
 
+/* الأتيام (10 ديسمبر 2026): أي عضو في order[cur].t1/t2 يضغط الجرس وجاهز عن فريقه */
+const teamLive = extra => live(Object.assign({ order: [{ p1: "الصقور", p2: "فهد", uid1: "u_p1", uid2: "u_p2", t1: ["u_p1", "u_fan"], tn1: ["سعد", "مشاهد"], s1: 0, s2: 0, state: "pending" }] }, extra || {}));
+await seed(LIVE, teamLive());
+await ok("team member (not captain) buzzes for team 1", L(ctx.fan).update(buzz(1)));
+await seed(LIVE, teamLive());
+await no("team member buzzes as team 2", L(ctx.fan).update(buzz(2)));
+await seed(LIVE, teamLive({ scene: "intro", phase: "wait" }));
+await ok("team member ready for team 1", L(ctx.fan).update(stamp({ ready1: true })));
+await seed(LIVE, teamLive());
+await no("team member writes score", L(ctx.fan).update(Object.assign(buzz(1), { s1: 3 })));
+/* مايك الحضور: المنظم بس يكتب amic */
+await seed(LIVE, live());
+await ok("admin gives a viewer the mic (amic)", L(ctx.admin).update({ amic: { u_fan: "مشاهد" } }));
+await no("viewer gives himself the mic", L(ctx.fan).update(stamp({ amic: { u_fan: "مشاهد" } })));
+
 /* النقاط والنتائج: المنظم بس */
 await seed(LIVE, live({ phase: "answer", buzzer: 1, answerer: 1, tried1: true, deadline: now() + 5000 }));
 const reveal = (w, extra) => stamp(Object.assign({ phase: "reveal", outcome: w, log: [1, w, -1, -1, -1], deadline: now() + 6500, pend: null, lastAnswer: { by: 1, text: "", correct: w === 1 }, bh1: 0, bh2: 0 }, extra || {}));

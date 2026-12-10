@@ -8,7 +8,8 @@
         host: { uid: "u_host", email: "moha1221aaa@gmail.com", displayName: "محمد" },
         p1: { uid: "u_p1", email: "p1@test.local", displayName: "سعد" },
         p2: { uid: "u_p2", email: "p2@test.local", displayName: "فهد" },
-        fan: { uid: "u_fan", email: "fan@test.local", displayName: "مشاهد" }
+        fan: { uid: "u_fan", email: "fan@test.local", displayName: "مشاهد" },
+        p3: { uid: "u_p3", email: "p3@test.local", displayName: "نواف" }
     };
     const SENT = { ts: { __fv: "ts" }, del: { __fv: "del" } };
     const ts = n => ({ __ts: n, toMillis() { return n; }, toDate() { return new Date(n); } });

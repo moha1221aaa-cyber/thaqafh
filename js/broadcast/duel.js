@@ -83,7 +83,7 @@ function duPickPaint(d, scr) {
 /* ===== المنظم: يسمع اختيار المتسابقين ويكتب "جاهز" والتصنيف للكل ===== */
 function duListen(d) {
     if (!isAdmin || !firebaseDB) return;
-    const o = bcCur(d) || {}, key = duKey(d) + "|" + (o.uid1 || "") + "|" + (o.uid2 || "");
+    const o = bcCur(d) || {}, key = duKey(d) + "|" + bcSideUids(o, 1).join(",") + "|" + bcSideUids(o, 2).join(",");
     const want = d.seg === 4 && d.sg && d.sg.st === "pick";
     if (!want || DU.subKey !== key) { DU.subs.forEach(u => { try { u(); } catch (e) {} }); DU.subs = []; DU.subKey = ""; }
     if (!want || DU.subKey === key) return;
@@ -93,10 +93,14 @@ function duListen(d) {
         const uid = n === 1 ? o.uid1 : o.uid2;
         if (!uid) return;
         if (/^bot_/.test(uid)) { if (!duPickOf(d, n)) { const c = DU_BOT[d.sg.cat] ? d.sg.cat : DU_CATS[0]; duGot(d, n, c, DU_BOT[c][sgRand(DU_BOT[c].length)], 2500 + 1500 * n); } return; }
-        DU.subs.push(firebaseDB.collection("duelPicks").doc(uid).onSnapshot(s => {
+        /* الأتيام: أي عضو يختار عن فريقه، وآخر اختيار هو اللي ينحسب */
+        let lastAt = -1;
+        bcSideUids(o, n).forEach(u => DU.subs.push(firebaseDB.collection("duelPicks").doc(u).onSnapshot(s => {
             const v = s.exists ? s.data() : null;
-            if (v && v.bid === String(openLiveId) && v.cur === d.cur && v.pick) duGot(d, n, d.sg.cat, v.pick, 0);
-        }, () => {}));
+            if (!v || v.bid !== String(openLiveId) || v.cur !== d.cur || !v.pick || (Number(v.at) || 0) < lastAt) return;
+            lastAt = Number(v.at) || 0;
+            duGot(d, n, d.sg.cat, v.pick, 0);
+        }, () => {})));
     });
 }
 /* وصل اختيار متسابق: ينحفظ عند المنظم (و liveSecrets) ويعلن "جاهز" والتصنيف */

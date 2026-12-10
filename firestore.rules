@@ -57,8 +57,10 @@ service cloud.firestore {
     function liveCur() { return resource.data.order[resource.data.cur]; }
     function hasCur() { return resource.data.get('cur', -1) is int && resource.data.cur >= 0 && resource.data.cur < resource.data.get('order', []).size(); }
     // رقمي في المواجهة الحالية (1 أو 2) أو 0
+    // الأتيام (10 ديسمبر 2026): أي عضو في order[cur].t1/t2 يجاوب عن فريقه
     function myNum() {
-      return !hasCur() ? 0 : (liveCur().get('uid1', '') == request.auth.uid ? 1 : (liveCur().get('uid2', '') == request.auth.uid ? 2 : 0));
+      return !hasCur() ? 0 : (liveCur().get('uid1', '') == request.auth.uid ? 1 : (liveCur().get('uid2', '') == request.auth.uid ? 2
+        : (request.auth.uid in liveCur().get('t1', []) ? 1 : (request.auth.uid in liveCur().get('t2', []) ? 2 : 0))));
     }
     function liveStamp() {
       return request.resource.data.get('v', 0) == resource.data.get('v', 0) + 1 && request.resource.data.updatedAt == request.time;

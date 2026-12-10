@@ -641,3 +641,17 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .tab:focus
 .trial-player span{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trial-player small{ color: var(--text-2); font-size: 11px; }
 .trial-player .trial-del{ margin: 0; flex: none; padding: 6px 10px; font-size: 13px; background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+
+/* الأتيام في التجربة (10 ديسمبر 2026) */
+.trial-player span{ flex: 1; }
+.trial-player .trial-teambtn{ margin: 0; flex: none; padding: 6px 10px; font-size: 13px; background: rgba(59,130,246,.16); color: #93c5fd; border: 1px solid rgba(59,130,246,.4); }
+.trial-player .trial-teambtn.on{ background: #2563eb; color: #fff; }
+.trial-player .trial-team-n{ color: #93c5fd; }
+.trial-team{ margin: -2px 0 4px; padding: 10px; border-radius: var(--r-md, 12px); background: rgba(37,99,235,.08); border: 1px dashed rgba(59,130,246,.45); display: flex; flex-direction: column; gap: 8px; }
+.trial-team-list{ display: flex; flex-wrap: wrap; gap: 6px; }
+.trial-team-list small{ color: var(--text-2); font-size: 12px; }
+.trial-mem{ display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.trial-mem em{ font-style: normal; color: var(--gold); font-size: 11px; }
+.trial-mem button{ margin: 0; padding: 2px; width: 22px; height: 22px; border-radius: 50%; background: transparent; border: 0; color: #fca5a5; display: inline-flex; align-items: center; justify-content: center; }
+.trial-mem button .ic{ width: 14px; height: 14px; }
+.trial-team select{ flex: 1; min-width: 0; margin: 0; }

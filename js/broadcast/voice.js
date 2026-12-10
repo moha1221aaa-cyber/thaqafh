@@ -37,18 +37,18 @@ function bcGatedNum(d) {
     const o = bcTurnOwner(d);
     return o ? (o === 1 ? 2 : 1) : 0;
 }
-function bcGatedUid(d) {
+/* حسابات الطرف اللي ما ينسمع الحين (الفريق كامل لو أتيام). المنظم ما ينكتم أبد حتى لو هو متسابق في التجربة */
+function bcGatedUids(d) {
     const n = bcGatedNum(d), o = n ? bcCur(d) : null;
-    const uid = o ? ((n === 1 ? o.uid1 : o.uid2) || "") : "";
-    return uid && uid !== d.hostUid ? uid : "";   /* المنظم ما ينكتم أبد حتى لو هو متسابق في التجربة */
+    return o ? bcSideUids(o, n).filter(u => u && u !== d.hostUid) : [];
 }
 function bcApplyRemoteVolume() {
     if (!bcClient) return;
     const d = openLiveId ? liveMatchesCache[openLiveId] : null;
-    const g = d ? bcGatedUid(d) : "", gNum = g ? bcNumUid(g) : -1;
+    const gNums = d ? bcGatedUids(d).map(bcNumUid) : [];
     (bcClient.remoteUsers || []).forEach(u => {
         try {
-            const gated = u.uid === gNum;
+            const gated = gNums.indexOf(u.uid) !== -1;
             const v = bcQuiet || speakerMuted || gated ? 0 : 100;
             if (u.audioTrack && u.__vol !== v) { u.audioTrack.setVolume(v); u.__vol = v; }
             if (u.__recG) u.__recG.gain.value = gated ? 0 : 1;
@@ -194,8 +194,17 @@ function bcIdentOn(d) { return !!d && d.scene === "talk" && bcNow() < (Number(d.
 function bcMicRole(d) {
     if (!currentUser || !d || d.status !== "live") return false;
     if (amBcHost(d)) return true;
+    if (bcAmicMine(d)) return true;
     return BC_MATCH_SCENES.indexOf(d.scene) !== -1 && !!bcCur(d) && !!myLiveNum(d);
 }
+/* ===== مايك للحضور (10 ديسمبر 2026، طلب محمد): المقدم يعطي أي واحد من الحاضرين المسجلين مايك يتكلم حتى لو مو متسابق =====
+   d.amic = {uid: الاسم} (المنظم بس يكتبه)، وبالكثير BC_AMIC_MAX. المايك ينفتح له في أي مشهد والبث شغال (بعد الشارة) */
+const BC_AMIC_MAX = 4;
+function bcAmicList(d) {
+    const m = d && d.amic && typeof d.amic === "object" ? d.amic : {};
+    return Object.keys(m).slice(0, BC_AMIC_MAX).map(uid => ({ uid, name: String(m[uid] || "ضيف").slice(0, 30) }));
+}
+function bcAmicMine(d) { return !!(currentUser && d && d.status === "live" && d.amic && d.amic[currentUser.uid]); }
 let bcPolicyMuted = true;   /* مكتوم لأنه مو وقت الكلام (الشارة، الافتتاح، صفحة المتسابقين، النتيجة) */
 function bcApplyMute() {
     if (!bcTrack) return;
@@ -208,9 +217,11 @@ function bcMicOpen() { return !!bcTrack && !bcSelfMuted && !bcPolicyMuted; }
 /* هل لازم مايكي يكون مفتوح (مو مكتوم) الحين؟ المنظم والمتسابقين وقت الترحيب والمواجهة، بعد الشارة */
 function bcShouldPublish(d) {
     /* المايك يفتح بس وقت اللعب: من بداية المواجهة (العد التنازلي والأسئلة)، ويتقفل أول ما تنتهي */
+    if (bcAmicMine(d) && !bcIdentOn(d)) return true;   /* ضيف المايك: أي مشهد */
     if (!currentUser || !d || d.status !== "live" || !(d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") || !bcCur(d)) return false;
     if (bcIdentOn(d)) return false;
     if (amBcHost(d)) return true;
+    if (bcAmicMine(d)) return true;
     /* الكتم بالدور (طلب محمد 1 ديسمبر 2026) صار من جهة السامع (bcGatedNum)، والمايك نفسه يظل مفتوح طول المواجهة */
     return !!myLiveNum(d);
 }
@@ -300,18 +311,28 @@ function bcSpeakers(d) {
     const o = bcCur(d);
     if (o && (d.scene === "talk" || d.scene === "countdown" || d.scene === "playing")) {
         [1, 2].forEach(n => {
-            const uid = n === 1 ? o.uid1 : o.uid2;
-            if (!uid || uid === d.hostUid) return;
-            list.push({ uid: uid, name: n === 1 ? o.p1 : o.p2, av: bcAv(o, n), role: "متسابق" });
+            const team = Array.isArray(o["t" + n]) && o["t" + n].length;
+            bcSideUids(o, n).forEach(uid => {
+                if (!uid || uid === d.hostUid) return;
+                const i = team ? o["t" + n].indexOf(uid) : -1, nm = i >= 0 && o["tn" + n] ? o["tn" + n][i] : "";
+                list.push({ uid: uid, name: nm || (n === 1 ? o.p1 : o.p2), av: nm ? getPlayerAvatar(nm).url : bcAv(o, n), role: team ? "فريق " + (n === 1 ? o.p1 : o.p2) : "متسابق" });
+            });
         });
     }
+    bcAmicList(d).forEach(a => { if (a.uid !== d.hostUid) list.push({ uid: a.uid, name: a.name, av: getPlayerAvatar(a.name).url, role: "ضيف" }); });
     return list;
 }
 
 /* حالة مايك شخص معيّن: مفتوح؟ ومستوى صوته */
 function bcMicLevel(uid) {
+    /* الفريق: "uid1,uid2,..." ← أعلى صوت فيهم */
+    if (String(uid || "").indexOf(",") !== -1) {
+        let best = { on: false, lvl: 0 };
+        String(uid).split(",").forEach(u => { const m = bcMicLevel(u); if (m.on && (!best.on || m.lvl > best.lvl)) best = m; });
+        return best;
+    }
     const num = bcNumUid(uid);
-    const d = liveMatchesCache[openLiveId], gated = !!d && !!uid && bcGatedUid(d) === uid;
+    const d = liveMatchesCache[openLiveId], gated = !!d && !!uid && bcGatedUids(d).indexOf(uid) !== -1;
     if (currentUser && uid === currentUser.uid) {
         if (!bcMicOpen() || gated) return { on: false, lvl: 0 };
         return { on: true, lvl: bcTrack.getVolumeLevel() };

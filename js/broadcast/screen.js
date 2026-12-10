@@ -431,17 +431,18 @@ ${isAdmin && (live || sched) ? `<button class="bc-endbtn" onclick="bcEnd()" aria
 </div>`;
 
     /* مكان الأزرار ضيق (عمودين)، عشان اسم المقدم ياخذ أكبر مكان بالنص */
-    R.host = live ? `<div class="st-hostrow" style="--sidew:68px">${bcUndoHTML(d)}${bcHostHTML(d)}${bcSideCtlHTML()}</div>` : "";
+    R.host = live ? `<div class="st-hostrow" style="--sidew:68px">${bcUndoHTML(d)}${bcHostHTML(d)}${bcSideCtlHTML()}</div>${bcAmicHTML(d)}` : "";
     R.pods = "";
     if (live && o && (d.scene === "talk" || d.scene === "countdown" || d.scene === "playing" || d.scene === "result")) {
         /* منصات المتسابقين: تنور منصة اللي ضغط الجرس */
         const lit = (d.scene === "playing" && d.phase === "answer") ? d.answerer : ((d.scene === "playing" && d.seg > 1 && d.sg && d.sg.st === "play") ? d.sg.turn : 0);
         const nq = (d.questions || []).length || LIVE_Q_COUNT;
         const pod = n => `
-<div class="st-pod ${lit === n ? "lit" : ""} ${me === n ? "me" : ""} ${lit && lit !== n ? "dim" : ""}" ${(n === 1 ? o.uid1 : o.uid2) ? `data-bcuid="${escapeHTML(n === 1 ? o.uid1 : o.uid2)}"` : ""}>
+<div class="st-pod ${lit === n ? "lit" : ""} ${me === n ? "me" : ""} ${lit && lit !== n ? "dim" : ""}" ${bcSideUids(o, n).length ? `data-bcuid="${escapeHTML(bcSideUids(o, n).join(","))}"` : ""}>
 <i class="st-cone"></i>
 <img src="${safeSrc(bcAv(o, n))}" alt="">
 <div class="nm">${escapeHTML(n === 1 ? o.p1 : o.p2)}</div>
+${bcTeamLineHTML(o, n)}
 <div class="st-desk">${showScoreHTML(d, n)}<i>أجوبة</i></div>
 ${bcStreakHTML(d, n)}
 </div>`;
@@ -558,11 +559,27 @@ function bcHostHTML(d) {
 </div>`;
 }
 /* أزرار صغيرة فوق يسار: الرابط، صوت المذيع، التشخيص (أزرار التفاعل بالإيموجي انشالت 23 أكتوبر 2026، طلب محمد) */
+/* أعضاء الفريق تحت اسمه (الأتيام) */
+function bcTeamLineHTML(o, n) {
+    const t = o && o["tn" + n];
+    return Array.isArray(t) && t.length ? `<div class="st-team">${t.map(x => escapeHTML(String(x).split(" ")[0])).join(" · ")}</div>` : "";
+}
+/* ضيوف المايك: شريط تحت المقدم (يتوهّج اللي يتكلم)، ولو أنا معي المايك زر الكتم حقي */
+function bcAmicHTML(d) {
+    const list = typeof bcAmicList === "function" ? bcAmicList(d) : [];
+    if (!list.length) return "";
+    /* وقت المواجهة زر مايكي يطلع فوق المنصات (bcMicCtlHTML) لأي أحد مايكه مفتوح، فما نكرره هنا */
+    const podsMic = (d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") && !!bcCur(d);
+    const mine = bcAmicMine(d) && !myLiveNum(d) && !amBcHost(d) && !podsMic;
+    return `<div class="amic-row">${list.map(a => `<span class="amic-chip" data-bcuid="${escapeHTML(a.uid)}">${ic("mic")}<b>${escapeHTML(a.name)}</b><i class="bc-st"></i>${isAdmin && !window.BC_REPLAY ? `<button onclick="amicSet(${jsArg(a.uid)}, '')" aria-label="اسحب المايك من ${escapeHTML(a.name)}">${ic("x")}</button>` : ""}</span>`).join("")}</div>`
+        + (mine ? `<div class="st-microw">${bcMicCtlHTML(d) || `<div class="bc-note">${ic("mic")} المقدم عطاك المايك</div>`}</div>` : "");
+}
 function bcSideCtlHTML() {
     return `<div class="st-side">
 <button onclick="bcShare()" aria-label="رابط البث">${ic("share")}</button>
 <button class="${bcVoiceOn ? "" : "off"}" onclick="bcToggleVoice()" aria-label="صوت المقدم">${ic(bcVoiceOn ? "volume-2" : "volume-x")}</button>
 ${isAdmin ? `<button class="${bcDiagOpen ? "" : "off"}" onclick="bcToggleDiag()" aria-label="التشخيص">${ic("chart")}</button>` : ""}
+${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="amic-btn" onclick="amicOpen()" aria-label="مايك للحضور">${ic("users")}</button>` : ""}
 ${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="var-btn" onclick="varOpen()" aria-label="الفار: إعادة آخر اللقطات"><b>VAR</b></button>` : ""}
 ${typeof prBtnHTML === "function" ? prBtnHTML(liveMatchesCache[openLiveId]) : ""}
 ${typeof rxBtnHTML === "function" ? rxBtnHTML(liveMatchesCache[openLiveId]) : ""}
@@ -646,13 +663,14 @@ ${adminBar(`<button class="bc-go" onclick="bcNext(false)">${ic("zap")} ابدأ 
         const ctx = bcMatchContext(d);
         const side = n => {
             const ok = !!d["ready" + n];
-            const uid = n === 1 ? o.uid1 : o.uid2;
+            const uid = bcSideUids(o, n).join(",");
             const inf = bcPlayerInfo(n === 1 ? o.p1 : o.p2, tab);
             const form = inf.last.length ? inf.last.map(r => `<i class="${r}">${r === "w" ? "ف" : (r === "l" ? "خ" : "ت")}</i>`).join("") : `<em>أول مواجهة</em>`;
             return `
 <div class="bc-side ${n === 1 ? "l" : "r"} ${me === n ? "me" : ""}" ${uid ? `data-bcuid="${escapeHTML(uid)}"` : ""}>
 <div class="ring"><img src="${safeSrc(bcAv(o, n))}" alt=""><span class="mi">${ic("mic")}</span></div>
 <div class="nm">${escapeHTML(n === 1 ? o.p1 : o.p2)}</div>
+${bcTeamLineHTML(o, n)}
 <div class="st-card"><div><b>${inf.pts > 0 || inf.played ? "#" + inf.rank : "—"}</b><small>الترتيب</small></div><div><b>${inf.w}</b><small>فوز</small></div><div><b>${inf.pts}</b><small>نقاط</small></div></div>
 <div class="st-form" title="آخر 3 نتائج">${form}</div>
 ${uid ? `<div class="bc-st">المايك مقفل</div>` : `<div class="bc-st warn">غير موثّق</div>`}
