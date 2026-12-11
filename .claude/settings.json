@@ -32,6 +32,29 @@
           }
         ]
       }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|elicitation_dialog|agent_needs_input",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for f in \"$CLAUDE_PROJECT_DIR/.claude/notify.sh\" /home/user/*/.claude/notify.sh; do [ -f \"$f\" ] && exec sh \"$f\" ask; done; exit 0",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for f in \"$CLAUDE_PROJECT_DIR/.claude/notify.sh\" /home/user/*/.claude/notify.sh; do [ -f \"$f\" ] && exec sh \"$f\" done; done; exit 0",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   }
 }
