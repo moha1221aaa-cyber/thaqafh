@@ -23,7 +23,7 @@ try {
     const byX = nav.slice().sort((a, b) => a.x - b.x).map(t => t.label);
     check("4 tabs, left to right: الحساب، الموسم، البطولات، الرئيسية (المجلس انشال مؤقتاً 13 ديسمبر)", JSON.stringify(byX) === JSON.stringify(["الحساب", "الموسم", "البطولات", "الرئيسية"]), byX);
     check("no predictions / old table / old matches sections", await host.evaluate(() => !document.getElementById("predictions") && !document.getElementById("table") && !document.getElementById("matches") && !document.getElementById("room")));
-    check("side menu pages follow the new tabs", await host.evaluate(() => MENU_PAGES.map(p => p.label).join(",") === "الرئيسية,البطولات,الموسم,الحساب"));
+    check("side menu has no tab links (they are in the bottom bar)", await host.evaluate(() => { renderSideMenu(); const t = document.getElementById("sideMenuBody").innerText; return !/التنقل/.test(t) && !/الموسم/.test(t) && /الميزات/.test(t) && /طريقة اللعب/.test(t); }));
     await shot(host, "01-home");
 
     /* ===== البطولات: قائمة، والترتيب والمواجهات داخل كل بطولة ===== */
