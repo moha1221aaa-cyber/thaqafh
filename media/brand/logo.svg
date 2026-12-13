@@ -1,16 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 <defs>
- <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a4fd6"/><stop offset=".6" stop-color="#1a2a8a"/><stop offset="1" stop-color="#0d1440"/></radialGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#d98a12"/></linearGradient>
-<linearGradient id="wq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe6ff"/></linearGradient></defs>
+ <radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#1d3a9e"/><stop offset=".55" stop-color="#112063"/><stop offset="1" stop-color="#080f33"/></radialGradient>
+ <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="-180" x2="0" y2="150"><stop offset="0" stop-color="#fbe7a1"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#d4921f"/></linearGradient>
+ <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5be0" stop-opacity=".55"/><stop offset="1" stop-color="#2f5be0" stop-opacity="0"/></linearGradient>
+</defs>
 <rect width="512" height="512" fill="url(#bg)"/>
-<g transform="translate(256 256)" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linejoin="round">
- <rect x="-136" y="-136" width="272" height="272" rx="18"/>
- <rect x="-136" y="-136" width="272" height="272" rx="18" transform="rotate(45)"/>
-</g>
-<g transform="translate(256 256)">
- <circle r="112" fill="#0e1a5a" opacity=".55"/>
- <path d="M-46 -38 C-46 -78 -14 -98 14 -98 C 52 -98 74 -72 74 -44 C 74 -6 22 2 22 40 L22 46" fill="none" stroke="url(#wq)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" transform="translate(-14 4)"/>
- <circle cx="8" cy="92" r="19" fill="url(#gold)"/>
+<g transform="translate(256 270)" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-112 142 V-20 C-112 -96 -56 -132 0 -176 C56 -132 112 -96 112 -20 V142 Z" fill="url(#inner)"/>
+ <path d="M-112 142 V-20 C-112 -96 -56 -132 0 -176 C56 -132 112 -96 112 -20 V142" fill="none" stroke="url(#gold)" stroke-width="13"/>
+ <path d="M-84 142 V-14 C-84 -74 -42 -104 0 -138 C42 -104 84 -74 84 -14 V142" fill="none" stroke="url(#gold)" stroke-width="4" opacity=".55"/>
+ <path d="M-140 142 H140" stroke="url(#gold)" stroke-width="13"/>
+ <g transform="translate(0 -44)">
+  <rect x="-32" y="-32" width="64" height="64" fill="url(#gold)"/>
+  <rect x="-32" y="-32" width="64" height="64" fill="url(#gold)" transform="rotate(45)"/>
+  <circle r="9" fill="#132a7a"/>
+ </g>
+ <g fill="none" stroke="url(#gold)" stroke-width="9">
+  <path d="M-78 104 C-52 86 -22 86 0 102 C22 86 52 86 78 104 V54 C52 36 22 36 0 52 C-22 36 -52 36 -78 54 Z"/>
+  <path d="M0 52 V102"/>
+ </g>
 </g>
 </svg>
