@@ -289,7 +289,7 @@
 <div class="mj-form tn-cform">
 <div class="tn-cf-hero">
 <span class="tn-cf-badge"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></span>
-<div><b>أنشئ بطولتك</b><small>شاركها بالرمز، وسجّل النتايج بنفسك</small></div>
+<div><b>أنشئ بطولتك</b></div>
 </div>
 <section class="tn-cf-sec">
 <label class="tn-cf-h" for="tnName"><i>1</i> اسم البطولة</label>
@@ -298,14 +298,13 @@
 <section class="tn-cf-sec">
 <label class="tn-cf-h" for="tnPlayers"><i>2</i> المتسابقين <span id="tnCount" class="tn-cf-count">0 / 12</span></label>
 <textarea id="tnPlayers" rows="4" placeholder="احمد، مشاري، خلود، سعود" oninput="tnFormSync()"></textarea>
-<small class="tn-cf-hint">كل اسم بسطر أو بينهم فاصلة · من 2 لين 12</small>
 <div id="tnChips" class="tn-cf-chips" aria-live="polite"></div>
 </section>
 <section class="tn-cf-sec">
 <div class="tn-cf-h"><i>3</i> نظام المواجهات</div>
 <div class="tn-cf-opts two" role="radiogroup" aria-label="نظام المواجهات">
-<button type="button" class="tn-cf-opt" data-f="double" role="radio" onclick="tnPick('tnFormat','double')"><b>ذهاب وإياب</b><small>كل اثنين يتقابلون مرتين</small></button>
-<button type="button" class="tn-cf-opt" data-f="single" role="radio" onclick="tnPick('tnFormat','single')"><b>مواجهة وحدة</b><small>أسرع، مرة وحدة بس</small></button>
+<button type="button" class="tn-cf-opt" data-f="double" role="radio" onclick="tnPick('tnFormat','double')"><b>ذهاب وإياب</b></button>
+<button type="button" class="tn-cf-opt" data-f="single" role="radio" onclick="tnPick('tnFormat','single')"><b>مواجهة وحدة</b></button>
 </div>
 <select id="tnFormat" class="tn-cf-native" onchange="tnFormSync()" aria-hidden="true" tabindex="-1">
 <option value="double">دوري ذهاب وإياب</option>
@@ -315,10 +314,10 @@
 <section class="tn-cf-sec">
 <div class="tn-cf-h"><i>4</i> المجموعات</div>
 <div class="tn-cf-opts four" role="radiogroup" aria-label="المجموعات">
-<button type="button" class="tn-cf-opt" data-g="1" role="radio" onclick="tnPick('tnGroups','1')"><b>دوري واحد</b><small>الكل ضد الكل</small></button>
-<button type="button" class="tn-cf-opt" data-g="2" role="radio" onclick="tnPick('tnGroups','2')"><b>مجموعتين</b><small>من 6 متسابقين</small></button>
-<button type="button" class="tn-cf-opt" data-g="3" role="radio" onclick="tnPick('tnGroups','3')"><b>3 مجموعات</b><small>من 9 متسابقين</small></button>
-<button type="button" class="tn-cf-opt" data-g="4" role="radio" onclick="tnPick('tnGroups','4')"><b>4 مجموعات</b><small>12 متسابق بالضبط</small></button>
+<button type="button" class="tn-cf-opt" data-g="1" role="radio" onclick="tnPick('tnGroups','1')"><b>دوري واحد</b></button>
+<button type="button" class="tn-cf-opt" data-g="2" role="radio" onclick="tnPick('tnGroups','2')"><b>مجموعتين</b></button>
+<button type="button" class="tn-cf-opt" data-g="3" role="radio" onclick="tnPick('tnGroups','3')"><b>3 مجموعات</b></button>
+<button type="button" class="tn-cf-opt" data-g="4" role="radio" onclick="tnPick('tnGroups','4')"><b>4 مجموعات</b></button>
 </div>
 <select id="tnGroups" class="tn-cf-native" onchange="tnFormSync()" aria-hidden="true" tabindex="-1">
 <option value="1">دوري واحد (الكل ضد الكل)</option>
@@ -326,7 +325,6 @@
 <option value="3">3 مجموعات</option>
 <option value="4">4 مجموعات</option>
 </select>
-<small class="tn-cf-hint">بالمجموعات يتأهل الأول والثاني من كل مجموعة، والقرعة توزّع الأسماء.</small>
 </section>
 <div id="tnSummary" class="tn-cf-sum"></div>
 <button type="button" id="tnCreateBtn" onclick="tnCreatePrivate()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إنشاء البطولة</button>
@@ -421,7 +419,7 @@
 </div>
 </div>
 </div>
-<button class="ai-fab" onclick="aiOpenChat()" aria-label="مساعد الدوري"><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg></button>
+<!-- مساعد الدوري مخفي مؤقتاً (13 ديسمبر 2026، طلب محمد). للرجوع شيل التعليق: <button class="ai-fab" onclick="aiOpenChat()" aria-label="مساعد الدوري"><svg class="ic" aria-hidden="true"><use href="#i-message"/></svg></button> -->
 
 <!-- مودال أصوات البث (المنظم بس، js/sfx.js) -->
 <div id="recModal" class="modal-overlay">

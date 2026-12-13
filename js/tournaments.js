@@ -371,7 +371,7 @@ function tnFormSync() {
     const names = tnParseNames(ta.value), n = names.length;
     const over = n > 12;
     const cnt = document.getElementById("tnCount");
-    if (cnt) { cnt.textContent = `${n} / 12`; cnt.classList.toggle("ok", n >= 2 && !over); cnt.classList.toggle("bad", over); }
+    if (cnt) { cnt.textContent = n < 2 ? "2 – 12" : `${n} / 12`; cnt.classList.toggle("ok", n >= 2 && !over); cnt.classList.toggle("bad", over); }
     const chips = document.getElementById("tnChips");
     if (chips) chips.innerHTML = names.map((x, i) => `<span class="${i >= 12 ? "bad" : ""}">${escapeHTML(x)}</span>`).join("");
     /* المجموعة اللي ما يكفيها العدد تتقفل، ولو كانت مختارة نرجع لدوري واحد */

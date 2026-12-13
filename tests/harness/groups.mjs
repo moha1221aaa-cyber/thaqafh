@@ -68,6 +68,7 @@ try {
     await p1.click('.bottom-nav .tab[data-sec="tournaments"]');
     await p1.click('#tnList .tn-top button:nth-child(2)');
     await p1.evaluate(() => tnOpenCreate());
+    check("empty form: counter starts at 2 – 12, no hint lines", await p1.evaluate(() => document.getElementById("tnCount").textContent === "2 – 12" && !document.querySelector("#tnCreateModal .tn-cf-hint, #tnCreateModal small")));
     await p1.fill("#tnName", "بطولة المجموعات");
     await p1.fill("#tnPlayers", "أ1، أ2، أ3، أ4، أ5");
     await p1.selectOption("#tnGroups", "2");
