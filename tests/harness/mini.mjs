@@ -48,7 +48,7 @@ try {
 
     /* كل بث قناة صوت لحاله، وشريط البث فيه زر إنهاء للمنظم */
     const ch = await host.evaluate(() => ({ a: bcChannelOf("round_trialall"), b: bcChannelOf("round_trialmini"), c: bcChannelOf("round_1"), end: window.__endBtn }));
-    check("قناة صوت لكل بث", ch.a === "masro7_live_round_trialall" && ch.b === "masro7_live_round_trialmini" && ch.c === "masro7_live_round_1", ch);
+    check("قناة صوت لكل بث", ch.a === "thaqafah_live_round_trialall" && ch.b === "thaqafah_live_round_trialmini" && ch.c === "thaqafah_live_round_1", ch);
     check("زر إنهاء على شريط البث للمنظم", ch.end, ch);
 
     /* النتيجة ما تنحسب */
