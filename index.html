@@ -187,6 +187,20 @@
 </div>
 </div>
 
+<!-- الموسم (13 ديسمبر 2026): التوقعات بنفس نظام البث، مكان المجلس مؤقتاً (js/season.js) -->
+<div id="season" class="section">
+<div class="prediction-tabs">
+<div class="prediction-tab active" onclick="switchPredictionTab('predict')"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> توقع المواجهات</div>
+<div class="prediction-tab" onclick="switchPredictionTab('ranking')"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> ترتيب الموسم</div>
+</div>
+<div id="predictPage" class="prediction-page active">
+<div id="predictionContent"></div>
+</div>
+<div id="rankingPage" class="prediction-page">
+<div id="rankingContent"></div>
+</div>
+</div>
+
 <div id="accountTab" class="section">
 <div id="fullAccountView"></div>
 </div>
@@ -482,9 +496,11 @@
 <div class="tab-icon"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></div>
 <div>البطولات</div>
 </div>
-<div class="tab" data-sec="majlis" onclick="showTab(event,'majlis')">
-<div class="tab-icon" id="roomTabIcon"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></div>
-<div>المجلس</div>
+<!-- المجلس انشال من الشريط مؤقتاً (13 ديسمبر 2026، طلب محمد) والموسم مكانه. للرجوع: رجّع هذا الزر:
+<div class="tab" data-sec="majlis" onclick="showTab(event,'majlis')"><div class="tab-icon" id="roomTabIcon"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></div><div>المجلس</div></div> -->
+<div class="tab" data-sec="season" onclick="showTab(event,'season')">
+<div class="tab-icon"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></div>
+<div>الموسم</div>
 </div>
 <div class="tab" data-sec="accountTab" onclick="showTab(event,'accountTab')">
 <div class="tab-icon"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></div>
@@ -502,6 +518,7 @@
 <script src="js/app.js"></script>
 <script src="js/notifications.js"></script>
 <script src="js/users.js"></script>
+<script src="js/season.js"></script>
 <script src="js/league.js"></script>
 <script src="js/knockout.js"></script>
 <script src="js/tournaments.js"></script>

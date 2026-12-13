@@ -23,15 +23,15 @@ try {
     check("home: title hidden (logo only)", t.text === "" && !t.shown, t);
 
     /* العناوين */
-    for (const [sec, name] of [["tournaments", "البطولات"], ["majlis", "المجلس"], ["accountTab", "الحساب"]]) {
+    for (const [sec, name] of [["tournaments", "البطولات"], ["season", "الموسم"], ["accountTab", "الحساب"]]) {
         await p.click(`.bottom-nav .tab[data-sec="${sec}"]`); await sleep(350);
         t = await title();
         check("tab " + sec + " → header shows its name", t.text === name && t.shown, t);
     }
     check("header title is plain Arabic text (no letter-spacing that breaks the letters)", await p.evaluate(() => getComputedStyle(document.getElementById("adminTitle")).letterSpacing === "normal" || getComputedStyle(document.getElementById("adminTitle")).letterSpacing === "0px"));
 
-    /* الرجوع بين التبويبات خطوة خطوة: الحساب ← المجلس ← البطولات ← الرئيسية */
-    await back(); check("back from الحساب → المجلس", await tab() === "majlis");
+    /* الرجوع بين التبويبات خطوة خطوة: الحساب ← الموسم ← البطولات ← الرئيسية */
+    await back(); check("back from الحساب → الموسم", await tab() === "season");
     await back(); check("back → البطولات", await tab() === "tournaments");
     t = await title(); check("title follows the back step", t.text === "البطولات", t);
     await back(); check("back → الرئيسية", await tab() === "home");
@@ -66,7 +66,7 @@ try {
     check("back from the private tournament → list", await p.evaluate(() => !tn.open) && await tab() === "tournaments");
 
     /* المجلس والجلسة */
-    await p.click('.bottom-nav .tab[data-sec="majlis"]'); await sleep(300);
+    await p.evaluate(() => showTab(null, "majlis")); await sleep(300);
     await p.click('#mjSeg button[data-k="session"]'); await sleep(300);
     await p.evaluate(() => sessOpenCreate()); await sleep(250);
     await p.fill("#sessTitle", "جلسة"); await p.click("#sessCreateBtn");

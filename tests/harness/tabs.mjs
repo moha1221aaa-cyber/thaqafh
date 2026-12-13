@@ -21,9 +21,9 @@ try {
     /* ===== الشريط السفلي ===== */
     const nav = await host.evaluate(() => [...document.querySelectorAll(".bottom-nav .tab")].map(t => ({ sec: t.dataset.sec, label: t.innerText.trim(), x: Math.round(t.getBoundingClientRect().left) })));
     const byX = nav.slice().sort((a, b) => a.x - b.x).map(t => t.label);
-    check("4 tabs, left to right: الحساب، المجلس، البطولات، الرئيسية", JSON.stringify(byX) === JSON.stringify(["الحساب", "المجلس", "البطولات", "الرئيسية"]), byX);
+    check("4 tabs, left to right: الحساب، الموسم، البطولات، الرئيسية (المجلس انشال مؤقتاً 13 ديسمبر)", JSON.stringify(byX) === JSON.stringify(["الحساب", "الموسم", "البطولات", "الرئيسية"]), byX);
     check("no predictions / old table / old matches sections", await host.evaluate(() => !document.getElementById("predictions") && !document.getElementById("table") && !document.getElementById("matches") && !document.getElementById("room")));
-    check("side menu pages follow the new tabs", await host.evaluate(() => MENU_PAGES.map(p => p.label).join(",") === "الرئيسية,البطولات,المجلس,الحساب"));
+    check("side menu pages follow the new tabs", await host.evaluate(() => MENU_PAGES.map(p => p.label).join(",") === "الرئيسية,البطولات,الموسم,الحساب"));
     await shot(host, "01-home");
 
     /* ===== البطولات: قائمة، والترتيب والمواجهات داخل كل بطولة ===== */
@@ -109,7 +109,7 @@ try {
     check("unknown code → back to the list, no crash", await until(() => p1.evaluate(() => document.getElementById("tnList").offsetParent !== null), 4000));
 
     /* ===== المجلس ===== */
-    await p1.click('.bottom-nav .tab[data-sec="majlis"]');
+    await p1.evaluate(() => showTab(null, "majlis"));
     check("majlis: room pane first, with the room card", await until(() => p1.evaluate(() => document.getElementById("mjRoom").offsetParent !== null && !!document.querySelector("#roomCardBox .room-card")), 4000));
     await shot(p1, "07-majlis-room");
     await p1.click('#mjSeg button[data-k="session"]');

@@ -469,7 +469,7 @@ if (!document.startViewTransition || reduce || !tabEl) return showTabNow(tabEl, 
 document.startViewTransition(() => showTabNow(tabEl, sectionId));
 }
 
-const TAB_TITLES = { home: "", tournaments: "البطولات", majlis: "المجلس", accountTab: "الحساب" };
+const TAB_TITLES = { home: "", tournaments: "البطولات", majlis: "المجلس", season: "الموسم", accountTab: "الحساب" };
 function showTabNow(tabEl, sectionId) {
 document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
 document.querySelectorAll(".bottom-nav .tab").forEach(t => t.classList.remove("active"));
@@ -502,6 +502,7 @@ if(sectionId === 'majlis') {
     renderMajlis();
 }
 if(sectionId === 'tournaments') renderTournamentsPage();
+if(sectionId === 'season' && typeof seasonRefresh === "function") seasonRefresh();
 document.body.classList.toggle('room-tab', sectionId === 'majlis');
 document.documentElement.style.setProperty('--hdr-h', document.getElementById('mainHeader').offsetHeight + 'px');
 window.scrollTo(0, 0);

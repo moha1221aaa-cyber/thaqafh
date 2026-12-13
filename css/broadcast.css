@@ -1174,3 +1174,14 @@ body.live-open #mainHeader *,body.live-open .section *,body.room-open #mainHeade
 .amic-p button{width:auto;}
 .amic-head .var-x{margin:0;width:30px;height:30px;padding:0;flex:none;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;display:inline-flex;align-items:center;justify-content:center;}
 .amic-head .var-x .ic{width:16px;height:16px;}
+/* تبويب الموسم (التوقعات، من دوري مسروح): اختيار الفائز أو التعادل بنفس نظام البث */
+.pr-tab-me{margin:8px auto 4px;max-width:520px;text-align:center;font-size:15px;color:#e2e8f0;padding:10px;border-radius:14px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35);display:flex;flex-direction:column;gap:3px;}
+.pr-tab-me b{font-size:22px;color:#fde68a;}
+.pr-tab-me small{font-size:11px;color:#94a3b8;}
+.prediction-vs{font-weight:900;color:#f87171;font-size:14px;}
+.prediction-picks{display:flex;gap:6px;margin-top:10px;}
+.prediction-picks button{flex:1;min-width:0;margin:0;padding:9px 4px;border-radius:10px;font-size:13px;font-weight:800;background:#1e293b;border:1px solid #3b82f6;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.prediction-picks button:nth-child(2){flex:0 0 24%;border-color:#94a3b8;}
+.prediction-picks button.on{background:linear-gradient(90deg,#a16207,#facc15);color:#0f172a;border-color:#facc15;}
+.prediction-picks button:disabled{opacity:.55;}
+.prediction-match.locked{opacity:.85;}

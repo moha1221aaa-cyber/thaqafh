@@ -121,6 +121,7 @@ node tests/harness/fixes-dec8.mjs                    # 13 ديسمبر (من ا�
 node tests/harness/fixes-dec8b.mjs                   # الكتم بالدور من جهة السامع، قفل أزرار المقدم، شاشة تجهيز البث
 node tests/harness/mini.mjs                          # البث التجريبي المصغر، قناة صوت لكل بث، والبث ما يبدأ قبل بيانات السيرفر
 node tests/harness/var.mjs                           # الفار: إعادة آخر 30 ث بعلامات الأحداث للمقدم وللكل
+node tests/harness/season.mjs                        # تبويب الموسم (التوقعات مكان المجلس مؤقتاً)
 node tests/harness/teams.mjs                         # الأتيام في التجربة ومايك الحضور
 node tests/harness/groups.mjs /tmp/out                 # 8 نوفمبر: نظام المجموعات (القرعة، جدول لكل مجموعة، التأهل، شارة المجموعة في المواجهات، الخاصة والرئيسية، قائمة ⋮)
 node tests/harness/sessgames.mjs /tmp/out              # 8 نوفمبر: السوم وبرا السالفة داخل الجلسة (المضيف مستخدم عادي، sid في السيرفر، بدون مايك، الأصوات تحت الجلسة)
