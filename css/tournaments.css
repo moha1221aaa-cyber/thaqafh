@@ -248,3 +248,39 @@
 .ko-start-t b{ font-size: 14px; }
 .ko-start-t small{ font-size: 11.5px; line-height: 1.6; color: var(--text-3); }
 .ko-start button{ margin: 0; padding: 10px 14px; font-weight: 800; background: var(--brand-grad) !important; flex: none; }
+
+/* نموذج إنشاء بطولة خاصة (13 ديسمبر 2026): أقسام مرقمة، وخيارات أزرار بدل القوائم */
+.tn-cform{ gap: 12px; padding: 4px 2px 14px; }
+.tn-cf-hero{ display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(59,130,246,.16), rgba(99,102,241,.08)); border: 1px solid var(--line-2); }
+.tn-cf-hero > div{ display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tn-cf-hero b{ font-size: 16px; color: var(--text); }
+.tn-cf-hero small{ font-size: 12.5px; color: var(--text-2); }
+.tn-cf-badge{ flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); }
+.tn-cf-badge .ic{ width: 22px; height: 22px; }
+.tn-cf-sec{ display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.mj-form .tn-cf-h{ display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 800; color: var(--text); }
+.tn-cf-h > i{ font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--brand-soft); color: var(--brand); flex: 0 0 auto; }
+.tn-cf-count{ margin-inline-start: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-variant-numeric: tabular-nums; direction: ltr; }
+.tn-cf-count.ok{ background: rgba(34,197,94,.14); color: var(--success); }
+.tn-cf-count.bad{ background: rgba(239,68,68,.14); color: var(--danger); }
+.tn-cf-hint{ font-size: 12px; color: var(--text-3); line-height: 1.7; }
+.tn-cf-chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.tn-cf-chips:empty{ display: none; }
+.tn-cf-chips span{ font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text); border: 1px solid var(--line); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-cf-chips span.bad{ color: var(--danger); border-color: rgba(239,68,68,.4); text-decoration: line-through; }
+.tn-cf-opts{ display: grid; gap: 8px; }
+.tn-cf-opts.two{ grid-template-columns: 1fr 1fr; }
+.tn-cf-opts.four{ grid-template-columns: 1fr 1fr; }
+.mj-form .tn-cf-opt{ margin: 0; padding: 11px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: start; border-radius: var(--r); background: var(--bg-2) !important; border: 1.5px solid var(--line-2); box-shadow: none; color: var(--text); font-weight: 700; min-width: 0; transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.tn-cf-opt b{ font-size: 13.5px; }
+.tn-cf-opt small{ font-size: 11.5px; color: var(--text-3); font-weight: 500; }
+.mj-form .tn-cf-opt.on{ border-color: var(--brand); background: var(--brand-soft) !important; box-shadow: 0 0 0 1px var(--brand) inset; }
+.tn-cf-opt.on small{ color: var(--text-2); }
+.mj-form .tn-cf-opt:disabled{ opacity: .4; cursor: not-allowed; }
+.tn-cf-native{ position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; overflow: hidden; padding: 0 !important; border: 0 !important; }
+.tn-cf-sum{ display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); color: var(--text-2); font-size: 13px; font-weight: 700; }
+.tn-cf-sum span{ display: inline-flex; align-items: center; gap: 5px; }
+.tn-cf-sum .ic{ width: 15px; height: 15px; color: var(--brand); }
+.tn-cf-sum.bad, .tn-cf-sum.bad .ic{ color: var(--danger); }
+.tn-cform #tnCreateBtn{ margin-top: 2px; border-radius: var(--r-lg); font-size: 15px; }
+@media (prefers-reduced-motion: reduce){ .tn-cf-opt{ transition: none; } }

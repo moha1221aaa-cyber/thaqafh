@@ -71,10 +71,15 @@ try {
     await p1.fill("#tnName", "بطولة المجموعات");
     await p1.fill("#tnPlayers", "أ1، أ2، أ3، أ4، أ5");
     await p1.selectOption("#tnGroups", "2");
-    await p1.click("#tnCreateBtn");
-    await sleep(500);
-    check("2 groups with 5 players refused (needs 3 per group), nothing created", dialogs.some(d => /مجموعات يحتاج 6/.test(d)) && ![...db.docs.keys()].some(k => /^privateTournaments\//.test(k)), dialogs);
+    /* النموذج الجديد (13 ديسمبر 2026): خيار المجموعتين يتقفل مع 5 أسماء ويرجع لدوري واحد بدل ما يرفض بعد الضغط */
+    check("2 groups with 5 players: option disabled, falls back to one league", await p1.evaluate(() => document.querySelector('#tnCreateModal .tn-cf-opt[data-g="2"]').disabled && document.getElementById("tnGroups").value === "1" && document.querySelector('#tnCreateModal .tn-cf-opt[data-g="1"]').classList.contains("on")));
+    check("form shows count and name chips", await p1.evaluate(() => document.getElementById("tnCount").textContent === "5 / 12" && document.querySelectorAll("#tnChips span").length === 5 && /20 مواجهة/.test(document.getElementById("tnSummary").textContent)));
     await p1.fill("#tnPlayers", "أ1، أ2، أ3، أ4، أ5، أ6");
+    await p1.click('#tnCreateModal .tn-cf-opt[data-g="2"]');
+    check("6 players: 2 groups picked, summary 12 matches", await p1.evaluate(() => document.getElementById("tnGroups").value === "2" && /12 مواجهة/.test(document.getElementById("tnSummary").textContent) && /مجموعتين/.test(document.getElementById("tnSummary").textContent)));
+    await shot(p1, "0-create-form");
+    await p1.evaluate(() => { const m = document.querySelector("#tnCreateModal .modal-content"); m.scrollTop = m.scrollHeight; });
+    await shot(p1, "0-create-form-bottom");
     await p1.click("#tnCreateBtn");
     const pk = await until(() => [...db.docs.keys()].find(k => /^privateTournaments\//.test(k)), 6000);
     const pt = pk && db.data(pk);

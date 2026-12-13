@@ -352,6 +352,47 @@ function tnOpenCreate() {
     if (!currentUser) { roomToast("سجّل دخولك أول من تبويب الحساب", "lock"); return; }
     if (privOwned.length >= TN_PRIV_MAX_OWNED) return alert(`وصلت الحد (${TN_PRIV_MAX_OWNED} بطولات). احذف بطولة قديمة عشان تنشئ جديدة.`);
     openModal("tnCreateModal");
+    tnFormSync();
+}
+
+/* نموذج الإنشاء: الخيارات أزرار، والقوائم الأصلية (tnFormat و tnGroups) مخفية وهي اللي تنقرا */
+function tnPick(id, v) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.value = v;
+    tnFormSync();
+}
+function tnGroupSizes(n, g) {
+    return Array.from({ length: g }, (_, i) => Math.floor(n / g) + (i < n % g ? 1 : 0));
+}
+function tnFormSync() {
+    const ta = document.getElementById("tnPlayers"), fs = document.getElementById("tnFormat"), gs = document.getElementById("tnGroups");
+    if (!ta || !fs || !gs) return;
+    const names = tnParseNames(ta.value), n = names.length;
+    const over = n > 12;
+    const cnt = document.getElementById("tnCount");
+    if (cnt) { cnt.textContent = `${n} / 12`; cnt.classList.toggle("ok", n >= 2 && !over); cnt.classList.toggle("bad", over); }
+    const chips = document.getElementById("tnChips");
+    if (chips) chips.innerHTML = names.map((x, i) => `<span class="${i >= 12 ? "bad" : ""}">${escapeHTML(x)}</span>`).join("");
+    /* المجموعة اللي ما يكفيها العدد تتقفل، ولو كانت مختارة نرجع لدوري واحد */
+    let g = parseInt(gs.value, 10) || 1;
+    document.querySelectorAll("#tnCreateModal .tn-cf-opt[data-g]").forEach(b => {
+        const v = parseInt(b.dataset.g, 10);
+        b.disabled = v > 1 && n > 0 && n < v * 3;
+    });
+    if (g > 1 && n > 0 && n < g * 3) { g = 1; gs.value = "1"; }
+    const dbl = fs.value !== "single";
+    document.querySelectorAll("#tnCreateModal .tn-cf-opt[data-f]").forEach(b => { const on = b.dataset.f === fs.value; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    document.querySelectorAll("#tnCreateModal .tn-cf-opt[data-g]").forEach(b => { const on = parseInt(b.dataset.g, 10) === g; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    const sum = document.getElementById("tnSummary");
+    if (sum) {
+        if (n < 2 || over) sum.innerHTML = over ? `${ic("alert")} الحد الأعلى 12 متسابق` : `${ic("users")} اكتب اسمين على الأقل`;
+        else {
+            const games = tnGroupSizes(n, g).reduce((a, k) => a + k * (k - 1) / 2, 0) * (dbl ? 2 : 1);
+            sum.innerHTML = `<span>${ic("users")} ${n} متسابق</span><span>${ic("ball")} ${games} مواجهة</span><span>${ic("trophy")} ${g > 1 ? (g === 2 ? "مجموعتين" : g + " مجموعات") : "دوري واحد"}</span>`;
+        }
+        sum.classList.toggle("bad", over);
+    }
 }
 
 function tnParseNames(raw) {
@@ -394,6 +435,7 @@ async function tnCreatePrivate() {
     if (!id) return alert("ما انسوت البطولة: " + authErrAr(lastErr));
     document.getElementById("tnName").value = "";
     document.getElementById("tnPlayers").value = "";
+    tnFormSync();
     goBackModal();
     setTimeout(() => tnOpenPrivate(id), 150);
 }

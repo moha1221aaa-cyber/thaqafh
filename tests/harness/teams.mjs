@@ -29,7 +29,8 @@ try {
     await p3.click("#lvBell");
     const bz = await until(() => { const x = liveDoc(db); return x.phase === "answer" ? x : null; }, 6000);
     check("عضو الفريق يضغط الجرس عن فريقه", bz && bz.buzzer === 1 && bz.answerer === 1, bz && { buzzer: bz.buzzer, phase: bz.phase });
-    check("وقت جواب الفريق: الطرف الثاني ما ينكتم (فهد ينسمع)", await host.evaluate(() => { const d = liveMatchesCache[openLiveId]; return bcGatedUids(d).length === 1 && bcGatedUids(d)[0] === "u_p2"; }));
+    /* وقت جواب الفريق: فهد (الطرف الثاني) هو اللي ينكتم عند السامع. ننتظر الحالة توصل لجهاز المقدم (كان يقرا قبل وصولها) */
+    check("وقت جواب الفريق: الطرف الثاني ينكتم (فهد) والفريق ينسمع", !!await until(() => host.evaluate(() => { const d = liveMatchesCache[openLiveId]; const g = bcGatedUids(d); return g.length === 1 && g[0] === "u_p2"; }), 5000));
     db.write({ op: "update", path: "room/main/liveMatches/round_2", data: { answerer: 2, passed: true } });
     check("دور فهد: الفريق كامل ينكتم عند السامع (سعد ونواف)", !!await until(() => host.evaluate(() => { const g = bcGatedUids(liveMatchesCache[openLiveId]); return g.length === 2 && g.includes("u_p1") && g.includes("u_p3"); }), 5000));
     check("عضو الفريق يشوف إن صوته ما يوصل وقت دور الخصم", !!await until(() => p3.evaluate(() => /ما يوصل/.test(document.querySelector("#liveScreen .st-microw") ? document.querySelector("#liveScreen .st-microw").textContent : "") || !bcTrack), 5000));
@@ -47,7 +48,8 @@ try {
     check("مايك المشاهد ينفتح", !!await until(() => fan.evaluate(() => bcAmicMine(liveMatchesCache[openLiveId]) && bcShouldPublish(liveMatchesCache[openLiveId]) && bcMicRole(liveMatchesCache[openLiveId])), 5000));
     check("مايكه يشتغل فعلاً (المسار انفتح)", !!await until(() => fan.evaluate(() => !!bcTrack), 8000));
     check("اسمه يطلع للكل تحت المقدم", !!await until(() => p2.evaluate(() => /مشاهد/.test((document.querySelector("#liveScreen .amic-row") || {}).textContent || "")), 5000));
-    check("المشاهد يشوف زر كتم مايكه", !!await until(() => fan.evaluate(() => !!document.querySelector("#liveScreen .amic-row + .st-microw")), 5000));
+    /* وقت المواجهة زر مايكه فوق المنصات (bcMicCtlHTML) مو تحت شريط الضيوف، فما يتكرر */
+    check("المشاهد يشوف زر كتم مايكه", !!await until(() => fan.evaluate(() => !!document.querySelector("#liveScreen .st-microw .bc-mybtn")), 5000));
     check("المشاهد ما يقدر يضغط الجرس (مو متسابق)", await fan.evaluate(() => myLiveNum(liveMatchesCache[openLiveId]) === 0));
     db.write({ op: "update", path: "room/main/liveMatches/round_2", data: { scene: "result" } });
     check("مايك الضيف يبقى مفتوح حتى بين المواجهات (النتيجة)", !!await until(() => fan.evaluate(() => liveMatchesCache[openLiveId].scene === "result" && bcShouldPublish(liveMatchesCache[openLiveId])), 5000));
