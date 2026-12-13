@@ -68,7 +68,7 @@ export async function buildRtcToken(appId, appCertificate, channel, ttl, issueTs
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const q = url.searchParams.get("channel");
-  /* 9 ديسمبر 2026: كل بث له قناة صوت لحاله (masro7_live_<معرّف البث>)، كان كل البثوث على قناة وحدة فبث معلّق يُسمع في البث الجديد */
+  /* 9 ديسمبر 2026: كل بث له قناة صوت لحاله (thaqafah_live_round_<معرّف البث>)، كان كل البثوث على قناة وحدة فبث معلّق يُسمع في البث الجديد */
   const channel = CHANNELS.indexOf(q) !== -1 || LIVE_CH.test(q || "") ? q : CHANNELS[0];
 
   const env = context.env || {};
