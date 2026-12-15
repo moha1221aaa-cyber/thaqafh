@@ -10,6 +10,9 @@ const MENU_PAGES = [
 
 /* أحدث شي فوق. أي ميزة جديدة تنضاف هنا عشان تطلع في "ما الجديد" */
 const MENU_CHANGELOG = [
+    { date: "15 ديسمبر 2026 (الرابط)", items: [
+        "رابط المنصة الجديد: sijal.feekaro.com (الرابط القديم يظل يفتح)"
+    ]},
     { date: "13 ديسمبر 2026 (الموسم)", items: [
         "تبويب الموسم مكان المجلس: توقّع فائز كل مواجهة أو التعادل قبل ما تبدأ، وشوف ترتيب أفضل المتفرجين على الموسم",
         "توقعك في التبويب هو نفسه اللي في البث، واللي تختاره في البث يطلع هنا",
@@ -356,7 +359,7 @@ function openInfoPage(key) {
 }
 
 async function shareSite() {
-    const url = "https://thaqafah.pages.dev/";
+    const url = "https://sijal.feekaro.com/";
     const text = "سجال النخبة: البطولات والمجلس والبث المباشر";
     if (navigator.share) {
         try { await navigator.share({ title: "SIJAL ELITE", text: text, url: url }); } catch (e) {}

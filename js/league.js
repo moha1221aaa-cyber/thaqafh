@@ -210,7 +210,7 @@ ctx.players.forEach((p, idx) => {
 let medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `${idx + 1}.`));
 text += `${medal} *${p.name}* - ${p.pts} نقطة (ف:${p.w} | ت:${p.d} | خ:${p.l} | له:${p.gf})\n`;
 });
-text += `\n🏆 لمتابعة النتائج عبر سجال النخبة: https://thaqafah.pages.dev`;
+text += `\n🏆 لمتابعة النتائج عبر سجال النخبة: https://sijal.feekaro.com`;
 let url = `https://wa.me/?text=${encodeURIComponent(text)}`;
 window.open(url, '_blank');
 }
@@ -244,8 +244,8 @@ async function shareMatchCard(m, title) {
     x.fillStyle = "#ffffff"; x.font = F(900, 130); x.direction = "ltr"; x.fillText(`${s2} : ${s1}`, W / 2, 575, 300); x.direction = "rtl";
     const res = s1 === s2 ? "تعادل" : `الفوز لـ ${s1 > s2 ? m.p1.name : m.p2.name}`;
     x.fillStyle = s1 === s2 ? "#facc15" : "#4ade80"; x.font = F(800, 56); x.fillText(res, W / 2, 870, 900);
-    x.fillStyle = "#94a3b8"; x.font = F(700, 32); x.fillText("thaqafah.pages.dev", W / 2, 990);
-    const text = `🏆 سجال النخبة\n${m.p1.name} ${s1} : ${s2} ${m.p2.name}\n${res}\nhttps://thaqafah.pages.dev`;
+    x.fillStyle = "#94a3b8"; x.font = F(700, 32); x.fillText("sijal.feekaro.com", W / 2, 990);
+    const text = `🏆 سجال النخبة\n${m.p1.name} ${s1} : ${s2} ${m.p2.name}\n${res}\nhttps://sijal.feekaro.com`;
     const blob = await new Promise(r => c.toBlob(r, "image/png"));
     const file = blob && new File([blob], "masro7-result.png", { type: "image/png" });
     try {
