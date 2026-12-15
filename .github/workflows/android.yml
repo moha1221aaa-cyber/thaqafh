@@ -26,9 +26,9 @@ jobs:
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk masro7-league.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk sijal-elite.apk
           gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create android-latest masro7-league.apk --target "$GITHUB_SHA" \
-            --title "تطبيق أندرويد (تجربة)" --notes "نزّل masro7-league.apk وثبّته على الجوال. البناء: ${GITHUB_SHA::7}"
+          gh release create android-latest "sijal-elite.apk#سجال النخبة (أندرويد)" --target "$GITHUB_SHA" \
+            --title "سجال النخبة: تطبيق أندرويد" --notes "نزّل sijal-elite.apk وثبّته على الجوال. البناء: ${GITHUB_SHA::7}"
       - uses: actions/upload-artifact@v4
-        with: { name: masro7-league-apk, path: app/masro7-league.apk }
+        with: { name: sijal-elite-apk, path: app/sijal-elite.apk }

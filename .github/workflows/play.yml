@@ -44,7 +44,7 @@ jobs:
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp android/app/build/outputs/bundle/release/app-release.aab masro7-league-$VERSION_NAME.aab
+          cp android/app/build/outputs/bundle/release/app-release.aab sijal-elite-$VERSION_NAME.aab
           gh release delete play-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create play-latest masro7-league-$VERSION_NAME.aab --target "$(git rev-parse HEAD)" \
+          gh release create play-latest sijal-elite-$VERSION_NAME.aab --target "$(git rev-parse HEAD)" \
             --title "نسخة قوقل بلاي $VERSION_NAME" --notes "ارفع ملف .aab في Play Console. versionCode $VERSION_CODE"
