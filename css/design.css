@@ -655,3 +655,44 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .tab:focus
 .trial-mem button{ margin: 0; padding: 2px; width: 22px; height: 22px; border-radius: 50%; background: transparent; border: 0; color: #fca5a5; display: inline-flex; align-items: center; justify-content: center; }
 .trial-mem button .ic{ width: 14px; height: 14px; }
 .trial-team select{ flex: 1; min-width: 0; margin: 0; }
+
+/* ============ شريط فوق موحّد (15 ديسمبر 2026، طلب محمد) ============
+   الشعار واسم المنصة يسار (مكان زر الإشعارات القديم)، والقائمة يمين، واسم التبويب جنب القائمة.
+   الإشعارات صارت في القائمة الجانبية بس. */
+#mainHeader, #mainHeader.hdr-compact{
+  position: sticky; top: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: flex-start;
+  min-height: 60px; box-sizing: border-box; text-align: start;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 66px 10px 14px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--line);
+}
+#mainHeader::after{ display: none; }
+#mainHeader .notif-bell-btn{ top: calc(50% - 20px + env(safe-area-inset-top, 0px) / 2); width: 40px; height: 40px; }
+#mainHeader .menu-btn{ right: 14px; }
+#mainHeader .header-branding{
+  position: absolute; left: 14px; top: calc(50% + env(safe-area-inset-top, 0px) / 2); transform: translateY(-50%);
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 10px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+}
+#mainHeader .logo-box{
+  width: 38px; height: 38px; margin: 0; padding: 0; flex: 0 0 auto;
+  border-radius: 10px; background: none; animation: none; box-shadow: 0 4px 14px -4px rgba(27,43,224,.6);
+}
+#mainHeader .logo{ border-radius: 10px; box-shadow: none; background: none; }
+#mainHeader .league-name{
+  margin: 0; font-size: 19px; line-height: 1; font-weight: 800; letter-spacing: 0; white-space: nowrap;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--text);
+}
+#mainHeader #adminTitle{
+  display: inline-flex; align-items: center; height: 40px; line-height: 1;
+  background: none; border: 0; padding: 0; margin: 0;
+  font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--text-2, #cbd5e1);
+}
+#mainHeader #adminTitle::before{ display: none; }
+body.room-active #mainHeader{ min-height: 46px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+body.room-active #mainHeader .notif-bell-btn{ top: calc(50% - 15px + env(safe-area-inset-top, 0px) / 2); }
+body.room-active #mainHeader .logo-box{ width: 30px; height: 30px; }
+body.room-active #mainHeader .league-name{ font-size: 16px; }

@@ -478,13 +478,8 @@ let activeSec = document.getElementById(sectionId);
 if(activeSec) activeSec.classList.add("active");
 
 let headerBranding = document.getElementById("headerBranding");
-if(headerBranding) {
-    if(sectionId === 'home') {
-        headerBranding.style.display = "block";
-    } else {
-        headerBranding.style.display = "none";
-    }
-}
+/* الشعار واسم المنصة يسار الشريط فوق في كل التبويبات (15 ديسمبر 2026) */
+if(headerBranding) headerBranding.style.display = "";
 document.getElementById("mainHeader").classList.toggle("hdr-compact", sectionId !== 'home');
 /* اسم التبويب فوق (بدل FEEKARO OFFICIAL)، والرئيسية فيها الشعار بس */
 let ttl = document.getElementById("adminTitle");
