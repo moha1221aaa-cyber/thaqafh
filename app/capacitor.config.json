@@ -3,7 +3,7 @@
   "appName": "سجال النخبة",
   "webDir": "www",
   "server": {
-    "url": "https://thaqafah.pages.dev",
+    "url": "https://sijal.feekaro.com",
     "androidScheme": "https",
     "errorPath": "offline.html"
   },
