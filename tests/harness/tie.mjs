@@ -22,6 +22,10 @@ for (const [label, s1, s2] of [["tie", 2, 2], ["win", 3, 2]]) {
         check(label + ": result saved in broadcast", d.order[0].state === "done" && d.order[0].s1 === s1 && d.order[0].s2 === s2, d.order[0]);
         const m = await until(() => { const x = (db.data("league/current").matches || []).find(x => x.round === 2 && x.p1 === "سعد" && x.p2 === "فهد"); return x && x.s1 !== "" ? x : null; }, 10000);
         check(label + ": applied to league table " + s1 + "-" + s2, m && m.s1 === String(s1) && m.s2 === String(s2), m);
+        /* إحصائيات المواجهة (js/mstats.js): تنكتب في league/mstats وتنشال من وثيقة البث */
+        const st = await until(() => ((db.data("league/mstats") || {}).k || {})["r2_سعد_فهد"], 8000);
+        check(label + ": match stats saved", st && st.s1 === s1 && st.s2 === s2 && (st.qa || []).length === 5 && st.qa[0].w === 1 && st.qa[1].w === 2 && st.qa[0].t, st && { s1: st.s1, qa: (st.qa || []).length });
+        check(label + ": stats removed from broadcast doc", await until(() => { const o = (liveDoc(db).order || [])[0] || {}; return o.applied && !o.qa; }, 8000));
         if (label === "tie") check("tie: screen says تعادل", await until(() => host.evaluate(() => /تعادل/.test(document.getElementById("liveScreen").innerText)), 8000));
         const errs = host.__logs.filter(l => /PAGEERROR/.test(l));
         check(label + ": no page errors", !errs.length, errs.slice(0, 3));

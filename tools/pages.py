@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """صفحات سجال النخبة اللي يقراها قوقل (15 ديسمبر 2026، طلب محمد عشان أدسنس):
    - /matches/ و /matches/<المواجهة>: كل مواجهة انتهت في بث (النتيجة وفائز كل فقرة وأسئلة الجرس بإجاباتها).
-   - /articles/ و /articles/<المقال>: المقالات من pages/articles/*.html.
    - sitemap.xml فيه كل الصفحات.
 
    الاستعمال: python3 tools/pages.py <مجلد النشر dist> [ملف حساب الخدمة]
@@ -55,7 +54,7 @@ def page(path, title, desc, body, extra_head="", crumbs=None):
 <body>
 <header class="pg-top">
   <a class="pg-brand" href="/"><img src="/logo.png" alt="" width="34" height="34"><span>{NAME}</span></a>
-  <nav class="pg-links"><a href="/articles/">المقالات</a><a href="/matches/">المواجهات</a></nav>
+  <nav class="pg-links"><a href="/matches/">المواجهات</a></nav>
 </header>
 <main class="pg-main">
 {nav}
@@ -63,7 +62,7 @@ def page(path, title, desc, body, extra_head="", crumbs=None):
 </main>
 <footer class="pg-foot">
   <a class="pg-cta" href="/">افتح المنصة وتابع البث المباشر</a>
-  <p><a href="/articles/">المقالات</a> · <a href="/matches/">نتائج المواجهات</a> · <a href="/">المنصة</a></p>
+  <p><a href="/matches/">نتائج المواجهات</a> · <a href="/">المنصة</a></p>
   <p class="pg-copy">{NAME} · SIJAL ELITE © {datetime.now(RIYADH).year}</p>
 </footer>
 </body>
@@ -79,50 +78,6 @@ def write(dist, rel, text):
 
 
 # ===================== المقالات =====================
-def load_articles():
-    out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "pages", "articles", "*.html"))):
-        raw = open(f, encoding="utf-8").read()
-        m = re.match(r"\s*<!--meta\s*(\{.*?\})\s*-->\s*", raw, re.S)
-        if not m:
-            raise SystemExit(f"{f}: ناقص سطر meta في أوله")
-        meta = json.loads(m.group(1))
-        meta["slug"] = os.path.splitext(os.path.basename(f))[0]
-        meta["body"] = raw[m.end():]
-        meta["words"] = len(re.sub(r"<[^>]+>", " ", meta["body"]).split())
-        out.append(meta)
-    out.sort(key=lambda a: (a["date"], a.get("order", 0)), reverse=True)
-    return out
-
-
-def build_articles(dist, arts):
-    urls = []
-    for a in arts:
-        dt = datetime.fromisoformat(a["date"]).replace(tzinfo=RIYADH)
-        path = f"/articles/{a['slug']}"
-        ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["desc"],
-              "datePublished": a["date"], "inLanguage": "ar", "mainEntityOfPage": SITE + path, "image": SITE + "/logo.png",
-              "author": {"@type": "Organization", "name": NAME, "url": SITE},
-              "publisher": {"@type": "Organization", "name": NAME, "logo": {"@type": "ImageObject", "url": SITE + "/logo.png"}}}
-        body = f"""<article class="pg-art">
-<h1>{esc(a['title'])}</h1>
-<p class="pg-meta">{ar_date(dt)} · قراءة {max(1, round(a['words'] / 200))} دقائق</p>
-{a['body']}
-</article>
-<aside class="pg-more"><h2>اقرأ أيضاً</h2><ul>{''.join(f'<li><a href="/articles/{esc(b["slug"])}">{esc(b["title"])}</a></li>' for b in arts if b is not a)}</ul></aside>"""
-        write(dist, f"articles/{a['slug']}.html", page(path, f"{a['title']} | {NAME}", a["desc"], body,
-              f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n',
-              [("الرئيسية", "/"), ("المقالات", "/articles/")]))
-        urls.append(path)
-    items = "".join(f"""<li class="pg-card"><a href="/articles/{esc(a['slug'])}"><h2>{esc(a['title'])}</h2><p>{esc(a['desc'])}</p></a></li>""" for a in arts)
-    write(dist, "articles/index.html", page("/articles/", f"المقالات | {NAME}",
-          "مقالات سجال النخبة عن المسابقات الثقافية: الاستعداد لمسابقات الجرس، وكتابة الأسئلة، وأسئلة وألغاز بإجاباتها.",
-          f'<h1>المقالات</h1><p class="pg-lead">عن المسابقات الثقافية وطريقة اللعب، وأسئلة بإجاباتها تتدرّب عليها.</p><ul class="pg-list">{items}</ul>',
-          crumbs=[("الرئيسية", "/")]))
-    return ["/articles/"] + urls
-
-
-# ===================== المواجهات =====================
 def fs_value(v):
     if "stringValue" in v: return v["stringValue"]
     if "integerValue" in v: return int(v["integerValue"])
@@ -249,8 +204,7 @@ def main():
         raise SystemExit("usage: pages.py <dist> [sa.json]")
     dist = sys.argv[1]
     sa = sys.argv[2] if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else ""
-    arts = load_articles()
-    urls = ["/"] + build_articles(dist, arts)
+    urls = ["/"]   # المقالات انشالت 15 ديسمبر 2026 (طلب محمد): المحتوى من المواجهات نفسها
     n = 0
     if sa:
         try:
@@ -265,7 +219,7 @@ def main():
     today = datetime.now(RIYADH).date().isoformat()
     sm = "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls)
     write(dist, "sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm}</urlset>\n')
-    print(f"pages: articles {len(arts)} ({', '.join(str(a['words']) for a in arts)} words), matches {n}, sitemap {len(urls)} urls")
+    print(f"pages: matches {n}, sitemap {len(urls)} urls")
 
 
 if __name__ == "__main__":

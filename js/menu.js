@@ -10,9 +10,8 @@ const MENU_PAGES = [
 
 /* أحدث شي فوق. أي ميزة جديدة تنضاف هنا عشان تطلع في "ما الجديد" */
 const MENU_CHANGELOG = [
-    { date: "15 ديسمبر 2026 (المقالات)", items: [
-        "صفحة المقالات: نصائح المسابقات وأسئلة بإجاباتها",
-        "صفحة لكل مواجهة انتهت: النتيجة وفائز كل فقرة وأسئلة الجرس بإجاباتها"
+    { date: "15 ديسمبر 2026 (تفاصيل المواجهة)", items: [
+        "زر «تفاصيل المواجهة» في كل مواجهة انتهت: نقاط كل فقرة وأسرع ضغطة جرس وأسئلة الجرس بإجاباتها ومين جاوب"
     ]},
     { date: "15 ديسمبر 2026 (الرابط)", items: [
         "رابط المنصة الجديد: sijal.feekaro.com (الرابط القديم يظل يفتح)"
@@ -314,9 +313,6 @@ ${menuItemHTML("i-share", "مشاركة الموقع", "menuRun(shareSite)")}
 ${loggedIn ? menuItemHTML("i-settings", "إعدادات الحساب", "menuSwapModal(openSettingsModal)") : ""}
 ${typeof isAdmin !== "undefined" && isAdmin ? menuItemHTML("i-music", "أصوات البث (للمنظم)", "menuSwapModal(openSfxModal)") : ""}
 ${typeof isAdmin !== "undefined" && isAdmin ? menuItemHTML("i-clapper", "تسجيلات البث (للمنظم)", "menuSwapModal(openRecModal)") : ""}
-<div class="side-menu-group">اقرأ</div>
-${menuItemHTML("i-book", "المقالات", "location.href='/articles/'")}
-${menuItemHTML("i-trophy", "نتائج المواجهات وأسئلتها", "location.href='/matches/'")}
 <div class="side-menu-group">معلومات</div>
 ${Object.keys(MENU_INFO).map(k => menuItemHTML(MENU_INFO[k].icon, MENU_INFO[k].title, `menuSwapModal(function(){openInfoPage(${jsArg(k)})})`)).join("")}
 <div class="side-menu-foot">SIJAL ELITE © 2026</div>`;

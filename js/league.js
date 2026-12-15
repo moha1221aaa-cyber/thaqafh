@@ -333,7 +333,19 @@ if (m.s1 !== "" && m.s2 !== "" && m.s1 != null && m.s2 != null) {
     shareBtn.className = "match-share-btn";
     shareBtn.innerHTML = `${ic("share")} شارك النتيجة`;
     shareBtn.onclick = (e) => { e.stopPropagation(); shareMatchCard(m, ctx.title); };
-    div.appendChild(shareBtn);
+    /* تفاصيل المواجهة (js/mstats.js): البطولة الرئيسية بس، لأن البث عليها */
+    if (ctx.kind === "elite" && typeof openMatchStats === "function") {
+        let acts = document.createElement("div");
+        acts.className = "match-acts";
+        let stBtn = document.createElement("button");
+        stBtn.type = "button";
+        stBtn.className = "match-share-btn match-stats-btn";
+        stBtn.innerHTML = mstatsBtnHTML();
+        stBtn.onclick = (e) => { e.stopPropagation(); openMatchStats(m, ctx); };
+        acts.appendChild(stBtn);
+        acts.appendChild(shareBtn);
+        div.appendChild(acts);
+    } else div.appendChild(shareBtn);
 }
 
 return div;

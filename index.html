@@ -498,6 +498,15 @@
 </div>
 
 <!-- صفحات المعلومات (ما الجديد، طريقة اللعب، الخصوصية، عن الدوري) -->
+<div id="mstatsModal" class="modal-overlay">
+<div class="modal-content info-page ms-modal">
+<div class="modal-header">
+<h3 id="mstatsTitle"></h3>
+<button class="modal-back-btn" onclick="goBackModal()"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg> رجوع</button>
+</div>
+<div id="mstatsBody"></div>
+</div>
+</div>
 <div id="infoPageModal" class="modal-overlay">
 <div class="modal-content info-page">
 <div class="modal-header">
@@ -572,6 +581,7 @@
 <script src="js/broadcast/var.js"></script>
 <script src="js/broadcast/amic.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/mstats.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/nav.js"></script>
 </body>

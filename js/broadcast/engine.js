@@ -851,12 +851,22 @@ function liveRevealNext(d, now) {
     if (d.seg === 1) return sgEnter(d, 2, now);
     return bcFinishUpd(d, now);
 }
+/* إحصائيات المواجهة اللي تنفتح من بطاقتها في المواجهات (15 ديسمبر 2026، js/mstats.js): الأسئلة وأجوبتها ومين جاوب ونقاط كل فقرة.
+   تنحفظ مؤقتاً في order[cur] لين bcApplyResults ينقلها لـ league/mstats ويشيلها من وثيقة البث */
+function bcMatchStats(d) {
+    const log = d.log || [];
+    const qa = (d.questions || []).map((q, i) => ({ t: String(q.text || "").slice(0, 400), a: String(bcAnswerOf(d, i) || "").split("|")[0].slice(0, 120), w: typeof log[i] === "number" ? log[i] : -1, x: bcQPts(d, i) }));
+    const qw = n => log.reduce((t, x, i) => t + (x === n ? bcQPts(d, i) : 0), 0);
+    const sp = d.sp || {};
+    const pt = d.sp ? { q: [qw(1), qw(2)], g2: sp.g2 || null, g3: sp.g3 || null, g4: sp.g4 || null } : null;
+    return { qa: qa, pt: pt };
+}
 /* صافرة النهاية (والتعادل ينتهي تعادل، الدوري يحسبه نقطة لكل واحد: السؤال الذهبي انشال 22 أكتوبر 2026): نحفظ نتيجة المواجهة داخل البث وننتقل لمشهد النتيجة */
 function bcFinishUpd(d, now) {
     const order = (d.order || []).map(o => Object.assign({}, o));
     if (order[d.cur]) Object.assign(order[d.cur], { s1: d.s1 || 0, s2: d.s2 || 0, state: "done", applied: false, fb1: d.fb1 || 0, fb2: d.fb2 || 0, bh1: d.bh1 || 0, bh2: d.bh2 || 0 },
         /* للتوقعات (predict.js): فائز كل فقرة ولحظات قفل التوقع */
-        d.sp ? { sw: prSegWinners(d.sp) } : {}, (d.lks || {})[d.cur] ? { lk: d.lks[d.cur] } : {});
+        d.sp ? { sw: prSegWinners(d.sp) } : {}, (d.lks || {})[d.cur] ? { lk: d.lks[d.cur] } : {}, bcMatchStats(d));
     return { scene: "result", phase: "done", order: order, deadline: 0, sceneAt: now };
 }
 
@@ -1228,7 +1238,14 @@ function bcApplyResults(id) {
                 tx.update(leagueRef, { matches: arr, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
                 /* التوقعات (predict.js): فائز كل فقرة ولحظات القفل لهالمواجهة */
                 if (it.sw || it.lk) tx.set(firebaseDB.collection("league").doc("predRes"), { k: { [prKey(rr, it.p1, it.p2)]: { sw: it.sw || null, lk: it.lk || null } } }, { merge: true });
+                /* إحصائيات المواجهة (js/mstats.js) */
+                tx.set(firebaseDB.collection("league").doc("mstats"), { k: { [prKey(rr, it.p1, it.p2)]: {
+                    p1: it.p1, p2: it.p2, s1: it.s1 || 0, s2: it.s2 || 0, round: rr, bid: id, trial: !!d.trial, at: bcNow(),
+                    fb: [it.fb1 || 0, it.fb2 || 0], bh: [it.bh1 || 0, it.bh2 || 0], pt: it.pt || null, sw: it.sw || null, qa: it.qa || []
+                } } }, { merge: true });
             }
+            delete it.qa;
+            delete it.pt;
             it.applied = true;
             tx.update(liveRef(id), { order: order });
         }).catch(err => console.log("النتيجة بانتظار المسؤول:", err && err.code));
