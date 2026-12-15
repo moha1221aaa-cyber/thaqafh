@@ -510,7 +510,7 @@ async function privDelete() {
 async function privShare() {
     if (!privDoc) return;
     const url = privUrl(privDoc.id);
-    const text = `تابع بطولة "${privDoc.name}" على منصة فيكارو الثقافية\nالرمز: ${privDoc.id}\n${url}`;
+    const text = `تابع بطولة "${privDoc.name}" على سجال النخبة\nالرمز: ${privDoc.id}\n${url}`;
     if (navigator.share) { try { await navigator.share({ title: privDoc.name, text: text, url: url }); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(text); roomToast("اننسخ رابط البطولة", "check-circle"); }
     catch (e) { await uiPrompt("انسخ الرابط:", url); }

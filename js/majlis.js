@@ -296,7 +296,7 @@ async function sessDelete() {
 async function sessShare() {
     if (!sess) return;
     const url = sessUrl(sess.id);
-    const text = `انضم لجلسة "${sess.title}" على منصة فيكارو الثقافية\nالرمز: ${sess.id}\n${url}`;
+    const text = `انضم لجلسة "${sess.title}" على سجال النخبة\nالرمز: ${sess.id}\n${url}`;
     if (navigator.share) { try { await navigator.share({ title: sess.title, text: text, url: url }); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(text); roomToast("اننسخ رابط الجلسة", "check-circle"); }
     catch (e) { await uiPrompt("انسخ الرابط:", url); }

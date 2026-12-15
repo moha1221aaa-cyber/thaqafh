@@ -1,23 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<defs>
- <radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#1d3a9e"/><stop offset=".55" stop-color="#112063"/><stop offset="1" stop-color="#080f33"/></radialGradient>
- <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="-180" x2="0" y2="150"><stop offset="0" stop-color="#fbe7a1"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#d4921f"/></linearGradient>
- <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5be0" stop-opacity=".55"/><stop offset="1" stop-color="#2f5be0" stop-opacity="0"/></linearGradient>
-</defs>
-<rect width="512" height="512" fill="url(#bg)"/>
-<g transform="translate(256 270)" stroke-linecap="round" stroke-linejoin="round">
- <path d="M-112 142 V-20 C-112 -96 -56 -132 0 -176 C56 -132 112 -96 112 -20 V142 Z" fill="url(#inner)"/>
- <path d="M-112 142 V-20 C-112 -96 -56 -132 0 -176 C56 -132 112 -96 112 -20 V142" fill="none" stroke="url(#gold)" stroke-width="13"/>
- <path d="M-84 142 V-14 C-84 -74 -42 -104 0 -138 C42 -104 84 -74 84 -14 V142" fill="none" stroke="url(#gold)" stroke-width="4" opacity=".55"/>
- <path d="M-140 142 H140" stroke="url(#gold)" stroke-width="13"/>
- <g transform="translate(0 -44)">
-  <rect x="-32" y="-32" width="64" height="64" fill="url(#gold)"/>
-  <rect x="-32" y="-32" width="64" height="64" fill="url(#gold)" transform="rotate(45)"/>
-  <circle r="9" fill="#132a7a"/>
- </g>
- <g fill="none" stroke="url(#gold)" stroke-width="9">
-  <path d="M-78 104 C-52 86 -22 86 0 102 C22 86 52 86 78 104 V54 C52 36 22 36 0 52 C-22 36 -52 36 -78 54 Z"/>
-  <path d="M0 52 V102"/>
- </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" fill="#0E1A44"/>
+<g stroke-width="14" stroke-linejoin="round" transform="translate(0 30)">
+<path d="M110 340 V196 L186 266 L240 170 V340 Z" fill="#F3EEE4" stroke="#F3EEE4"/>
+<path d="M402 340 V196 L326 266 L272 170 V340 Z" fill="#F2B33D" stroke="#F2B33D"/>
+<circle cx="256" cy="118" r="25" fill="#F3EEE4"/>
 </g>
 </svg>

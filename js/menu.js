@@ -16,7 +16,7 @@ const MENU_CHANGELOG = [
         "صفحة إنشاء البطولة الخاصة بشكل جديد: أقسام مرقمة، وعدد المتسابقين وأسماءهم تطلع وأنت تكتب، والنظام والمجموعات أزرار، وملخص بعدد المواجهات قبل الإنشاء",
         "القائمة الجانبية بدون التبويبات (موجودة في الشريط تحت)، وصفحة طريقة اللعب فيها الفقرات الأربع والموسم والبطولات، وسياسة الخصوصية محدّثة",
         "مساعد الدوري مخفي مؤقتاً",
-        "شعار جديد للمنصة: باب عربي مقوّس فيه نجمة ثمانية وكتاب مفتوح"
+        "اسم جديد للمنصة: سجال النخبة، وشعار جديد: تاج النخبة مقسوم نصين بين متسابقين"
     ] },
     { date: "13 ديسمبر 2026 (البث)", items: [
         "الفار: المقدم يعيد آخر 30 ثانية من البث بعلامات الجرس وانتهاء الوقت والصح والغلط، ويسمعها ويشوفها الكل",
@@ -230,7 +230,7 @@ const MENU_INFO = {
         title: "سياسة الخصوصية",
         html: () => `
 <div class="info-block">
-<p>آخر تحديث: 13 ديسمبر 2026. هذي الصفحة تشرح وش نجمع في موقع منصة فيكارو الثقافية وليش.</p>
+<p>آخر تحديث: 13 ديسمبر 2026. هذي الصفحة تشرح وش نجمع في موقع سجال النخبة وليش.</p>
 </div>
 <div class="info-block">
 <h4>البيانات اللي نجمعها</h4>
@@ -279,8 +279,8 @@ const MENU_INFO = {
         html: () => `
 <div class="info-block" style="text-align:center;">
 <img src="icon-192.png" alt="" width="72" height="72" style="border-radius:16px;">
-<h4 style="margin:10px 0 4px;">منصة فيكارو الثقافية</h4>
-<div style="color:#94a3b8;font-size:12px;">FEEKARO</div>
+<h4 style="margin:10px 0 4px;">سجال النخبة</h4>
+<div style="color:#94a3b8;font-size:12px;">SIJAL ELITE</div>
 </div>
 <div class="info-block">
 <p>منصة مسابقات ثقافية: بطولة أبطال النخبة الثقافي وتصفياتها ببث مباشر لكل جولة بطابع برامج المسابقات (الأسئلة بالجرس، الحروف، خمّن الكلمة، ضد وند).</p>
@@ -308,7 +308,7 @@ ${typeof isAdmin !== "undefined" && isAdmin ? menuItemHTML("i-music", "أصوا�
 ${typeof isAdmin !== "undefined" && isAdmin ? menuItemHTML("i-clapper", "تسجيلات البث (للمنظم)", "menuSwapModal(openRecModal)") : ""}
 <div class="side-menu-group">معلومات</div>
 ${Object.keys(MENU_INFO).map(k => menuItemHTML(MENU_INFO[k].icon, MENU_INFO[k].title, `menuSwapModal(function(){openInfoPage(${jsArg(k)})})`)).join("")}
-<div class="side-menu-foot">FEEKARO © 2026</div>`;
+<div class="side-menu-foot">SIJAL ELITE © 2026</div>`;
 }
 
 function openSideMenu() {
@@ -356,9 +356,9 @@ function openInfoPage(key) {
 
 async function shareSite() {
     const url = "https://thaqafah.pages.dev/";
-    const text = "منصة فيكارو الثقافية: البطولات والمجلس والبث المباشر";
+    const text = "سجال النخبة: البطولات والمجلس والبث المباشر";
     if (navigator.share) {
-        try { await navigator.share({ title: "FEEKARO", text: text, url: url }); } catch (e) {}
+        try { await navigator.share({ title: "SIJAL ELITE", text: text, url: url }); } catch (e) {}
         return;
     }
     try {
