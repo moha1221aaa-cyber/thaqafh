@@ -17,7 +17,7 @@
   /* النصوص */
   --text: #f1f5f9;
   --text-2: #a8b3c7;
-  --text-3: #6b7890;
+  --text-3: #7d8aa3;
   /* الهوية: أزرق الدوري وذهب الكأس */
   --brand: #3b82f6;
   --brand-2: #6366f1;
@@ -262,7 +262,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .tab:focus
 }
 .bottom-nav .tab{
   position: relative; border-radius: 18px; border-top: 0 !important;
-  color: var(--text-3); font-size: 10.5px; font-weight: 600; gap: 3px; padding: 0;
+  color: var(--text-3); font-size: 11px; font-weight: 600; gap: 3px; padding: 0;
   transition: color .25s var(--ease), transform .25s var(--spring);
 }
 .bottom-nav .tab:active{ transform: scale(.92); }

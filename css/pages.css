@@ -1,7 +1,7 @@
 /* صفحات المقالات والمواجهات (tools/pages.py): بدون جافاسكربت، بألوان المنصة (design.css) */
 :root {
   --bg: #060a14; --surface: #0e1527; --surface-2: #131c33; --line: rgba(255,255,255,.08);
-  --text: #f1f5f9; --text-2: #a8b3c7; --text-3: #6b7890;
+  --text: #f1f5f9; --text-2: #a8b3c7; --text-3: #7d8aa3;
   --red: #E3263C; --blue: #3b82f6; --gold: #FFC531;
 }
 * { box-sizing: border-box; }
