@@ -71,6 +71,7 @@ function pbChanged() {
     pbRenderT = setTimeout(() => {
         if (typeof tn !== "undefined" && !tn.open && tn.list === "public") renderTnList();
         renderHomeSeason();
+        if (typeof renderHomeSoon === "function") renderHomeSoon();
         if (typeof acRefreshSoon === "function") acRefreshSoon();
         const ss = document.getElementById("season");
         if (ss && ss.classList.contains("active")) renderSeasonTab();

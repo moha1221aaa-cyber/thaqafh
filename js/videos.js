@@ -66,6 +66,8 @@ videosListener = firebaseDB.collection("videos")
 let container = document.getElementById("videosList");
 if(!container) return;
 
+let vsec = document.getElementById("videosSection");
+if (vsec) vsec.style.display = snapshot.empty && !isAdmin ? "none" : "";
 if(snapshot.empty) {
 container.innerHTML = `<div style="text-align:center; padding:15px; color:#94a3b8; font-size:13px;">لا توجد فيديوهات أو ملخصات مضافة حالياً</div>`;
 return;

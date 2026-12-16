@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="css/tournaments.css">
 <link rel="stylesheet" href="css/spages.css">
 <link rel="stylesheet" href="css/pubtn.css">
+<link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/dialogs.css">
 <link rel="stylesheet" href="css/broadcast.css">
 <link rel="stylesheet" href="css/segments.css">
@@ -125,9 +126,19 @@
 
 <div id="home" class="section active">
 <div id="trialBanner"></div>
-<div id="homeSeason"></div>
-<div id="leagueSummaryBox" class="league-quick-summary"></div>
+<!-- الرئيسية للكل (16 ديسمبر 2026، js/home.js) -->
+<div id="homeHero"></div>
 <div id="liveMatchesBarHome"></div>
+<div id="homeMine"></div>
+<div id="homeSeason"></div>
+<div id="homeOpen"></div>
+<div id="homeResults"></div>
+<section id="homeOfficial" class="hm-sec hm-off" style="display:none;">
+<div class="hm-h"><h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> البطولة الرسمية</h3><button type="button" onclick="hmOpenOfficial()">الترتيب والمواجهات<svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button></div>
+<div id="leagueSummaryBox" class="league-quick-summary"></div>
+<div id="homeUpcoming"></div>
+</section>
+<div id="homeHow"></div>
 <div id="adminControls" class="admin-controls-box" style="display:none;">
 <h4><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> أدوات التحكم بالدوري (خاص بالمسؤول)</h4>
 <div class="admin-btn-group">
@@ -140,7 +151,7 @@
 </div>
 </div>
 <div id="homeUpcoming"></div>
-<div id="videosSection" class="videos-container">
+<div id="videosSection" class="videos-container" style="display:none;">
 <div class="video-section-header">
 <h3><svg class="ic" aria-hidden="true"><use href="#i-clapper"/></svg> التغطيات وملخصات المواجهات</h3>
 <button id="addVideoBtn" class="add-video-btn" onclick="toggleVideoUploadForm()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة فيديو</button>
@@ -584,6 +595,7 @@
 <script src="js/knockout.js"></script>
 <script src="js/tournaments.js"></script>
 <script src="js/pubtn.js"></script>
+<script src="js/home.js"></script>
 <script src="js/majlis.js"></script>
 <script src="js/spages.js"></script>
 <script src="js/account.js"></script>

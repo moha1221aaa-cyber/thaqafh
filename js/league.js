@@ -444,13 +444,15 @@ if(!rounds.length) return;
 let nextRound = rounds[0];
 let rHeader = document.createElement("h3");
 rHeader.className = "round-head home";
-rHeader.innerHTML = ic("ball") + ` المواجهات القادمة (الجولة ${nextRound})`;
+rHeader.innerHTML = ic("ball") + ` الجولة ${nextRound}`;
 homeUpDiv.appendChild(rHeader);
 let hLive = buildRoundLiveRow(nextRound);
 if (hLive) homeUpDiv.appendChild(hLive);
-matches.filter(m => Number(m.round) === nextRound && (m.s1 === "" || m.s2 === "")).forEach(m => {
-homeUpDiv.appendChild(createMatchCard(m, elite));
-});
+/* الرئيسية للكل: أول 3 مواجهات بس، والباقي في صفحة البطولة */
+let nextMs = matches.filter(m => Number(m.round) === nextRound && (m.s1 === "" || m.s2 === ""));
+nextMs.slice(0, 3).forEach(m => homeUpDiv.appendChild(createMatchCard(m, elite)));
+if (nextMs.length > 3) homeUpDiv.insertAdjacentHTML("beforeend", `<button type="button" class="hm-more" onclick="hmOpenOfficial()">كل مواجهات الجولة (${nextMs.length})</button>`);
+if (typeof renderHomeSoon === "function") renderHomeSoon();
 }
 
 function renderMatches() {

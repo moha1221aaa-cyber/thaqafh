@@ -73,6 +73,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (typeof renderLiveBars === "function") renderLiveBars();   /* زر «إنهاء» على شريط البث للمنظم */
             renderFullAccountPage();
             if (typeof renderHomeSeason === "function") { pbSeasonCache = null; pbMonthCache = {}; renderHomeSeason(); }
+if (typeof renderHomeSoon === "function") renderHomeSoon();
             renderLeagueSummary();
             renderRoomUI();
             if (typeof renderTournamentsPage === "function") renderTournamentsPage();
@@ -448,6 +449,7 @@ renderMatches();
 renderFullAccountPage();
 renderLeagueSummary();
 if (typeof renderHomeSeason === "function") { pbSeasonCache = null; pbMonthCache = {}; renderHomeSeason(); }
+if (typeof renderHomeSoon === "function") renderHomeSoon();
 }
 
 // تشتغل قبل Firebase: بدون نت مكتبة Firebase نفسها ما تتحمل، فالنسخة المحفوظة هي اللي تطلع
