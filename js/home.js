@@ -1,7 +1,7 @@
 /* الصفحة الرئيسية (إعادة تصميم 16 ديسمبر 2026: بطاقتك، المميز، الأقسام الأربعة، الاختصارات، تنتظر متسابقين، الموسم؛ وأدوات المنظم والفيديوهات في #hmToolsModal)
    الأصل: الصفحة الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، محمد: "نظمها مثل تطبيقات الألعاب، أيقونات وأقسام وأزرار، مو كلها في نفس الصفحة")
    الحين: بطاقتك (#homeHero) ← مواجهاتك الجاية (#homeNext) ← تنتظر متسابقين (#homeOpen) ← آخر النتائج (#homeResults) ← الموسم (#homeSeason).
-   البث ما يطلع في الرئيسية أبد (16 ديسمبر 2026، محمد: "البث داخل البطولة بس"): زر البث داخل صفحة البطولة (pubtn.js pb-bc). البيانات من pbAll بدون قراءات زيادة. */
+   بث البطولة الرسمية بس يطلع في الرئيسية (#homeFeature، hmOfficialLive)، وبث البطولات العامة داخل صفحتها بس (pubtn.js pb-bc). البيانات من pbAll بدون قراءات زيادة. */
 let hmT = 0;
 const HM_M = "homeModal";
 function renderHomeSoon() { clearTimeout(hmT); hmT = setTimeout(renderHome, 80); }
@@ -31,6 +31,30 @@ function hmNextMatch(t, uid) {
     return null;
 }
 /* البثوث الشغالة (بدون البث الخاص) */
+/* بث البطولة الرسمية بس يطلع في الرئيسية (16 ديسمبر 2026، طلب محمد)، وبث البطولات العامة داخل صفحتها بس */
+function hmOfficialLive() {
+    if (typeof liveMatchesCache === "undefined" || typeof isLiveActive !== "function") return null;
+    const ids = Object.keys(liveMatchesCache).filter(id => id !== "__replay" && !/^round_p/.test(id) && !(typeof bcIsReh === "function" && bcIsReh(id))
+        && !liveMatchesCache[id].pub && isLiveActive(liveMatchesCache[id]))
+        .sort((a, b) => (liveMatchesCache[a].status === "live" ? 0 : 1) - (liveMatchesCache[b].status === "live" ? 0 : 1));
+    return ids.length ? { id: ids[0], d: liveMatchesCache[ids[0]] } : null;
+}
+function hmLiveSub(d) {
+    const o = typeof bcCur === "function" ? bcCur(d) : null;
+    return d.status === "scheduled" ? "يبدأ الساعة " + escapeHTML(bcTimeLabel(d.startAt || 0))
+        : o && bcInMatch(d) ? `${escapeHTML(o.p1)} <bdi dir="ltr">${d.s2 || 0} - ${d.s1 || 0}</bdi> ${escapeHTML(o.p2)}` : "على الهواء";
+}
+function hmWatch(id) { hmLeave(() => openLiveScreen(id)); }
+function hmFeatureHTML() {
+    const L = hmOfficialLive();
+    if (!L) return "";
+    const { id, d } = L;
+    return `
+<button type="button" class="hx-feat live" onclick="hmWatch(${jsArg(id)})">
+<span class="hx-feat-k"><i class="dot"></i> ${d.status === "scheduled" ? "بث قريب" : "مباشر الحين"}</span>
+<span class="hx-feat-row"><span class="hx-feat-ic">${ic("mic")}</span><span class="hx-feat-b"><b>${escapeHTML(bcRoundTitle(d))}</b><small>${hmLiveSub(d)}</small></span><span class="hx-feat-go">استمع</span></span>
+</button>`;
+}
 function hmOpenList() {
     const uid = currentUser ? currentUser.uid : "";
     return pbAll.filter(t => t.phase === "reg" && t.entries.length < t.max && !hmIn(t, uid))
@@ -51,12 +75,14 @@ function hmMyNameAny() {
 
 /* ===== بطاقتك: أنت وأرقامك وأزرارك (بدون تكرار التبويبات) ===== */
 let hmVideoN = 0;
+const HM_VIDEOS = false;
 function hmActsHTML() {
     const mine = hmMine().length;
     const a = (k, i, l, on, pri, n) => `<button type="button" class="hx-act${pri ? " pri" : ""}" data-k="${k}" onclick="${on}">${ic(i)}<span>${l}</span>${n ? `<em>${n}</em>` : ""}</button>`;
     const L = [a("new", "plus", "نظّم بطولة", "hmCreate()", true), a("mine", "flag", "بطولاتي", "hmPage('mine')", false, mine)];
     if (isAdmin) L.push(a("admin", "sliders", "الأدوات", "hmTools('admin')", false, typeof leagueTrial !== "undefined" && leagueTrial ? "!" : 0));
-    if (hmVideoN || isAdmin) L.push(a("videos", "clapper", "الفيديوهات", "hmTools('videos')", false, hmVideoN));
+    /* الفيديوهات مخفية مؤقتاً (16 ديسمبر 2026، طلب محمد): للرجوع خل HM_VIDEOS = true */
+    if (HM_VIDEOS && (hmVideoN || isAdmin)) L.push(a("videos", "clapper", "الفيديوهات", "hmTools('videos')", false, hmVideoN));
     return `<div class="hx-acts" style="--n:${L.length}">${L.join("")}</div>`;
 }
 function hmHeroHTML() {
@@ -193,6 +219,7 @@ function renderHome() {
     if (typeof pbListen === "function") pbListen();
     const put = (id, html) => { const el = document.getElementById(id); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
     put("homeHero", hmHeroHTML());
+    put("homeFeature", hmFeatureHTML());
     put("homeNext", hmNextHTML());
     put("homeResults", hmResultsHTML());
     put("homeOpen", hmOpenHTML());
