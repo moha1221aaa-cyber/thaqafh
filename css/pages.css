@@ -2,7 +2,7 @@
 :root {
   --bg: #060a14; --surface: #0e1527; --surface-2: #131c33; --line: rgba(255,255,255,.08);
   --text: #f1f5f9; --text-2: #a8b3c7; --text-3: #7d8aa3;
-  --red: #E3263C; --blue: #3b82f6; --gold: #FFC531;
+  --red: #E3263C; --blue: #4a5cff; --gold: #FFC531;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -35,7 +35,7 @@ p, li { color: #dbe3ef; }
 .pg-card p { margin: 0; color: var(--text-2); font-size: 15px; }
 .pg-sc { color: var(--gold); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; padding: 0 6px; }
 
-.pg-art blockquote { margin: 14px 0; padding: 12px 16px; background: var(--surface); border-right: 3px solid var(--red); border-radius: 12px; }
+.pg-art blockquote { margin: 14px 0; padding: 12px 16px; background: var(--surface); border-radius: 12px; }
 .pg-art blockquote p { margin: 4px 0; }
 .pg-art .ans { color: var(--gold); font-weight: 600; }
 .pg-art details { margin: 10px 0; padding: 12px 16px; background: var(--surface); border-radius: 12px; }

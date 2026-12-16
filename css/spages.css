@@ -21,7 +21,7 @@
   background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--line) !important; }
 .sp-nav .ic{ width: 20px; height: 20px; }
 .sp-act{ justify-self: end; }
-.sp-act button{ padding: 8px 14px !important; border-radius: 999px !important; font-size: 14px; font-weight: 700; background: transparent !important; color: var(--brand) !important; border: 0 !important; }
+.sp-act button{ padding: 8px 14px !important; border-radius: 999px !important; font-size: 14px; font-weight: 700; background: transparent !important; color: var(--brand-ink) !important; border: 0 !important; }
 .sp-act button:disabled{ color: var(--text-3) !important; }
 
 .sp-body{ flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
@@ -61,7 +61,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .sp-row.center .sp-b{ align-items: center; }
 .sp-row.off{ opacity: .45; }
 .sp-row.pick .sp-b b{ font-weight: 400; }
-.sp-check{ width: 22px; flex: none; display: grid; place-items: center; color: var(--brand); }
+.sp-check{ width: 22px; flex: none; display: grid; place-items: center; color: var(--brand-ink); }
 .sp-check .ic{ width: 20px; height: 20px; stroke-width: 2.6; }
 .sp-swatch{ width: 32px; height: 32px; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--c), var(--c2)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
 .sp-ini{ width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text); font-weight: 700; font-size: 14px; }
@@ -89,7 +89,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .sp-btn .ic{ width: 18px; height: 18px; }
 .sp-btn:active{ opacity: .85; }
 .sp-link{ margin: 0 !important; padding: 6px 8px !important; background: transparent !important; box-shadow: none !important; border: 0 !important;
-  color: var(--brand) !important; font-size: 14px; font-weight: 600; width: auto; display: inline-block; }
+  color: var(--brand-ink) !important; font-size: 14px; font-weight: 600; width: auto; display: inline-block; }
 .sp-link.danger{ color: #f87171 !important; }
 .sp-link.center{ align-self: center; font-size: 13px; font-weight: 400; color: var(--text-2) !important; text-align: center; }
 
@@ -101,7 +101,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .sp-me b{ font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-me small{ font-size: 13px; color: var(--text-3); font-weight: 400; }
 .sp-signin{ display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
-.sp-signin > .ic{ width: 26px; height: 26px; color: var(--brand); flex: none; }
+.sp-signin > .ic{ width: 26px; height: 26px; color: var(--brand-ink); flex: none; }
 .sp-signin span{ flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .sp-signin b{ font-size: 15px; } .sp-signin small{ font-size: 12px; color: var(--text-3); }
 .sp-signin button{ margin: 0 !important; width: auto; padding: 9px 16px !important; border-radius: 999px !important; flex: none; }
@@ -135,7 +135,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 
 /* ===== إعدادات البطولة ===== */
 .ts-hero{ display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px 16px; border-radius: 20px; text-align: center;
-  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--tnc) 34%, transparent), transparent 70%), var(--surface);
+  background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--tnc) 35%, var(--line)); }
 .ts-hero.sm{ flex-direction: row; justify-content: center; padding: 14px; gap: 12px; }
 .ts-logo{ width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 34px; background: color-mix(in srgb, var(--tnc) 26%, var(--surface-2)); }
@@ -168,7 +168,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .ts-step button:active{ background: var(--surface-3) !important; }
 .ts-step b{ min-width: 28px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
 .ts-state{ display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
-.ts-state > .ic{ width: 34px; height: 34px; color: var(--brand); }
+.ts-state > .ic{ width: 34px; height: 34px; color: var(--brand-ink); }
 .ts-state.gold > .ic{ color: var(--gold); }
 .ts-state b{ font-size: 17px; }
 .ts-state span{ font-size: 13px; color: var(--text-2); line-height: 1.7; }
@@ -177,8 +177,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .pf{ display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; text-align: right; }
 .pf button{ margin: 0 !important; transform: none; }
 .pf-head{ position: relative; display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
-.pf-cover{ height: 86px; margin: 0 -16px; background: radial-gradient(90% 140% at 85% 0%, color-mix(in srgb, var(--brand) 55%, transparent), transparent 70%),
-  radial-gradient(70% 120% at 10% 10%, color-mix(in srgb, var(--brand-2) 40%, transparent), transparent 70%), var(--surface-2); }
+.pf-cover{ height: 86px; margin: 0 -16px; background: var(--surface-2); }
 .pf-gear{ position: absolute; top: 12px; left: 12px; width: 38px; height: 38px; padding: 0 !important; border-radius: 50% !important; display: grid; place-items: center;
   background: rgba(6,10,20,.45) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: none !important;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -214,7 +213,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .pf-card{ display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
 .pf-card-h{ display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pf-card-h h4{ margin: 0; font-size: 15px; font-weight: 700; }
-.pf-card-h button{ width: auto; padding: 4px 2px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--brand) !important; font-size: 13px; font-weight: 600; }
+.pf-card-h button{ width: auto; padding: 4px 2px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--brand-ink) !important; font-size: 13px; font-weight: 600; }
 .pf-rank{ display: flex; align-items: center; gap: 14px; }
 .pf-rank > b{ font-size: 40px; font-weight: 700; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
 .pf-rank span{ font-size: 14px; color: var(--text); line-height: 1.6; }
@@ -224,7 +223,7 @@ button.sp-row:active{ background: var(--surface-2) !important; opacity: 1; }
 .pf-wdl b{ font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
 .pf-wdl .w b{ color: var(--success); } .pf-wdl .l b{ color: #f87171; }
 .pf-next{ display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--brand-soft); font-size: 12px; color: var(--text-2); }
-.pf-next > .ic{ width: 20px; height: 20px; color: var(--brand); flex: none; }
+.pf-next > .ic{ width: 20px; height: 20px; color: var(--brand-ink); flex: none; }
 .pf-next span{ display: flex; flex-direction: column; gap: 2px; }
 .pf-next b{ font-size: 14px; color: var(--text); }
 .pf-kpis{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

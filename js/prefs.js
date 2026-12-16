@@ -6,7 +6,7 @@
 const PREFS_KEY = "thq:prefs";
 const PREFS_DEF = { accent: "blue", font: "m", motion: false, startTab: "home", sfx: 90, vib: true, rx: true, n_res: true, n_live: true, n_turn: true, n_room: true, compact: false };
 const PREF_ACCENTS = {
-    blue:   { n: "أزرق النخبة", a: "#3b82f6", b: "#6366f1" },
+    blue:   { n: "أزرق السجال", a: "#4a5cff", b: "#3346ff" },
     red:    { n: "أحمر السجال", a: "#e3263c", b: "#f43f5e" },
     green:  { n: "أخضر", a: "#10b981", b: "#14b8a6" },
     purple: { n: "بنفسجي", a: "#8b5cf6", b: "#a855f7" },
@@ -35,12 +35,13 @@ function prefsApply() {
     const r = document.documentElement;
     const ac = PREF_ACCENTS[prefGet("accent")] || PREF_ACCENTS.blue;
     if (prefGet("accent") === "blue") {
-        ["--brand", "--brand-2", "--brand-soft", "--brand-grad"].forEach(v => r.style.removeProperty(v));
+        ["--brand", "--brand-2", "--brand-soft", "--brand-grad", "--brand-ink"].forEach(v => r.style.removeProperty(v));
     } else {
         r.style.setProperty("--brand", ac.a);
         r.style.setProperty("--brand-2", ac.b);
         r.style.setProperty("--brand-soft", ac.a + "24");
-        r.style.setProperty("--brand-grad", `linear-gradient(135deg, ${ac.a} 0%, ${ac.b} 100%)`);
+        r.style.setProperty("--brand-grad", `linear-gradient(0deg, ${ac.a}, ${ac.a})`);
+        r.style.setProperty("--brand-ink", `color-mix(in srgb, ${ac.a} 70%, #fff)`);
     }
     const f = PREF_FONTS[prefGet("font")] || PREF_FONTS.m;
     r.style.setProperty("--ui-zoom", f[1]);

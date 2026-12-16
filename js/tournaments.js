@@ -10,7 +10,7 @@ const TN_PRIV_MAX_OWNED = 5;
 const TN_JOINED_KEY = "thq:joined";
 /* تخصيص البطولة الخاصة (16 ديسمبر 2026): شعار (إيموجي) ولون ونظام نقاط ووصف، وعامة أو بالرمز، ومنتهية أو شغالة */
 const TN_EMOJIS = ["🏆", "🥇", "👑", "⚡", "🔥", "🧠", "📚", "🌍", "🕌", "⚽", "🎯", "💎", "🦅", "🐎", "🌙", "⭐"];
-const TN_COLORS = { blue: "#3b82f6", red: "#e3263c", green: "#10b981", purple: "#8b5cf6", gold: "#f59e0b", cyan: "#06b6d4" };
+const TN_COLORS = { blue: "#4a5cff", red: "#e3263c", green: "#10b981", purple: "#8b5cf6", gold: "#f59e0b", cyan: "#06b6d4" };
 const TN_PTS = { "3-1-0": { w: 3, d: 1, l: 0 }, "2-1-0": { w: 2, d: 1, l: 0 }, "3-0-0": { w: 3, d: 0, l: 0 } };
 function tnPtsKey(pt) { return pt ? `${pt.w}-${pt.d}-${pt.l}` : "3-1-0"; }
 let tnPublic = [], tnPublicAt = 0, tnPublicLoading = false;

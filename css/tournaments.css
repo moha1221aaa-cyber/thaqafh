@@ -33,7 +33,7 @@
 }
 .tn-card.active{
   border-color: rgba(245,197,66,.55); background: linear-gradient(180deg, var(--gold-soft), var(--surface)) !important;
-  box-shadow: 0 10px 28px -14px rgba(245,197,66,.5) !important;
+  box-shadow: 0 10px 28px -14px rgba(0,0,0,.45) !important;
 }
 .tn-card-ic{ width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-3); color: var(--text-2); }
 .tn-card.active .tn-card-ic{ background: var(--gold-grad); color: #1c1403; }
@@ -150,7 +150,7 @@
 .sj-title small{ font-size: 11px; color: var(--text-3); }
 .sj-head .tn-back{ margin: 0; }
 .sj-state{ flex: none; font-size: 12px; font-weight: 800; color: var(--success); display: flex; align-items: center; gap: 5px; }
-.sj-state .dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: sjPulse 1.6s ease-in-out infinite; }
+.sj-state .dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--success);  }
 .sj-head.ended .sj-state{ color: var(--text-3); }
 @keyframes sjPulse{ 50%{ opacity: .35; } }
 .sj-code{
@@ -169,7 +169,7 @@
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r);
   background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
 }
-.sj-row.me{ border-color: rgba(59,130,246,.5); background: var(--brand-soft); }
+.sj-row.me{ border-color: rgba(74,92,255,.5); background: var(--brand-soft); }
 .sj-row.first{ border-color: rgba(245,197,66,.5); }
 .sj-rank{ width: 26px; text-align: center; font-weight: 800; color: var(--text-3); flex: none; }
 .sj-row.first .sj-rank{ color: var(--gold); }
@@ -251,7 +251,7 @@
 
 /* نموذج إنشاء بطولة خاصة (13 ديسمبر 2026): أقسام مرقمة، وخيارات أزرار بدل القوائم */
 .tn-cform{ gap: 12px; padding: 4px 2px 14px; }
-.tn-cf-hero{ display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(59,130,246,.16), rgba(99,102,241,.08)); border: 1px solid var(--line-2); }
+.tn-cf-hero{ display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(74,92,255,.16), rgba(74,92,255,.08)); border: 1px solid var(--line-2); }
 .tn-cf-hero > div{ display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tn-cf-hero b{ font-size: 16px; color: var(--text); }
 .tn-cf-hero small{ font-size: 12.5px; color: var(--text-2); }
@@ -259,7 +259,7 @@
 .tn-cf-badge .ic{ width: 22px; height: 22px; }
 .tn-cf-sec{ display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
 .mj-form .tn-cf-h{ display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 800; color: var(--text); }
-.tn-cf-h > i{ font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--brand-soft); color: var(--brand); flex: 0 0 auto; }
+.tn-cf-h > i{ font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--brand-soft); color: var(--brand-ink); flex: 0 0 auto; }
 .tn-cf-count{ margin-inline-start: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-variant-numeric: tabular-nums; direction: ltr; }
 .tn-cf-count.ok{ background: rgba(34,197,94,.14); color: var(--success); }
 .tn-cf-count.bad{ background: rgba(239,68,68,.14); color: var(--danger); }
@@ -280,7 +280,7 @@
 .tn-cf-native{ position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; overflow: hidden; padding: 0 !important; border: 0 !important; }
 .tn-cf-sum{ display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); color: var(--text-2); font-size: 13px; font-weight: 700; }
 .tn-cf-sum span{ display: inline-flex; align-items: center; gap: 5px; }
-.tn-cf-sum .ic{ width: 15px; height: 15px; color: var(--brand); }
+.tn-cf-sum .ic{ width: 15px; height: 15px; color: var(--brand-ink); }
 .tn-cf-sum.bad, .tn-cf-sum.bad .ic{ color: var(--danger); }
 .tn-cform #tnCreateBtn{ margin-top: 2px; border-radius: var(--r-lg); font-size: 15px; }
 @media (prefers-reduced-motion: reduce){ .tn-cf-opt{ transition: none; } }
@@ -294,8 +294,7 @@
 .tn-cf-pub small{ font-size: 11.5px; color: var(--text-3); }
 #tnDetail .tn-phead{ border-bottom: 2px solid color-mix(in srgb, var(--tnc, var(--brand)) 55%, transparent); }
 .tn-banner{ display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
-.tn-desc{ margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.7; background: var(--surface); border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--tnc, var(--brand)); border-radius: 12px; padding: 10px 12px; }
+.tn-desc{ margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.7; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .tn-chips{ display: flex; flex-wrap: wrap; gap: 6px; }
 .tn-chips span{ display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-2);
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }

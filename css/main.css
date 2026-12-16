@@ -1,6 +1,6 @@
 /* الشكل العام: الألوان، الصفحات، الجداول، البطاقات، النوافذ، الأيقونات */
 body {
-font-family: Arial, sans-serif;
+font-family: "Readex Pro", "Tajawal", system-ui, sans-serif;
 background: #0f172a;
 color: white;
 margin: 0;
