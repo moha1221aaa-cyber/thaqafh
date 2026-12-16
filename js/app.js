@@ -67,6 +67,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
             const adminControls = document.getElementById("adminControls");
             if (adminControls) adminControls.style.display = isAdmin ? "block" : "none";
+            if (typeof renderHomeSoon === "function") renderHomeSoon();
 
             table();
             renderMatches();
@@ -527,6 +528,7 @@ const btn = document.getElementById("trialBtn");
 if(btn) btn.innerHTML = leagueTrial
 ? `<svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg> إنهاء التجربة وإرجاع الدوري`
 : `<svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg> مسابقة تجريبية مؤقتة`;
+if (typeof renderHomeSoon === "function") renderHomeSoon();
 }
 function toggleTrialLeague() {
 if(!isAdmin || !firebaseReady || !firebaseDB) return;

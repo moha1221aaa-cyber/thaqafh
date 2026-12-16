@@ -17,6 +17,8 @@ try {
     host.removeAllListeners("dialog");
     const dialogs = [];
     host.on("dialog", d => { dialogs.push(d.message()); d.type() === "prompt" ? d.accept(NAMES) : d.accept(); });
+    const openTools = async () => { await until(() => host.evaluate(() => !!document.querySelector('#homeShort [data-k="admin"]')), 10000); await host.evaluate(() => { if (activeModalId !== "hmToolsModal") hmTools("admin"); }); await sleep(350); };
+    await openTools();
     check("admin sees trial button", await until(() => host.evaluate(() => { const b = document.getElementById("trialBtn"); return b && b.offsetParent !== null && /تجريبية/.test(b.textContent); }), 10000));
     check("bcId normal before trial", await host.evaluate(() => bcId(1) === "round_1"));
     await host.click("#trialBtn");
@@ -64,6 +66,7 @@ try {
     /* نتيجة بث تجربة ما تنكتب في الجدول الحقيقي بعد الرجوع: نجهّز بث (round_2 الأصلي) معلّم تجربة وفيه نتيجة */
     await sleep(500);
     dialogs.length = 0;
+    await openTools();
     await host.click("#trialBtn");
     const back = await until(() => { const c = db.data("league/current"); return c && !c.trial ? c : null; }, 8000);
     check("original league restored exactly", back && JSON.stringify(back.playersList) === JSON.stringify(original.playersList) && JSON.stringify(back.matches) === JSON.stringify(original.matches), back && back.playersList);
@@ -83,6 +86,7 @@ try {
     db.write({ op: "update", path: lp, data: { trial: 0 } });
     check("real broadcast result still applied", await until(() => m().s1 === "3" && m().s2 === "1", 8000), m());
     /* تجربة ثانية بعد الرجوع تشتغل عادي */
+    await openTools();
     await host.click("#trialBtn");
     check("can start a new trial after restore", await until(() => (db.data("league/current") || {}).trial, 8000));
     const errs = host.__logs.filter(l => /PAGEERROR/.test(l));

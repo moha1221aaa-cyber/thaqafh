@@ -125,11 +125,12 @@
 <div id="firebaseStatus" style="display:none;">جاري الاتصال بقاعدة البيانات...</div>
 
 <div id="home" class="section active">
-<div id="trialBanner"></div>
-<!-- الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، js/home.js) -->
+<!-- الرئيسية (16 ديسمبر 2026، إعادة تصميم كاملة، js/home.js): بطاقتك ← المميز ← الأقسام الأربعة ← الاختصارات ← تنتظر متسابقين ← الموسم.
+     أدوات المنظم والمسابقة التجريبية والفيديوهات داخل نافذة #hmToolsModal تنفتح من الاختصارات -->
 <div id="homeHero"></div>
 <div id="homeFeature"></div>
-<div id="homeGrid"></div>
+<div id="homeModes"></div>
+<div id="homeShort"></div>
 <div id="homeOpen"></div>
 <div id="homeSeason"></div>
 <!-- البطولة الرسمية وشريط البث: مخفية في الرئيسية (لها أيقونة «الرسمية» و«المباشر»)، والكود يرسمها عادي -->
@@ -138,33 +139,6 @@
 <div id="leagueSummaryBox" class="league-quick-summary"></div>
 <div id="homeUpcoming"></div>
 </section>
-<div id="adminControls" class="admin-controls-box" style="display:none;">
-<h4><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> أدوات التحكم بالدوري (خاص بالمسؤول)</h4>
-<div class="admin-btn-group">
-<button onclick="addNewPlayerPrompt()" style="background:#059669; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة متسابق جديد</button>
-<button onclick="reDrawMatches()" style="background:#d97706; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg> إعادة القرعة</button>
-<button id="trialBtn" onclick="toggleTrialLeague()" style="background:#7c3aed; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg> مسابقة تجريبية مؤقتة</button>
-<button id="trialPlayersBtn" onclick="openTrialPlayers()" style="background:#6d28d9; margin:3px; display:none;"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> متسابقين التجربة (إضافة وحذف)</button>
-<button id="trialMiniBtn" onclick="bcStartMini()" style="background:#9333ea; margin:3px; display:none;" title="مواجهة وحدة بفقرات مختصرة للشرح أو لكشف الأخطاء، والنتيجة ما تنحسب"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg> بث تجريبي مصغر (للشرح والتجربة)</button>
-<button id="rehearsalBtn" onclick="bcStartRehearsal()" style="background:#0f766e; margin:3px;" title="بث لك بس بمتسابقين وهميين: محد يشوفه ولا يوصله إشعار، والنتيجة ما تنكتب في الدوري"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> بث خاص لي (بروفة)</button>
-</div>
-</div>
-<div id="homeUpcoming"></div>
-<div id="videosSection" class="videos-container" style="display:none;">
-<div class="video-section-header">
-<h3><svg class="ic" aria-hidden="true"><use href="#i-clapper"/></svg> التغطيات وملخصات المواجهات</h3>
-<button id="addVideoBtn" class="add-video-btn" onclick="toggleVideoUploadForm()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة فيديو</button>
-</div>
-<div id="videoUploadForm" class="video-upload-form" style="display:none;">
-<input type="text" id="videoTitleInput" placeholder="عنوان الفيديو / التغطية (مثال: ملخص مواجهة أحمد وعبدالملك)">
-<input type="file" id="videoFileInput" accept="video/mp4,video/webm">
-<div id="uploadProgressBar" class="upload-progress" style="display:none;">جاري الرفع...</div>
-<button onclick="uploadVideoHandler()" style="width:100%; font-weight:bold;">رفع الفيديو <svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg></button>
-</div>
-<div id="videosList"></div>
-</div>
-<!-- زر إعادة الضبط في الرئيسية بس (كان برا الأقسام فيطلع تحت كل تبويب) -->
-<button onclick="resetLeague()" id="resetButton" style="display:none; background:#dc2626; margin:15px auto;"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg> إعادة ضبط الدوري</button>
 </div>
 
 <div id="tournaments" class="section">
@@ -265,6 +239,40 @@
 
 <!-- مودال الإعدادات -->
 <!-- صفحات الرئيسية (المباشر، بطولاتي، النتائج، طريقة اللعب) js/home.js -->
+<div id="hmToolsModal" class="modal-overlay sp-modal"><div class="modal-content sp-shell">
+<div class="sp-bar"><button type="button" class="sp-nav" onclick="goBackModal()" aria-label="إغلاق"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><h3 id="hmToolsTitle"></h3><span class="sp-act"></span></div>
+<div class="sp-body hm-tools">
+<div id="hmToolsAdmin">
+<div id="trialBanner"></div>
+<div id="adminControls" class="admin-controls-box" style="display:none;">
+<h4><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> أدوات التحكم بالدوري (خاص بالمسؤول)</h4>
+<div class="admin-btn-group">
+<button onclick="addNewPlayerPrompt()" style="background:#059669; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة متسابق جديد</button>
+<button onclick="reDrawMatches()" style="background:#d97706; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg> إعادة القرعة</button>
+<button id="trialBtn" onclick="toggleTrialLeague()" style="background:#7c3aed; margin:3px;"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg> مسابقة تجريبية مؤقتة</button>
+<button id="trialPlayersBtn" onclick="hmToolsRun(openTrialPlayers)" style="background:#6d28d9; margin:3px; display:none;"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> متسابقين التجربة (إضافة وحذف)</button>
+<button id="trialMiniBtn" onclick="hmToolsRun(bcStartMini)" style="background:#9333ea; margin:3px; display:none;" title="مواجهة وحدة بفقرات مختصرة للشرح أو لكشف الأخطاء، والنتيجة ما تنحسب"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg> بث تجريبي مصغر (للشرح والتجربة)</button>
+<button id="rehearsalBtn" onclick="hmToolsRun(bcStartRehearsal)" style="background:#0f766e; margin:3px;" title="بث لك بس بمتسابقين وهميين: محد يشوفه ولا يوصله إشعار، والنتيجة ما تنكتب في الدوري"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> بث خاص لي (بروفة)</button>
+</div>
+</div>
+<button onclick="resetLeague()" id="resetButton" style="display:none; background:#dc2626; margin:15px auto;"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg> إعادة ضبط الدوري</button>
+</div>
+<div id="hmToolsVideos">
+<div id="videosSection" class="videos-container" style="display:none;">
+<div class="video-section-header">
+<h3><svg class="ic" aria-hidden="true"><use href="#i-clapper"/></svg> التغطيات وملخصات المواجهات</h3>
+<button id="addVideoBtn" class="add-video-btn" onclick="toggleVideoUploadForm()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إضافة فيديو</button>
+</div>
+<div id="videoUploadForm" class="video-upload-form" style="display:none;">
+<input type="text" id="videoTitleInput" placeholder="عنوان الفيديو / التغطية (مثال: ملخص مواجهة أحمد وعبدالملك)">
+<input type="file" id="videoFileInput" accept="video/mp4,video/webm">
+<div id="uploadProgressBar" class="upload-progress" style="display:none;">جاري الرفع...</div>
+<button onclick="uploadVideoHandler()" style="width:100%; font-weight:bold;">رفع الفيديو <svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg></button>
+</div>
+<div id="videosList"></div>
+</div>
+</div>
+</div></div></div>
 <div id="homeModal" class="modal-overlay sp-modal">
 <div class="modal-content sp-shell">
 <div class="sp-bar"></div>

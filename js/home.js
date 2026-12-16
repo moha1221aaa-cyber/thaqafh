@@ -1,4 +1,5 @@
-/* الصفحة الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، محمد: "نظمها مثل تطبيقات الألعاب، أيقونات وأقسام وأزرار، مو كلها في نفس الصفحة")
+/* الصفحة الرئيسية (إعادة تصميم 16 ديسمبر 2026: بطاقتك، المميز، الأقسام الأربعة، الاختصارات، تنتظر متسابقين، الموسم؛ وأدوات المنظم والفيديوهات في #hmToolsModal)
+   الأصل: الصفحة الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، محمد: "نظمها مثل تطبيقات الألعاب، أيقونات وأقسام وأزرار، مو كلها في نفس الصفحة")
    الرئيسية قصيرة: شريط اللاعب (#homeHero) ← البطاقة المميزة (#homeFeature: البث المباشر، أو مواجهتك الجاية، أو بطولة تنتظر، أو نظّم)
    ← شبكة أيقونات (#homeGrid) كل وحدة تفتح صفحتها (#homeModal بصفحات spages) أو تبويبها ← تنتظر متسابقين (#homeOpen، صف يتمرر) ← الموسم (#homeSeason).
    البطولة الرسمية (#homeOfficial) مخفية في الرئيسية ولها أيقونة. البيانات من pbAll و liveMatchesCache بدون قراءات زيادة. */
@@ -49,70 +50,123 @@ function hmOpenList() {
 }
 function hmMine() { return currentUser ? pbAll.filter(t => t.phase !== "ended" && hmIn(t, currentUser.uid)) : []; }
 
-/* ===== شريط اللاعب ===== */
+/* ===== صورة اللاعب: صورته أو حرفه الأول (بدون خدمة برا) ===== */
+function hmAv(uid, name, cls) {
+    const u = typeof cachedUsersData !== "undefined" && cachedUsersData[uid];
+    const ph = (u && u.photoURL) || (currentUser && currentUser.uid === uid && currentUser.photoURL) || "";
+    if (ph) return `<img src="${safeSrc(ph)}" alt="" class="${cls}">`;
+    return `<span class="${cls} hx-ini" aria-hidden="true">${escapeHTML(String(name || "؟").trim().charAt(0) || "؟")}</span>`;
+}
+function hmMyNameAny() {
+    return String((currentUserDocData && currentUserDocData.name) || (currentUser && currentUser.displayName) || "").trim();
+}
+
+/* ===== بطاقتك: الصف الأول أنت، والثاني 3 أرقام موزعة على العرض ===== */
 function hmHeroHTML() {
     if (!currentUser) return `
-<section class="hm-bar guest">
-<img src="media/brand/logo.svg" alt="" class="hm-bar-av sq">
-<div class="hm-bar-b"><b>سجال النخبة</b><small>المعرفة سجال، والنخبة تحسم</small></div>
-<button type="button" class="hm-bar-go" onclick="hmLogin()">${ic("user-plus")} دخول</button>
+<section class="hx-me guest">
+<div class="hx-me-top">
+<img src="media/brand/logo.svg" alt="" class="hx-av sq">
+<span class="hx-me-b"><b>سجال النخبة</b><small>المعرفة سجال، والنخبة تحسم</small></span>
+</div>
+<div class="hx-me-cta">
+<button type="button" class="hx-btn pri" onclick="hmLogin()">${ic("user-plus")} حساب جديد</button>
+<button type="button" class="hx-btn" onclick="hmLogin()">دخول</button>
+</div>
 </section>`;
-    const name = (currentUserDocData && currentUserDocData.name) || currentUser.displayName || "";
+    const name = hmMyNameAny();
     const my = pbMyMonth(currentUser.uid, pbMonthNow());
-    const pill = (i, v, l, on) => `<button type="button" class="hm-pill" onclick="${on}">${ic(i)}<b><bdi dir="ltr">${v}</bdi></b><small>${l}</small></button>`;
+    const st = (i, v, l, on) => `<button type="button" class="hx-st" onclick="${on}">${ic(i)}<b><bdi dir="ltr">${v}</bdi></b><small>${l}</small></button>`;
     return `
-<section class="hm-bar">
-<button type="button" class="hm-bar-me" onclick="showTab(null,'accountTab')"><img src="${safeSrc(pbAvatar(currentUser.uid, name))}" alt="" class="hm-bar-av"><span class="hm-bar-b"><b>${escapeHTML(String(name).split(" ")[0] || "")}</b><small>موسم ${escapeHTML(pbMonthName(pbMonthNow()))}</small></span></button>
-<div class="hm-pills">
-${pill("target", my.p.gp ? my.p.p + "%" : "—", "فوز", "seasonOpen('players')")}
-${pill("medal", my.p.rank ? "#" + my.p.rank : "—", "مركز", "seasonOpen('players')")}
-${pill("trophy", hmMine().length, "بطولة", "hmPage('mine')")}
+<section class="hx-me">
+<button type="button" class="hx-me-top" onclick="showTab(null,'accountTab')">
+${hmAv(currentUser.uid, name, "hx-av")}
+<span class="hx-me-b"><b>${name ? `أهلاً ${escapeHTML(name.split(" ")[0])}` : "أهلاً بك"}</b><small>${ic("calendar")} موسم ${escapeHTML(pbMonthName(pbMonthNow()))}</small></span>
+<span class="hx-chev">${ic("chevron-left")}</span>
+</button>
+<div class="hx-stats">
+${st("target", my.p.gp ? my.p.p + "%" : "—", "نسبة الفوز", "seasonOpen('players')")}
+${st("medal", my.p.rank ? "#" + my.p.rank : "—", "مركزك", "seasonOpen('players')")}
+${st("trophy", hmMine().length, "بطولاتك", "hmPage('mine')")}
 </div>
 </section>`;
 }
 
-/* ===== البطاقة المميزة: أهم شي لك الحين ===== */
+/* ===== المميز: أهم شي لك الحين ===== */
 function hmFeatureHTML() {
     const uid = currentUser ? currentUser.uid : "";
     const lives = hmLives();
     const tile = (cls, ic1, kick, title, sub, btn, on, c) => `
-<button type="button" class="hm-feat ${cls}" ${c ? `style="--c:${c}"` : ""} onclick="${on}">
-<span class="hm-feat-art">${ic(ic1)}</span>
-<span class="hm-feat-b"><span class="hm-feat-k">${kick}</span><b>${title}</b><small>${sub}</small></span>
-<span class="hm-feat-go">${btn}</span>
+<button type="button" class="hx-feat ${cls}" ${c ? `style="--c:${c}"` : ""} onclick="${on}">
+<span class="hx-feat-k">${kick}</span>
+<span class="hx-feat-row"><span class="hx-feat-ic">${ic(ic1)}</span><span class="hx-feat-b"><b>${title}</b><small>${sub}</small></span></span>
+<span class="hx-feat-go">${btn}${ic("chevron-left")}</span>
 </button>`;
     if (lives.length) {
         const { id, d } = lives[0];
         return tile("live", "mic", `<i class="dot"></i> ${d.status === "scheduled" ? "بث قريب" : "مباشر الحين"}${lives.length > 1 ? ` · ${lives.length} بث` : ""}`,
-            escapeHTML(bcRoundTitle(d)), hmLiveSub(d), `${ic("volume-2")} استمع`, `hmWatch(${jsArg(id)})`);
+            escapeHTML(bcRoundTitle(d)), hmLiveSub(d), "استمع", `hmWatch(${jsArg(id)})`);
     }
     if (uid) for (const t of hmMine()) {
         const nx = hmNextMatch(t, uid);
-        if (nx) return tile("next", "zap", "مواجهتك الجاية", `أنت ضد ${escapeHTML(nx.op)}`, `${escapeHTML(t.emoji)} ${escapeHTML(t.name)} · ${escapeHTML(nx.label)}`, "افتح", `hmOpenT(${jsArg(t.id)})`, pbColor(t));
+        if (nx) return tile("next", "zap", "مواجهتك الجاية", `أنت ضد ${escapeHTML(nx.op)}`, `${escapeHTML(t.emoji)} ${escapeHTML(t.name)} · ${escapeHTML(nx.label)}`, "افتح البطولة", `hmOpenT(${jsArg(t.id)})`, pbColor(t));
     }
     const op = hmOpenList()[0];
     if (op) {
         const left = op.max - op.entries.length;
-        return tile("open", "users", "تنتظر متسابقين", escapeHTML(op.name), `${PB_FMT[op.fmt]} · ${left === 1 ? "باقي مكان واحد" : `باقي ${left} أماكن`}${op.prize ? " · " + escapeHTML(op.prize) : ""}`, "سجّل", `hmOpenT(${jsArg(op.id)})`, pbColor(op));
+        return tile("open", "users", "تنتظر متسابقين", escapeHTML(op.name), `${PB_FMT[op.fmt]} · ${left === 1 ? "باقي مكان واحد" : `باقي ${left} أماكن`}`, "سجّل الحين", `hmOpenT(${jsArg(op.id)})`, pbColor(op));
     }
-    return tile("make", "plus", "ابدأ السجال", "نظّم أول بطولة", "دوري أو كأس، وادعُ ربعك", "نظّم", "hmCreate()");
+    return "";   /* ما فيه شي مهم: «نظّم بطولة» موجود في الأقسام، فما نكرره */
 }
 
-/* ===== شبكة الأيقونات ===== */
-function hmGridHTML() {
-    const lives = hmLives().length, mine = hmMine().length, open = hmOpenList().length;
-    const t = (k, i, l, c, on, n, live) => `<button type="button" class="hm-tile" data-k="${k}" style="--c:${c}" onclick="${on}"><span class="hm-tile-ic">${ic(i)}${n ? `<em${live ? ' class="live"' : ""}>${n}</em>` : ""}</span><b>${l}</b></button>`;
-    return `<section class="hm-grid">
-${t("tn", "trophy", "البطولات", "#3b82f6", "hmGoPublic()", open)}
-${t("new", "plus", "نظّم", "#e3263c", "hmCreate()")}
-${t("live", "mic", "المباشر", "#ef4444", "hmPage('live')", lives, true)}
-${t("season", "crown", "الموسم", "#f59e0b", "seasonOpen('players')")}
-${t("mine", "flag", "بطولاتي", "#10b981", currentUser ? "hmPage('mine')" : "hmLogin()", mine)}
-${t("results", "chart", "النتائج", "#06b6d4", "hmPage('results')")}
-${t("official", "medal", "الرسمية", "#8b5cf6", "hmOpenOfficial()")}
-${t("how", "book", "طريقة اللعب", "#64748b", "hmPage('how')")}
+/* ===== الأقسام الأربعة (2 × 2) ===== */
+function hmModesHTML() {
+    const lives = hmLives().length, open = hmOpenList().length;
+    const my = currentUser ? pbMyMonth(currentUser.uid, pbMonthNow()) : null;
+    const m = (k, i, t, sub, c, on, badge) => `<button type="button" class="hx-mode" data-k="${k}" style="--c:${c}" onclick="${on}">
+<span class="hx-mode-ic">${ic(i)}</span>${badge || ""}
+<b>${t}</b><small>${sub}</small>
+</button>`;
+    return `<section class="hx-modes">
+${m("tn", "trophy", "البطولات", open ? `${open} تنتظر متسابقين` : "تصفّح وسجّل", "#2563eb", "hmGoPublic()")}
+${m("new", "plus", "نظّم بطولة", "دوري أو كأس", "#e3263c", "hmCreate()")}
+${m("live", "mic", "المباشر", lives ? `${lives} بث الحين` : "ما فيه بث الحين", "#db2777", "hmPage('live')", lives ? `<em class="hx-live"><i></i>مباشر</em>` : "")}
+${m("season", "crown", "الموسم", my && my.p.rank ? `مركزك #${my.p.rank}` : "ترتيب الشهر", "#d97706", "seasonOpen('players')")}
 </section>`;
 }
+
+/* ===== الاختصارات (أيقونات صغيرة موزعة بالتساوي) ===== */
+let hmVideoN = 0;
+function hmShortHTML() {
+    const mine = hmMine().length;
+    const s = (k, i, l, c, on, n) => `<button type="button" class="hx-sc" data-k="${k}" style="--c:${c}" onclick="${on}"><span class="hx-sc-ic">${ic(i)}${n ? `<em>${n}</em>` : ""}</span><b>${l}</b></button>`;
+    const L = [
+        s("mine", "flag", "بطولاتي", "#10b981", currentUser ? "hmPage('mine')" : "hmLogin()", mine),
+        s("results", "chart", "النتائج", "#0891b2", "hmPage('results')"),
+        s("official", "medal", "الرسمية", "#7c3aed", "hmOpenOfficial()"),
+        s("how", "book", "طريقة اللعب", "#64748b", "hmPage('how')")
+    ];
+    if (hmVideoN || isAdmin) L.push(s("videos", "clapper", "الفيديوهات", "#0ea5e9", "hmTools('videos')", hmVideoN));
+    if (isAdmin) L.push(s("admin", "sliders", "أدوات المنظم", "#475569", "hmTools('admin')", typeof leagueTrial !== "undefined" && leagueTrial ? "!" : 0));
+    return `<section class="hx-short" style="--n:${L.length > 4 ? 3 : L.length}">${L.join("")}</section>`;
+}
+
+/* ===== نافذة الأدوات والفيديوهات (العناصر نفسها ثابتة داخلها، فالكود القديم يشتغل عليها زي ما هو) ===== */
+function hmTools(k) {
+    const admin = k === "admin";
+    const a = document.getElementById("hmToolsAdmin"), v = document.getElementById("hmToolsVideos"), t = document.getElementById("hmToolsTitle");
+    if (a) a.style.display = admin ? "" : "none";
+    if (v) v.style.display = admin ? "none" : "";
+    if (t) t.textContent = admin ? "أدوات المنظم" : "الفيديوهات";
+    const body = document.querySelector("#hmToolsModal .sp-body");
+    if (body) body.scrollTop = 0;
+    openModal("hmToolsModal");
+}
+/* زر يفتح نافذة ثانية أو البث: نسكّر الأدوات أول */
+function hmToolsRun(fn) {
+    if (activeModalId === "hmToolsModal") { goBackModal(); setTimeout(fn, 260); } else fn();
+}
+function hmSetVideoCount(n) { if (hmVideoN !== n) { hmVideoN = n; renderHomeSoon(); } }
 
 /* ===== صف البطولات المفتوحة ===== */
 function hmCardHTML(t) {
@@ -197,7 +251,8 @@ function renderHome() {
     const put = (id, html) => { const el = document.getElementById(id); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
     put("homeHero", hmHeroHTML());
     put("homeFeature", hmFeatureHTML());
-    put("homeGrid", hmGridHTML());
+    put("homeModes", hmModesHTML());
+    put("homeShort", hmShortHTML());
     put("homeOpen", hmOpenHTML());
     if (activeModalId === HM_M && typeof spRefresh === "function") spRefresh(HM_M);
 }

@@ -18,8 +18,12 @@ try {
     const channels = [];
     await host.context().route(/\/agora-token(\?|$)/, r => { channels.push(new URL(r.request().url()).searchParams.get("channel")); r.fulfill({ contentType: "application/json", body: JSON.stringify({ token: "007test" }) }); });
     await until(() => host.evaluate(() => !!currentUser && isAdmin && !!document.getElementById("rehearsalBtn")), 15000);
+    check("tools button hidden until the tools window opens", await host.evaluate(() => document.getElementById("rehearsalBtn").offsetParent === null));
+    await until(() => host.evaluate(() => !!document.querySelector('#homeShort [data-k="admin"]')), 10000);
+    await host.click('#homeShort [data-k="admin"]'); await sleep(350);
     check("organizer sees the private broadcast button", await host.evaluate(() => { const b = document.getElementById("rehearsalBtn"); return !!b && b.offsetParent !== null; }));
     check("viewer doesn't", await fan.evaluate(() => { const b = document.getElementById("rehearsalBtn"); return !b || b.offsetParent === null; }));
+    await host.evaluate(() => goBackModal()); await sleep(350);
     await host.evaluate(() => { window.uiPrompt = () => Promise.resolve(null); return bcStartRehearsal(); });
     await sleep(500);
     check("cancel: nothing starts", !db.data(REH));
