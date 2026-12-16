@@ -2,6 +2,8 @@
    نفس صيغة مكتبة agora-token الرسمية (AccessToken2 / 007) لكن بأدوات Cloudflare نفسها */
 
 import { verifyFirebaseToken, bearer } from "../lib/firebase-auth.js";
+import { readPublicDoc } from "../lib/firestore-public.js";
+import { isAdminUser } from "../lib/admin.js";
 
 const LIVE_CH = /^thaqafah_live_round_[a-z0-9]{1,24}$/;
 const CHANNELS = ["thaqafah_main_room", "thaqafah_live_round", "thaqafah_live_rehearsal"];   /* rehearsal: البث الخاص (بروفة المنظم لحاله) */
@@ -65,6 +67,43 @@ export async function buildRtcToken(appId, appCertificate, channel, ttl, issueTs
   return "007" + b64(await deflate(content));
 }
 
+/* صلاحية المايك (16 ديسمبر 2026، ثغرة المايك): قنوات البث ما ياخذ فيها توكن مايك إلا اللي له دور في البث نفسه:
+   منظم المنصة، ومقدّم البطولة العامة (hostUid)، ومتسابقين المواجهات وأعضاء فرقهم (order[i] uid1/uid2/t1/t2)، وضيوف المايك (amic).
+   الباقين (مسجّلين أو ضيوف) استماع بس. البث الخاص للمنظم بس. الغرفة الصوتية زي قبل (أي مسجّل).
+   القناة thaqafah_live_round_<المعرّف بأحرف صغيرة>، ورمز البطولة العامة حروف كبيرة فيرجع round_p<الرمز بالكبير>. */
+const DOC_MEMO = new Map();   /* نفس الوثيقة خلال 5 ث ما تنقرا مرتين (توفير قراءات Firestore) */
+async function liveDocFor(k, fresh) {
+  const id = /^p[a-z0-9]{8}$/.test(k) ? "round_p" + k.slice(1).toUpperCase() : "round_" + k;
+  const m = DOC_MEMO.get(id);
+  if (!fresh && m && Date.now() - m.at < 5000) return m.d;
+  const d = await readPublicDoc("room/main/liveMatches/" + id);
+  DOC_MEMO.set(id, { at: Date.now(), d });
+  if (DOC_MEMO.size > 50) DOC_MEMO.delete(DOC_MEMO.keys().next().value);
+  return d;
+}
+export function liveSpeaker(d, uid) {
+  if (!d || !uid) return false;
+  if (d.hostUid && d.hostUid === uid) return true;
+  if (d.amic && typeof d.amic === "object" && Object.prototype.hasOwnProperty.call(d.amic, uid)) return true;
+  const order = Array.isArray(d.order) ? d.order : [];
+  return order.some(o => o && (o.uid1 === uid || o.uid2 === uid ||
+    (Array.isArray(o.t1) && o.t1.indexOf(uid) !== -1) || (Array.isArray(o.t2) && o.t2.indexOf(uid) !== -1)));
+}
+export async function micAllowed(user, channel, readDoc) {
+  if (!user) return false;
+  if (isAdminUser(user)) return true;
+  if (channel === "thaqafah_live_rehearsal") return false;
+  const m = /^thaqafah_live_round_([a-z0-9]{1,24})$/.exec(channel);
+  if (!m) return channel === "thaqafah_main_room";   /* thaqafah_live_round القديمة بدون معرّف: استماع */
+  try {
+    const rd = readDoc || liveDocFor;
+    /* الذاكرة القصيرة للموافقة بس: لو قال لا نقرا من جديد، عشان ضيف المايك ياخذ صلاحيته لحظة ما يعطيه المقدم */
+    return liveSpeaker(await rd(m[1]), user.uid) || liveSpeaker(await rd(m[1], true), user.uid);
+  } catch (e) {
+    return true;   /* Firestore ما رد: ما نقطع صوت المتسابقين وسط البث (نفس السلوك القديم) */
+  }
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const q = url.searchParams.get("channel");
@@ -76,15 +115,16 @@ export async function onRequest(context) {
   const appCertificate = clean(env.AGORA_APP_CERTIFICATE);
 
   if (!appCertificate) return json(500, { error: "متغير AGORA_APP_CERTIFICATE غير مضاف في Cloudflare" });
-  if (!HEX32.test(appId)) return json(500, { error: "قيمة AGORA_APP_ID غير صحيحة: طولها " + appId.length + " والمطلوب 32" });
-  if (!HEX32.test(appCertificate)) return json(500, { error: "قيمة AGORA_APP_CERTIFICATE غير صحيحة: طولها " + appCertificate.length + " والمطلوب 32" });
+  if (!HEX32.test(appId)) return json(500, { error: "إعداد AGORA_APP_ID غير صحيح" });
+  if (!HEX32.test(appCertificate)) return json(500, { error: "إعداد AGORA_APP_CERTIFICATE غير صحيح" });
 
   try {
     /* المسجّل دخول (توكن Firebase سليم) ياخذ صلاحية المايك، والضيف استماع بس */
     const user = await verifyFirebaseToken(bearer(context.request));
-    const token = await buildRtcToken(appId, appCertificate, channel, TTL_SECONDS, 0, 0, !!user);
-    return json(200, { token, role: user ? "publisher" : "subscriber" });
+    const mic = await micAllowed(user, channel);
+    const token = await buildRtcToken(appId, appCertificate, channel, TTL_SECONDS, 0, 0, mic);
+    return json(200, { token, role: mic ? "publisher" : "subscriber" });
   } catch (err) {
-    return json(500, { error: String((err && err.message) || err) });
+    return json(500, { error: "تعذّر إنشاء التوكن" });
   }
 }

@@ -29,7 +29,7 @@ async function agoraTokenRequest(channel) {
 /* قبل فتح المايك: نجدد التوكن بتوكن فيه صلاحية المايك، لأن الجهاز ممكن دخل كمستمع قبل ما يخلص تسجيل الدخول */
 async function agoraUpgradeToken(client, channel) {
     if (!client || typeof currentUser === "undefined" || !currentUser) return;
-    try { await client.renewToken(await fetchAgoraToken(channel)); }
+    try { await client.renewToken(await fetchAgoraToken(channel, true)); }   /* جديد دايماً: صلاحية المايك تتغير وسط البث (ضيف مايك، بداية مواجهة) */
     catch (e) { console.warn("تجديد توكن المايك:", e); }
 }
 
