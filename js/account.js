@@ -90,7 +90,7 @@ function acSeason() {
     return pbMySeason(currentUser.uid);
 }
 function acMonth() {
-    if (!currentUser || typeof pbMyMonth !== "function") return { p: { rank: 0, p: 0, tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0 }, o: { rank: 0, p: 0, tn: 0, m: 0 } };
+    if (!currentUser || typeof pbMyMonth !== "function") return { p: { rank: 0, p: 0, tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0, ok: false }, o: { rank: 0, p: 0, tn: 0, m: 0, cp: 0 } };
     return pbMyMonth(currentUser.uid);
 }
 function acPublic() {
@@ -197,7 +197,7 @@ function renderFullAccountPage() {
 <div class="pf-id">
 <button type="button" class="pf-av" onclick="openSettingsModal('profile')" aria-label="ملفك"><img loading="lazy" decoding="async" src="${safeSrc(acAvatar(name, u.photoURL))}" alt=""></button>
 <div class="pf-counts">
-${acCount(mo.p.p || 0, "نقطة الشهر", "seasonOpen('players')")}
+${acCount(mo.p.gp ? mo.p.p + "%" : "—", "فوز الشهر", "seasonOpen('players')")}
 ${acCount(mo.p.rank ? mo.p.rank : "—", "المركز", "seasonOpen('players')")}
 ${acCount(nTn, "بطولة", "acSetTab('tournaments')")}
 </div>
@@ -232,11 +232,11 @@ function acPbNote(t) {
 function acTabOverview(lp, se, pb, mo) {
     const wr = se.gp ? Math.round(se.w / se.gp * 100) : 0;
     const mp = mo.p, mon = typeof pbMonthName === "function" ? pbMonthName(pbMonthNow()) : "";
-    const month = mp.p || mo.o.p ? `
+    const month = mp.gp || mo.o.m ? `
 <article class="pf-card">
 <div class="pf-card-h"><h4>موسم ${escapeHTML(mon)}</h4><button type="button" onclick="seasonOpen('players')">الترتيب</button></div>
-${mp.p ? `<div class="pf-rank"><b>${mp.rank ? "#" + mp.rank : "—"}</b><span>بين المتسابقين<br><em>${mp.p} نقطة · ${mp.tn} مشاركة · ${mp.w} فوز</em></span></div>` : ""}
-${mo.o.p ? `<div class="pf-rank org"><b>#${mo.o.rank}</b><span>بين المنظمين<br><em>${mo.o.p} نقطة · ${mo.o.tn} بطولة · ${mo.o.m} مواجهة</em></span></div>` : ""}
+${mp.gp ? `<div class="pf-rank"><b>${mp.rank ? "#" + mp.rank : "—"}</b><span>بين المتسابقين<br><em><bdi dir="ltr">${mp.p}%</bdi> فوز · ${mp.gp} مواجهة · ${mp.w} فوز · ${mp.d} تعادل · ${mp.l} خسارة${mp.ok ? "" : ` · العب ${PB_MIN_GP - mp.gp} وتدخل الترتيب`}</em></span></div>` : ""}
+${mo.o.m ? `<div class="pf-rank org"><b>#${mo.o.rank}</b><span>بين المنظمين<br><em>${mo.o.m} مواجهة انلعبت · اكتمال <bdi dir="ltr">${mo.o.cp}%</bdi> · ${mo.o.tn} بطولة</em></span></div>` : ""}
 <p class="pf-note">ينتهي بعد ${pbDaysLeft()} يوم ويبدأ موسم جديد</p>
 </article>` : `
 <article class="pf-card pf-empty">
@@ -318,7 +318,7 @@ async function acShareProfile() {
     const name = acName(), lp = acLinkedPlayer(), se = acSeason();
     const lines = [`${name} على سجال النخبة`];
     const mo = acMonth();
-    if (mo.p.rank) lines.push(`المركز ${mo.p.rank} في موسم ${pbMonthName(pbMonthNow())} (${mo.p.p} نقطة)`);
+    if (mo.p.rank) lines.push(`المركز ${mo.p.rank} في موسم ${pbMonthName(pbMonthNow())} (نسبة الفوز ${mo.p.p}%)`);
     if (se.gp) lines.push(`${se.w} فوز${se.t ? " و " + se.t + " لقب" : ""} في البطولات`);
     if (lp) lines.push(`المركز ${lp.rank} في ${ELITE_TITLE} (${lp.p.pts} نقطة)`);
     lines.push("https://sijal.feekaro.com/");

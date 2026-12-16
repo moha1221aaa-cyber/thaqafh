@@ -175,7 +175,7 @@ setInterval(() => { try { if (typeof isAdmin !== "undefined" && isAdmin && fireb
 
 /* ===== الحفظ ===== */
 function prCanPick(d, k) {
-    if (!currentUser || !d || d.status !== "live" || bcIsReh(openLiveId) || window.BC_REPLAY || isAdmin || myLiveNum(d)) return false;
+    if (!currentUser || !d || d.pub || d.status !== "live" || bcIsReh(openLiveId) || window.BC_REPLAY || isAdmin || myLiveNum(d)) return false;
     const lk = (d.lks || {})[d.cur] || {};
     if (lk[k]) return false;
     if (k === "w") return d.scene === "intro";
@@ -239,6 +239,7 @@ function bcPredSig(d) {
     return [c.a, c.b, c.dr, prPick(mine, "w"), prPick(mine, "g2"), prPick(mine, "g3"), prPick(mine, "g4"), PR.board ? (PR.board.k || []).length : -1, prTotal(d)].join("-");
 }
 function bcPredHTML(d, o) {
+    if (d && d.pub) return "";   /* بث البطولة العامة: بدون توقعات (التوقعات على البطولة الرسمية) */
     const c = bcPredCounts(d, d.cur);
     const pct = x => c.t ? Math.round(x * 100 / c.t) : 0;
     const mine = prPick(PR.mine[prBcKey(d, d.cur)], "w");
@@ -285,7 +286,7 @@ function prTotal(d) {
     return prMyRow(currentUser.uid).p + (d && !d.trial ? prBcPoints(d) : 0);
 }
 /* زر 🎯 جنب أزرار البث: مجموعك، ويرف لو فيه توقع مفتوح ما سويته */
-function prViewer(d) { return !!(d && d.status === "live" && currentUser && !isAdmin && !myLiveNum(d) && !bcIsReh(openLiveId) && !window.BC_REPLAY); }
+function prViewer(d) { return !!(d && !d.pub && d.status === "live" && currentUser && !isAdmin && !myLiveNum(d) && !bcIsReh(openLiveId) && !window.BC_REPLAY); }
 function prDue(d) {
     if (!prViewer(d)) return false;
     const mine = PR.mine[prBcKey(d, d.cur)] || {};
@@ -365,7 +366,7 @@ function prRoundBoardPts(d) {
 }
 function prSkip() { const el = document.getElementById("prSum"); if (el) el.remove(); }
 function prSummary(d) {
-    if (!d || d.status !== "live" || isAdmin || myLiveNum(d) || bcIsReh(openLiveId) || window.BC_REPLAY || d.trial) return;
+    if (!d || d.pub || d.status !== "live" || isAdmin || myLiveNum(d) || bcIsReh(openLiveId) || window.BC_REPLAY || d.trial) return;
     const kind = d.scene === "result" ? "result" : (d.scene === "closing" ? "closing" : "");
     if (!kind) return;
     const tag = openLiveId + ":" + kind + ":" + (kind === "result" ? d.cur : "");
@@ -385,7 +386,7 @@ function prSummary(d) {
 }
 /* جهاز المقدم: لحظة قفل توقع الفائز = أول ما تطلع المواجهة من صفحة "جاهز" */
 function prHostLocks(d) {
-    if (!isAdmin || !d || d.status !== "live" || bcIsReh(openLiveId) || window.BC_REPLAY) return;
+    if (!isAdmin || !d || d.pub || d.status !== "live" || bcIsReh(openLiveId) || window.BC_REPLAY) return;
     if (d.scene === "intro" || d.scene === "opening" || d.scene === "closing" || !(d.order || [])[d.cur]) return;
     const lk = (d.lks || {})[d.cur] || {};
     const tag = openLiveId + ":" + d.cur;

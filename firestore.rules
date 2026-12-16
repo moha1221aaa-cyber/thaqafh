@@ -410,9 +410,36 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // أجوبة البث الأصلية وبنك أسئلة الغرفة (_roombank) والأسئلة: للمنظم بس
+    // ===== بث البطولة العامة (16 ديسمبر 2026): منظم البطولة يقدّم بثها (room/main/liveMatches/round_p<الرمز>، فيه pub و hostUid) =====
+    function pubLiveId(id) { return id is string && id.matches('round_p[A-Z0-9]{8}'); }
+    function liveDocPath(id) { return /databases/$(database)/documents/room/main/liveMatches/$(id); }
+    function pubHostNow(id) {
+      return signedIn() && pubLiveId(id) && exists(liveDocPath(id))
+        && get(liveDocPath(id)).data.get('hostUid', '') == request.auth.uid && get(liveDocPath(id)).data.get('pub', '') != '';
+    }
+    function pubHostAfter(id) {
+      return signedIn() && pubLiveId(id) && existsAfter(liveDocPath(id))
+        && getAfter(liveDocPath(id)).data.get('hostUid', '') == request.auth.uid && getAfter(liveDocPath(id)).data.get('pub', '') != '';
+    }
+    // أول بث للبطولة: صاحبها بس، وهي شغالة، والمعرّف من رمزها
+    function pubLiveCreate(id) {
+      let t = /databases/$(database)/documents/publicTournaments/$(request.resource.data.get('pub', 'x'));
+      return signedIn() && pubLiveId(id) && request.resource.data.get('pub', '') is string
+        && id == 'round_p' + request.resource.data.pub && request.resource.data.get('hostUid', '') == request.auth.uid
+        && request.resource.data.get('type', '') == 'round'
+        && exists(t) && get(t).data.ownerUid == request.auth.uid && get(t).data.phase == 'live';
+    }
+    // تحكم المقدم في بثه: الوثيقة كلها، بس ما يغيّر صاحبها ولا البطولة
+    function pubLiveHostUpdate(id) {
+      return signedIn() && pubLiveId(id) && resource.data.get('pub', '') != '' && resource.data.get('hostUid', '') == request.auth.uid
+        && request.resource.data.get('hostUid', '') == request.auth.uid && request.resource.data.get('pub', '') == resource.data.pub
+        && request.resource.data.get('type', '') == 'round';
+    }
+
+    // أجوبة البث الأصلية وبنك أسئلة الغرفة (_roombank) والأسئلة: للمنظم بس، وأجوبة بث البطولة العامة (و seg_ حقه) لمقدّمه
     match /liveSecrets/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || pubHostNow(id) || pubHostNow(id.replace('^seg_', ''));
+      allow write: if isAdmin() || pubHostAfter(id) || pubHostAfter(id.replace('^seg_', ''));
     }
 
     // ===== الغرفة والبث (المرحلة 2، 26 أكتوبر 2026) =====
@@ -440,18 +467,19 @@ service cloud.firestore {
     // وثيقة البث: المنظم كل شي. غيره: جاهز وجرس للمتسابق نفسه، وانتهاء الوقت بس لما يجي وقته (النقاط والنتائج للمنظم بس)
     match /room/main/liveMatches/{id} {
       allow read: if true;
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (signedIn() && resource.data.get('type', '') == 'round' && liveUserUpdate());
+      allow create: if isAdmin() || pubLiveCreate(id);
+      allow delete: if isAdmin() || pubHostNow(id);
+      allow update: if isAdmin() || pubLiveHostUpdate(id) || (signedIn() && resource.data.get('type', '') == 'round' && liveUserUpdate());
     }
-    // صناديق الأسئلة المختومة: المنظم يكتبها
+    // صناديق الأسئلة المختومة: المنظم يكتبها (ومقدّم بث البطولة العامة لبثه)
     match /room/main/liveBoxes/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || pubHostAfter(id);
     }
     // التشخيص: كل واحد مكانه بس (bcDiag.<uid>)، وسجل الأسئلة (_qhistory) للمنظم
     match /room/main/liveDiag/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() || pubHostNow(id);
       allow create: if signedIn() && id != '_qhistory' && id != '_sfx'
         && request.resource.data.keys().hasOnly(['bcDiag', 'at'])
         && request.resource.data.bcDiag.keys().hasOnly([request.auth.uid])
@@ -491,16 +519,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // الفقرة الرابعة في البث "ضد وند" (js/broadcast/duel.js): اللي في بال المتسابق سري، صاحبه والمنظم بس يقرونه
+    // بث البطولة العامة: duelPicks/<uid>_round_p<الرمز>، يقراها صاحبها ومقدّم ذاك البث
+    function duelOwner(uid) { return signedIn() && (request.auth.uid == uid || (uid.matches('.+_round_p[A-Z0-9]{8}') && uid.split('_round_p')[0] == request.auth.uid)); }
+    function duelPubHost(uid) { return uid.matches('.+_round_p[A-Z0-9]{8}') && pubHostNow('round_p' + uid.split('_round_p')[1]); }
     match /duelPicks/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow read: if isAdmin() || duelOwner(uid) || duelPubHost(uid);
+      allow create, update: if duelOwner(uid)
         && request.resource.data.keys().hasOnly(['bid', 'cur', 'cat', 'pick', 'at'])
         && request.resource.data.bid is string && request.resource.data.bid.size() > 0 && request.resource.data.bid.size() <= 64
         && request.resource.data.cur is int && request.resource.data.cur >= 0 && request.resource.data.cur < 100
         && request.resource.data.cat is string && request.resource.data.cat.size() <= 20
         && request.resource.data.pick is string && request.resource.data.pick.size() > 0 && request.resource.data.pick.size() <= 40
         && request.resource.data.at is number;
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow delete: if isAdmin() || duelOwner(uid);
     }
     // تفاعلات الجمهور بالإيموجي (js/broadcast/react.js): كل مشاهد يكتب وثيقته بس (عداد تراكمي لكل إيموجي)، والملخص للمنظم (تحت)
     match /room/main/liveRx/{bid}/u/{uid} {
@@ -508,6 +539,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['c', 'n', 'at'])
         && request.resource.data.c is map && request.resource.data.c.size() <= 6
         && request.resource.data.n is int && request.resource.data.at is number;
+    }
+    // ملخص التفاعلات: جهاز المقدم (المنظم، أو منظم البطولة العامة لبثها)
+    match /room/main/liveRx/{bid} {
+      allow read: if true;
+      allow write: if isAdmin() || pubHostNow(bid);
     }
     // أي شي ثاني تحت الغرفة: المنظم
     match /room/main/{rest=**} {

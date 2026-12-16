@@ -35,7 +35,7 @@ function recOn() { return !!REC.id; }
 
 /* ===== التسجيل (جهاز المنظم) ===== */
 function recWant(d) {
-    return !!(isAdmin && !window.BC_REPLAY && openLiveId && openLiveId !== "__replay" && d && d.status === "live" && typeof MediaRecorder !== "undefined" && window.indexedDB);
+    return !!(isAdmin && !window.BC_REPLAY && openLiveId && openLiveId !== "__replay" && d && !d.pub && d.status === "live" && typeof MediaRecorder !== "undefined" && window.indexedDB);
 }
 /* ينادى كل 200ms من liveTick */
 function recTick(d) {
@@ -55,7 +55,7 @@ function recStart(d) {
         const mr = new MediaRecorder(dest.stream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined);
         const t0 = bcNow();
         Object.assign(REC, { id: openLiveId, rid: recRidOf(t0, openLiveId), saved: t0, mr, chunks: [], ev: [], last: {}, lastObj: null, t0, tap, dest, srcs: new Map(), mime: mr.mimeType || mime || "audio/webm",
-            title: bcIsReh(openLiveId) ? "بث خاص" : ("الجولة " + (d.round || "")) });
+            title: bcIsReh(openLiveId) ? "بث خاص" : bcRoundTitle(d) });
         mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
         mr.start(10000);
         /* مزامنة الصوت والصورة (8 ديسمبر 2026، شكوى محمد: "التسجيل مو متساوي مع الصوت، فيه تأخير"؛ نفس إصلاح منصة الثقافة 10 نوفمبر):

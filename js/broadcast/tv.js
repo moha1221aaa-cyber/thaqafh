@@ -126,7 +126,7 @@ function tvBumper(d, then) {
 <div class="tv-bp-in">
 <img src="logo.png" alt="">
 <b>المواجهة ${escapeHTML(BC_AR_NUM_F[d.cur] || String(d.cur + 1))}</b>
-<span>${d.cur + 1} من ${total} · الجولة ${escapeHTML(String(d.round || ""))}</span>
+<span>${d.cur + 1} من ${total} · ${escapeHTML(bcRoundTitle(d))}</span>
 ${done.length ? `<div class="tv-bp-res">${done.slice(-3).map(x => `<div>${escapeHTML(x.p1)} <em>${x.s1 || 0} - ${x.s2 || 0}</em> ${escapeHTML(x.p2)}</div>`).join("")}</div>` : ""}
 </div>`;
     scr.appendChild(el);

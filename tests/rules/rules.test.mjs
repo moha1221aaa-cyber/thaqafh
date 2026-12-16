@@ -567,6 +567,47 @@ await no("pub: owner hands it to someone else", ctx.p1.doc(PB).update({ ownerUid
 await no("pub: p2 deletes", ctx.p2.doc(PB).delete());
 await ok("pub: admin deletes", ctx.admin.doc(PB).delete());
 
+/* ===== بث البطولة العامة: منظمها يقدّم بثها (round_p<الرمز>) ===== */
+await seed("publicTournaments/PUBL2345", { ownerUid: "u_p1", phase: "live", name: "كأس", fmt: "cup" });
+await seed("publicTournaments/PUBR2345", { ownerUid: "u_p1", phase: "reg", name: "تسجيل", fmt: "cup" });
+const PL = "room/main/liveMatches/round_pPUBL2345";
+const plData = (x = {}) => Object.assign({ type: "round", pub: "PUBL2345", pubName: "كأس", hostUid: "u_p1", state: "live", cur: 0,
+    order: [{ p1: "أ", p2: "ب", uid1: "u_p2", uid2: "u_fan", s1: 0, s2: 0, state: "waiting" }] }, x);
+await no("pubbc: p2 opens a broadcast for p1's tournament", ctx.p2.doc(PL).set(plData({ hostUid: "u_p2" })));
+await no("pubbc: owner, wrong id", ctx.p1.doc("room/main/liveMatches/round_pPUBX2345").set(plData()));
+await no("pubbc: owner, tournament still in registration", ctx.p1.doc("room/main/liveMatches/round_pPUBR2345").set(plData({ pub: "PUBR2345" })));
+await no("pubbc: owner, hostUid someone else", ctx.p1.doc(PL).set(plData({ hostUid: "u_p2" })));
+await no("pubbc: guest opens", ctx.guest.doc(PL).set(plData()));
+await ok("pubbc: owner opens his tournament's broadcast", ctx.p1.doc(PL).set(plData()));
+await ok("pubbc: host updates scores", ctx.p1.doc(PL).update({ "order": [{ p1: "أ", p2: "ب", uid1: "u_p2", uid2: "u_fan", s1: 1, s2: 0, state: "live" }] }));
+await no("pubbc: host hands it to p2", ctx.p1.doc(PL).update({ hostUid: "u_p2" }));
+await no("pubbc: host moves it to another tournament", ctx.p1.doc(PL).update({ pub: "PUBR2345" }));
+await no("pubbc: p2 takes the host seat", ctx.p2.doc(PL).update({ hostUid: "u_p2" }));
+await no("pubbc: p2 writes scores", ctx.p2.doc(PL).update({ "order": [] }));
+await ok("pubbc: host writes the boxes", ctx.p1.doc("room/main/liveBoxes/round_pPUBL2345").set({ b: { x: 1 } }));
+await no("pubbc: p2 writes the boxes", ctx.p2.doc("room/main/liveBoxes/round_pPUBL2345").set({ b: {} }));
+await ok("pubbc: host writes the answers", ctx.p1.doc("liveSecrets/round_pPUBL2345").set({ answers: ["x"] }));
+await ok("pubbc: host reads the answers", ctx.p1.doc("liveSecrets/round_pPUBL2345").get());
+await ok("pubbc: host writes the segment secret", ctx.p1.doc("liveSecrets/seg_round_pPUBL2345").set({ w: "قلم" }));
+await ok("pubbc: host reads the segment secret", ctx.p1.doc("liveSecrets/seg_round_pPUBL2345").get());
+await no("pubbc: p2 reads the answers", ctx.p2.doc("liveSecrets/round_pPUBL2345").get());
+await no("pubbc: p2 reads the segment secret", ctx.p2.doc("liveSecrets/seg_round_pPUBL2345").get());
+await no("pubbc: host reads the official answers", ctx.p1.doc("liveSecrets/round_1").get());
+await no("pubbc: host reads the room bank", ctx.p1.doc("liveSecrets/_roombank").get());
+await ok("pubbc: host writes the reactions summary", ctx.p1.doc("room/main/liveRx/round_pPUBL2345").set({ b: {} }));
+await no("pubbc: p2 writes the reactions summary", ctx.p2.doc("room/main/liveRx/round_pPUBL2345").set({ b: {} }));
+await no("pubbc: host writes the official reactions summary", ctx.p1.doc("room/main/liveRx/round_1").set({ b: {} }));
+await ok("pubbc: host writes the diag", ctx.p1.doc("room/main/liveDiag/round_pPUBL2345").set({ perf: 1 }));
+const dp = { bid: "round_pPUBL2345", cur: 0, cat: "دول", pick: "اليابان", at: Date.now() };
+await ok("pubbc: p2 writes his duel pick for this broadcast", ctx.p2.doc("duelPicks/u_p2_round_pPUBL2345").set(dp));
+await no("pubbc: fan writes p2's duel pick", ctx.fan.doc("duelPicks/u_p2_round_pPUBL2345").set(dp));
+await ok("pubbc: host reads p2's duel pick for his broadcast", ctx.p1.doc("duelPicks/u_p2_round_pPUBL2345").get());
+await no("pubbc: fan reads p2's duel pick", ctx.fan.doc("duelPicks/u_p2_round_pPUBL2345").get());
+await seed("duelPicks/u_p2", dp);
+await no("pubbc: host reads p2's official duel pick", ctx.p1.doc("duelPicks/u_p2").get());
+await no("pubbc: p2 deletes the broadcast", ctx.p2.doc(PL).delete());
+await ok("pubbc: host deletes his broadcast", ctx.p1.doc(PL).delete());
+
 await env.cleanup();
 if (failed) { console.log(failed + " failed"); process.exit(1); }
 console.log("all passed");

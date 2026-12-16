@@ -64,7 +64,7 @@ function bcPerfTick(d) {
     const p = BC_PERF;
     /* المتسابقين والمنظم بس (اللوحة تعرضهم)، وبس لو فيه شي جديد: كل مشاهد يكتب كل 30 ث = كتابات كثير على وثيقة وحدة */
     const sig = [Math.round(p.renderMax / 10), p.longN, Math.round(p.tapMax / 10), bcLite].join("|");
-    if (!(isAdmin || myLiveNum(d)) || sig === p.sig) { p.renderMax = 0; p.renders = 0; p.longMs = 0; p.longN = 0; p.tapMax = 0; p.last = now; return; }
+    if (!(bcHostCtl() || myLiveNum(d)) || sig === p.sig) { p.renderMax = 0; p.renders = 0; p.longMs = 0; p.longN = 0; p.tapMax = 0; p.last = now; return; }
     p.sig = sig;
     try { if (typeof bcDiagPush === "function") bcDiagPush("perf", { at: now, scene: d.scene + (d.phase ? "/" + d.phase : ""), lite: bcLite, renderMax: Math.round(p.renderMax), renders: p.renders, longMs: Math.round(p.longMs), longN: p.longN, tapMax: Math.round(p.tapMax) }); } catch (e) {}
     p.renderMax = 0; p.renders = 0; p.longMs = 0; p.longN = 0; p.tapMax = 0; p.last = now;
@@ -368,7 +368,7 @@ function cineOpening(d) {
 <div class="cine-bar t"></div><div class="cine-bar b"></div>
 <div class="cine-kicker">بث مباشر · LIVE</div>
 <img src="logo.png" class="cine-logo" alt="">
-<div class="cine-big stay" style="top:22%"><span class="cine-gold">بث الجولة ${escapeHTML(String(d.round || ""))}</span></div>
+<div class="cine-big stay" style="top:22%"><span class="cine-gold">بث ${escapeHTML(bcRoundTitle(d))}</span></div>
 <div class="cine-onair"><span>ON AIR</span></div>
 <div class="cine-skip">اضغط للتخطي</div>`, 6000);
     if (!el) return;
@@ -391,7 +391,7 @@ function cineMatchIntro(d) {
     const el = cineOverlay("", `
 <div class="cine-beam l"></div><div class="cine-beam r"></div><div class="cine-beam c"></div>
 <div class="cine-bar t"></div><div class="cine-bar b"></div>
-<div class="cine-kicker">سجال النخبة · الجولة ${escapeHTML(String(d.round || ""))}</div>
+<div class="cine-kicker">سجال النخبة · ${escapeHTML(bcRoundTitle(d))}</div>
 <div class="cine-big"><span class="cine-gold">المواجهة ${escapeHTML(BC_AR_NUM_F[d.cur] || String(n))}</span></div>
 <div class="cine-duel">
 <div class="cine-p p1"><div class="av"><img src="${safeSrc(bcAv(o, 1))}" alt=""></div><b>${escapeHTML(o.p1)}</b></div>

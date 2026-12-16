@@ -314,7 +314,7 @@ function bcSceneEffects(d) {
         cineResult(d);
     } else if (d.scene === "closing") {
         cineCloseAll();
-        bcStinger(`ختام الجولة ${d.round}`, "ملخص النتائج", Number(d.sceneAt) || 0);
+        bcStinger(`ختام ${bcRoundTitle(d)}`, "ملخص النتائج", Number(d.sceneAt) || 0);
         cineClosing();
     }
 }
@@ -383,7 +383,7 @@ function renderLiveScreenNow() {
 
     /* نعيد الرسم فقط إذا تغيّر شي مهم (عشان ما ينمسح اللي تكتبه في خانة الإجابة) */
     const applied = d ? (d.order || []).map(o => o.state + (o.applied ? 1 : 0)).join(",") : "";
-    const sig = d ? [d.v, d.status, d.scene, d.cur, d.phase, d.qIndex, d.answerer, d.ready1, d.ready2, d.s1, d.s2, applied, me, isAdmin,
+    const sig = d ? [d.v, d.status, d.scene, d.cur, d.phase, d.qIndex, d.answerer, d.ready1, d.ready2, d.s1, d.s2, applied, me, bcHostCtl(),
         bcTrack ? 1 : 0, bcSelfMuted ? 1 : 0, bcPolicyMuted ? 1 : 0, bcMicErr, bcAudioErr, bcJoined ? 1 : 0, bcConnState, bcNetQ >= 5 ? 1 : 0, bcVoiceOn ? 1 : 0, bcDiagOpen ? 1 : 0, bcAnswerOf(d, d.qIndex) ? 1 : 0, bcPredSig(d), bcUndoLive(d) ? BC_UNDO.at : 0].join("|") : "none";
     if (sig === liveLastSig) return false;
     liveLastSig = sig;
@@ -426,8 +426,8 @@ function renderLiveScreenNow() {
 <button class="rs-back" onclick="closeLiveScreen()" aria-label="خروج">${ic("chevron-right")}<span class="lbl"> خروج</span></button>
 <span class="lv-badge ${live ? "" : (sched ? "soon" : "off")}"><span class="dot"></span>${live ? `<span class="lbl">على الهواء </span><b id="bcAirClock" class="st-air">00:00</b>` : (sched ? "قريباً" : "انتهى البث")}</span>
 ${live && !(typeof BC_REPLAY !== "undefined" && BC_REPLAY) ? `<span class="lv-eye" title="الحضور">${ic("users")} <b id="bcListeners">…</b></span>` : ""}
-<span class="lv-round">الجولة ${escapeHTML(String(d.round || ""))}</span>
-${isAdmin && (live || sched) ? `<button class="bc-endbtn" onclick="bcEnd()" aria-label="${sched ? "إلغاء البث" : "إنهاء البث"}">${ic("power")}<span class="lbl"> ${sched ? "إلغاء" : "إنهاء البث"}</span></button>` : ""}
+<span class="lv-round">${escapeHTML(bcRoundTitle(d))}</span>
+${bcHostCtl() && (live || sched) ? `<button class="bc-endbtn" onclick="bcEnd()" aria-label="${sched ? "إلغاء البث" : "إنهاء البث"}">${ic("power")}<span class="lbl"> ${sched ? "إلغاء" : "إنهاء البث"}</span></button>` : ""}
 </div>`;
 
     /* مكان الأزرار ضيق (عمودين)، عشان اسم المقدم ياخذ أكبر مكان بالنص */
@@ -571,16 +571,16 @@ function bcAmicHTML(d) {
     /* وقت المواجهة زر مايكي يطلع فوق المنصات (bcMicCtlHTML) لأي أحد مايكه مفتوح، فما نكرره هنا */
     const podsMic = (d.scene === "talk" || d.scene === "countdown" || d.scene === "playing") && !!bcCur(d);
     const mine = bcAmicMine(d) && !myLiveNum(d) && !amBcHost(d) && !podsMic;
-    return `<div class="amic-row">${list.map(a => `<span class="amic-chip" data-bcuid="${escapeHTML(a.uid)}">${ic("mic")}<b>${escapeHTML(a.name)}</b><i class="bc-st"></i>${isAdmin && !window.BC_REPLAY ? `<button onclick="amicSet(${jsArg(a.uid)}, '')" aria-label="اسحب المايك من ${escapeHTML(a.name)}">${ic("x")}</button>` : ""}</span>`).join("")}</div>`
+    return `<div class="amic-row">${list.map(a => `<span class="amic-chip" data-bcuid="${escapeHTML(a.uid)}">${ic("mic")}<b>${escapeHTML(a.name)}</b><i class="bc-st"></i>${bcHostCtl() && !window.BC_REPLAY ? `<button onclick="amicSet(${jsArg(a.uid)}, '')" aria-label="اسحب المايك من ${escapeHTML(a.name)}">${ic("x")}</button>` : ""}</span>`).join("")}</div>`
         + (mine ? `<div class="st-microw">${bcMicCtlHTML(d) || `<div class="bc-note">${ic("mic")} المقدم عطاك المايك</div>`}</div>` : "");
 }
 function bcSideCtlHTML() {
     return `<div class="st-side">
 <button onclick="bcShare()" aria-label="رابط البث">${ic("share")}</button>
 <button class="${bcVoiceOn ? "" : "off"}" onclick="bcToggleVoice()" aria-label="صوت المقدم">${ic(bcVoiceOn ? "volume-2" : "volume-x")}</button>
-${isAdmin ? `<button class="${bcDiagOpen ? "" : "off"}" onclick="bcToggleDiag()" aria-label="التشخيص">${ic("chart")}</button>` : ""}
-${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="amic-btn" onclick="amicOpen()" aria-label="مايك للحضور">${ic("users")}</button>` : ""}
-${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="var-btn" onclick="varOpen()" aria-label="الفار: إعادة آخر اللقطات"><b>VAR</b></button>` : ""}
+${bcHostCtl() ? `<button class="${bcDiagOpen ? "" : "off"}" onclick="bcToggleDiag()" aria-label="التشخيص">${ic("chart")}</button>` : ""}
+${bcHostCtl() && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" ? `<button class="amic-btn" onclick="amicOpen()" aria-label="مايك للحضور">${ic("users")}</button>` : ""}
+${isAdmin && !window.BC_REPLAY && liveMatchesCache[openLiveId] && liveMatchesCache[openLiveId].status === "live" && !liveMatchesCache[openLiveId].pub ? `<button class="var-btn" onclick="varOpen()" aria-label="الفار: إعادة آخر اللقطات"><b>VAR</b></button>` : ""}
 ${typeof prBtnHTML === "function" ? prBtnHTML(liveMatchesCache[openLiveId]) : ""}
 ${typeof rxBtnHTML === "function" ? rxBtnHTML(liveMatchesCache[openLiveId]) : ""}
 </div>`;
@@ -618,14 +618,14 @@ ${mid}
 function bcStageHTML(d, me) {
     const o = bcCur(d);
     const total = (d.order || []).length;
-    const adminBar = btns => isAdmin ? `<div class="bc-admin">${btns}<button class="lv-link" onclick="bcEnd()">إنهاء البث</button></div>` : "";
+    const adminBar = btns => bcHostCtl() ? `<div class="bc-admin">${btns}<button class="lv-link" onclick="bcEnd()">إنهاء البث</button></div>` : "";
 
     if (d.status === "scheduled") {
         return `
 <div class="bc-wait">
 <img src="logo.png" class="bc-wait-logo" alt="">
 <div class="bc-wait-k">سجال النخبة</div>
-<div class="bc-title">بث الجولة ${escapeHTML(String(d.round))}</div>
+<div class="bc-title">بث ${escapeHTML(bcRoundTitle(d))}</div>
 <div class="bc-wait-t">يبدأ البث بعد</div>
 <div class="bc-clock" id="bcClock"></div>
 <div class="bc-wait-at">${ic("hourglass")} الساعة ${escapeHTML(bcTimeLabel(d.startAt || 0))}</div>
@@ -633,13 +633,13 @@ function bcStageHTML(d, me) {
 <button class="bc-ghost" onclick="bcShare()">${ic("share")} أرسل رابط البث في الواتساب</button>
 </div>
 <div class="bc-fixtures">${bcFixturesHTML(d, false)}</div>
-${isAdmin ? `<div class="bc-admin"><button class="bc-go" onclick="bcGoLive()">${ic("zap")} ابدأ البث الحين</button></div>` : ""}`;
+${bcHostCtl() ? `<div class="bc-admin"><button class="bc-go" onclick="bcGoLive()">${ic("zap")} ابدأ البث الحين</button></div>` : ""}`;
     }
 
     if (d.status !== "live") {
         const done = (d.order || []).filter(x => x.state === "done").length;
         return `
-<div class="bc-title" style="color:#94a3b8;">انتهى بث الجولة ${escapeHTML(String(d.round))}</div>
+<div class="bc-title" style="color:#94a3b8;">انتهى بث ${escapeHTML(bcRoundTitle(d))}</div>
 <div class="lv-muted">تلعبت ${done} من ${total} مواجهات</div>
 <div class="bc-fixtures">${bcFixturesHTML(d, true)}</div>
 <button onclick="closeLiveScreen()" style="width:min(280px,100%);">رجوع للمواجهات</button>`;
@@ -650,7 +650,7 @@ ${isAdmin ? `<div class="bc-admin"><button class="bc-go" onclick="bcGoLive()">${
 <div class="bc-open">
 <div class="bc-onair-tag">ON AIR</div>
 <img src="logo.png" class="bc-logo" alt="">
-<div class="bc-title">بث الجولة ${escapeHTML(String(d.round))}</div>
+<div class="bc-title">بث ${escapeHTML(bcRoundTitle(d))}</div>
 <div class="bc-sub">سجال النخبة · ${total} مواجهات · المنظم: ${escapeHTML(d.hostName || "")}</div>
 </div>
 <div class="bc-fixtures">${bcFixturesHTML(d, false)}</div>
@@ -704,7 +704,7 @@ ${adminBar(`<button class="bc-go" onclick="bcForceStart()">${ic("rocket")} اب�
         return `<div class="lv-muted">استعدوا!</div><div class="lv-count" id="lvCount">3</div>`;
     }
 
-    if (d.scene === "playing") return (d.seg > 1 ? bcSegHTML(d, me) : bcQuizHTML(d, me)) + (isAdmin ? `<div class="bc-admin">${bcIsReh(openLiveId) && !(d.seg > 1) ? `<button class="bc-ghost" onclick="bcRehSkip()">${ic("rocket")} تخطي فقرة الأسئلة (التجربة)</button>` : ""}<button class="lv-link" onclick="bcNext(true)">إيقاف المواجهة وتخطيها</button></div>` : "");
+    if (d.scene === "playing") return (d.seg > 1 ? bcSegHTML(d, me) : bcQuizHTML(d, me)) + (bcHostCtl() ? `<div class="bc-admin">${bcIsReh(openLiveId) && !(d.seg > 1) ? `<button class="bc-ghost" onclick="bcRehSkip()">${ic("rocket")} تخطي فقرة الأسئلة (التجربة)</button>` : ""}<button class="lv-link" onclick="bcNext(true)">إيقاف المواجهة وتخطيها</button></div>` : "");
 
     if (d.scene === "result" && o) {
         const s1 = d.s1 || 0, s2 = d.s2 || 0;
@@ -749,7 +749,7 @@ ${nx ? `<div class="bc-next">التالي: <b>${escapeHTML(nx.p1)}</b> ضد <b>$
         return `
 <div class="bc-open">
 <div class="tro" style="color:#facc15;">${ic("trophy")}</div>
-<div class="bc-title">ختام الجولة ${escapeHTML(String(d.round))}</div>
+<div class="bc-title">ختام ${escapeHTML(bcRoundTitle(d))}</div>
 <div class="bc-sub">ملخص نتائج الجولة</div>
 </div>
 ${(() => {
@@ -810,7 +810,7 @@ ${lastHTML}
 <div class="lv-turn">${d.passed ? ic("chevron-right") + " انتقل السؤال إلى " + nm : ic("bell") + " " + nm + " ضغط الجرس أول"}</div>`;
         if (me && me === d.answerer) html += `<div class="bc-sayit">${ic("mic")}<b>قل جوابك الحين بالمايك</b><span>المقدم يسمعك ويحكم</span></div>`;
         else html += "";
-        if (isAdmin) {
+        if (bcHostCtl()) {
             const ans = String(bcAnswerOf(d, d.qIndex) || "").split("|");
             if (!ans[0]) bcLoadSecret(openLiveId);
             html += `<div class="bc-judge">
@@ -837,7 +837,7 @@ ${okLast}
 ${(() => {
     /* السؤال الجاي بضغطة المقدم (23 أكتوبر 2026، قرار محمد) */
     const lastQ = d.qIndex + 1 >= (d.questions || []).length;
-    return isAdmin
+    return bcHostCtl()
         ? `${bcLateHTML(d)}<div class="bc-admin"><button class="bc-go bc-nextq" onclick="bcHostNextQ()">${ic(lastQ ? "trophy" : "zap")} ${lastQ ? (d.seg === 1 ? "الفقرة الثانية: عجلة الحروف" : "نتيجة المواجهة") : "السؤال التالي"}</button></div>`
         : "";
 })()}`;
@@ -864,7 +864,7 @@ function bcDiagListen(id) {
 }
 function bcDiagPanel(d) {
     let el = document.getElementById("bcDiag");
-    if (!bcDiagOpen || !isAdmin || !d || !openLiveId) { if (el) el.remove(); bcDiagListen(""); return; }
+    if (!bcDiagOpen || !bcHostCtl() || !d || !openLiveId) { if (el) el.remove(); bcDiagListen(""); return; }
     bcDiagListen(openLiveId);
     const dd = bcDiagDoc || d;   /* وثائق قديمة: التشخيص كان داخل وثيقة البث */
     const o = bcCur(d) || {};
@@ -893,7 +893,7 @@ ${va ? `<ul>${va}</ul>` : ""}</div>`;
 
 /* للمنظم: تثبيت جواب متسابق انتهى وقته قبل ما يلحق يضغط "صح" (bcHostLateOk في engine.js) */
 function bcLateHTML(d) {
-    if (!isAdmin) return "";
+    if (!bcHostCtl()) return "";
     const list = bcLateList(d);
     if (!list.length) return "";
     return `<div class="bc-late">${list.map(n =>

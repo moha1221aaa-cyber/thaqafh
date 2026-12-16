@@ -196,3 +196,31 @@
 .ss-mine{ display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 12px; padding: 9px; border-radius: 12px; background: var(--brand-soft); font-size: 13.5px; }
 .ss-mine .ic{ width: 15px; height: 15px; }
 .pf-rank.org b{ color: var(--brand); }
+
+/* ===== بث البطولة العامة في صفحتها (16 ديسمبر 2026) ===== */
+.pb-bcs{ display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.pb-bc{
+  width: 100%; margin: 0 !important; min-height: 0 !important; display: flex !important; align-items: center; gap: 12px; text-align: start;
+  padding: 12px 14px !important; border-radius: 16px !important; border: 1px solid var(--line) !important; box-shadow: none !important;
+  background: var(--surface-2) !important; color: var(--text) !important; font-family: inherit;
+}
+.pb-bc > span:not(.dot){ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pb-bc b{ font-size: 15px; font-weight: 800; }
+.pb-bc small{ font-size: 12.5px; color: var(--text-2); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-bc.go{ background: linear-gradient(135deg, #dc2626, #b91c1c) !important; border-color: transparent !important; color: #fff !important; }
+.pb-bc.go small{ color: rgba(255,255,255,.85); }
+.pb-bc-ic{ flex: 0 0 auto !important; width: 40px; height: 40px; border-radius: 12px; display: grid !important; place-items: center; background: rgba(255,255,255,.16); }
+.pb-bc-ic .ic{ width: 20px; height: 20px; }
+.pb-bc.on{ border-color: rgba(239,68,68,.45) !important; background: rgba(239,68,68,.10) !important; }
+.pb-bc .dot{ width: 10px; height: 10px; border-radius: 50%; background: #ef4444; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(239,68,68,.2); }
+.pb-bc em{ font-style: normal; font-weight: 800; font-size: 13px; color: #fca5a5; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.pb-bc em .ic{ width: 16px; height: 16px; }
+.pb-draw{ padding: 12px; border-radius: 14px; background: rgba(245,158,11,.10); border: 1px solid rgba(245,158,11,.35); display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.pb-draw > span{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pb-draw .ic{ width: 16px; height: 16px; color: #fbbf24; }
+.pb-draw div{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pb-draw button{ margin: 0 !important; min-height: 0 !important; padding: 10px !important; border-radius: 12px !important; font-weight: 800;
+  background: var(--surface-3) !important; color: var(--text) !important; border: 0 !important; box-shadow: none !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-row.un{ opacity: .62; }
+@media (prefers-reduced-motion: no-preference){ .pb-bc.on .dot{ animation: pbPulse 1.6s ease-in-out infinite; } }
+@keyframes pbPulse{ 50%{ box-shadow: 0 0 0 8px rgba(239,68,68,0); } }

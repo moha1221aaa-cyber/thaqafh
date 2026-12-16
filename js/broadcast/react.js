@@ -92,7 +92,7 @@ function rxFlush() {
 
 /* ===== المنظم: يجمع ويكتب ملخص واحد ===== */
 function rxHostSync(d) {
-    const want = !!(isAdmin && d && d.status === "live" && openLiveId && !bcIsReh(openLiveId) && !(typeof BC_REPLAY !== "undefined" && BC_REPLAY));
+    const want = !!(bcHostCtl() && d && d.status === "live" && openLiveId && !bcIsReh(openLiveId) && !(typeof BC_REPLAY !== "undefined" && BC_REPLAY));
     const id = want ? openLiveId : "";
     if (RX.subId === id) return;
     if (RX.sub) { try { RX.sub(); } catch (e) {} RX.sub = null; }

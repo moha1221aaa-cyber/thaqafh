@@ -7,10 +7,11 @@ const check = (name, v, extra) => { if (!v) ok = false; console.log((v ? "PASS "
 const browser = await launch({ wav: "silence.wav" });
 const db = new FakeDB(30);
 seed(db, "intro", { sceneAt: Date.now() - 3000, status: "scheduled", startAt: Date.now() + 3600000 });
-/* الموسم الشهري من البطولات العامة: سارة مشاركة 2 + فوزين 6 + اللقب 5 = 13، وسعد مشاركة 2 + فوز 3 = 5 (المركز 2) */
-db.docs.set("publicTournaments/SEEDAAAA", { ver: 1, data: { name: "دوري تجربة", ownerUid: "u_x", ownerName: "سارة", fmt: "league", gcount: 1, double: false, max: 3, phase: "ended", entries: {},
+/* الموسم الشهري من البطولات العامة (دوري 3 ذهاب وإياب): سارة 3 فوز وخسارة = 75% (الأولى)، وسعد فوزين وتعادل وخسارة = 63% (المركز 2) */
+db.docs.set("publicTournaments/SEEDAAAA", { ver: 1, data: { name: "دوري تجربة", ownerUid: "u_x", ownerName: "سارة", fmt: "league", gcount: 1, double: true, max: 3, phase: "ended", entries: {},
     startedAt: { __ts: Date.now() - 7200000 }, endedAt: { __ts: Date.now() - 3600000 }, playersList: ["سعد", "سارة", "فهد"], uids: { "سعد": "u_p1", "سارة": "u_x", "فهد": "u_p2" },
-    matches: [{ p1: "سعد", p2: "فهد", s1: "3", s2: "1", round: 1 }, { p1: "سارة", p2: "سعد", s1: "2", s2: "1", round: 2 }, { p1: "سارة", p2: "فهد", s1: "2", s2: "0", round: 3 }],
+    matches: [{ p1: "سعد", p2: "فهد", s1: "3", s2: "1", round: 1 }, { p1: "سارة", p2: "سعد", s1: "2", s2: "1", round: 2 }, { p1: "سارة", p2: "فهد", s1: "2", s2: "0", round: 3 },
+        { p1: "فهد", p2: "سعد", s1: "1", s2: "1", round: 4 }, { p1: "سعد", p2: "سارة", s1: "2", s2: "0", round: 5 }, { p1: "فهد", p2: "سارة", s1: "0", s2: "2", round: 6 }],
     champ: { n: "سارة", uid: "u_x" }, createdAt: { __ts: Date.now() - 86400000 }, updatedAt: { __ts: Date.now() - 3600000 } } });
 const shots = process.env.SHOTS;
 const shot = async (p, n) => { if (shots) await p.screenshot({ path: shots + "/" + n + ".png" }); };
@@ -22,7 +23,7 @@ try {
     await until(() => p1.evaluate(() => !!currentUser && typeof renderFullAccountPage === "function"), 10000);
     await p1.click('.bottom-nav .tab[data-sec="accountTab"]');
     check("الحساب: الرأس والأرقام والتبويبات", !!await until(() => p1.evaluate(() => !!document.querySelector(".pf-head") && document.querySelectorAll(".pf-counts .pf-count").length === 3 && document.querySelectorAll(".pf-tabs button").length === 3), 6000));
-    check("نقاط الشهر ومركزك من البطولات العامة (5، 2)", !!await until(() => p1.evaluate(() => { const s = [...document.querySelectorAll(".pf-counts .pf-count b")].map(b => b.textContent); return s[0] === "5" && s[1] === "2"; }), 6000));
+    check("نسبة فوزك ومركزك في الشهر من البطولات العامة (63%، 2)", !!await until(() => p1.evaluate(() => { const s = [...document.querySelectorAll(".pf-counts .pf-count b")].map(b => b.textContent); return s[0] === "63%" && s[1] === "2"; }), 6000));
     check("نظرة عامة: الشهر ومسيرتي والبطولة الرسمية وشارة متسابق", await p1.evaluate(() => /بين المتسابقين/.test(document.querySelector(".pf-body").textContent) && /مسيرتي/.test(document.querySelector(".pf-body").textContent) && document.querySelector(".pf-body").textContent.includes(ELITE_TITLE) && /متسابق/.test(document.querySelector(".pf-role").textContent)));
     await sleep(700); await shot(p1, "1-account");
     await p1.click(".pf-tabs button:nth-child(3)");

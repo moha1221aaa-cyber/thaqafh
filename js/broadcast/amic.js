@@ -22,7 +22,7 @@ function amicPresent() {
     return { known, guests };
 }
 function amicOpen() {
-    if (!isAdmin || window.BC_REPLAY) return;
+    if (!bcHostCtl() || window.BC_REPLAY) return;
     AMIC.open = true;
     amicPaint();
     clearInterval(AMIC.t);
@@ -49,7 +49,7 @@ ${guests ? `<div class="amic-g">${guests} حاضر بدون حساب (ما ين�
 }
 /* name فاضي = سحب المايك */
 function amicSet(uid, name) {
-    if (!isAdmin || !openLiveId || !uid) return;
+    if (!bcHostCtl() || !openLiveId || !uid) return;
     return liveTx(openLiveId, x => {
         if (x.status !== "live") return null;
         const m = Object.assign({}, x.amic || {});

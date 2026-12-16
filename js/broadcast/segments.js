@@ -127,7 +127,7 @@ function sgNextUpd(x, now) {
 }
 
 /* ===== أفعال المقدم (كلها transaction على وثيقة البث، والمنظم بس) ===== */
-function sgCur() { const d = liveMatchesCache[openLiveId]; return (d && isAdmin && d.status === "live" && d.scene === "playing" && d.sg && (d.seg === 2 || d.seg === 3 || d.seg === 4)) ? d : null; }
+function sgCur() { const d = liveMatchesCache[openLiveId]; return (d && bcHostCtl() && d.status === "live" && d.scene === "playing" && d.sg && (d.seg === 2 || d.seg === 3 || d.seg === 4)) ? d : null; }
 function sgAct(build) {
     const id = openLiveId, d0 = sgCur();
     if (!id || !d0) { bcUndoNext = ""; return Promise.resolve(); }
@@ -246,7 +246,7 @@ function sgSetWord(d, word) {
 }
 /* لو المنظم أعاد تحميل الصفحة: الكلمة ترجع من liveSecrets */
 function sgLoadWord(d) {
-    if (!isAdmin || !firebaseDB || !d.sg || d.seg !== 3 || !d.sg.len) return;
+    if (!bcHostCtl() || !firebaseDB || !d.sg || d.seg !== 3 || !d.sg.len) return;
     const key = sgWKey(d);
     if (SG.words[key] || (SG.secTried[key] && bcNow() - SG.secTried[key] < 4000)) return;
     SG.secTried[key] = bcNow();
@@ -391,7 +391,7 @@ function sgDockPaint(d) {
     const scr = document.getElementById("liveScreen");
     duPaint(d);   /* الفقرة الرابعة: الخلفية وصوتها، واختيار المتسابق (برا الرسم الجزئي) */
     let dock = document.getElementById("sgDock");
-    const on = !!(scr && isAdmin && d && d.status === "live" && d.scene === "playing" && (d.seg === 2 || d.seg === 3 || d.seg === 4) && d.sg);
+    const on = !!(scr && bcHostCtl() && d && d.status === "live" && d.scene === "playing" && (d.seg === 2 || d.seg === 3 || d.seg === 4) && d.sg);
     if (!on) { if (dock) dock.remove(); if (scr) scr.classList.remove("sg-dock-on"); SG.dockSig = ""; return; }
     if (d.seg === 4) return duDockPaint(d, scr, dock);
     sgLoadWord(d);

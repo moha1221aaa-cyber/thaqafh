@@ -82,7 +82,7 @@ function koValid(ko, names) {
 /* ===== البدء: المتأهلين من الترتيب الحالي ===== */
 async function koStart() {
     const ctx = tCtx();
-    if (!ctx.canEdit || ctx.kind === "none") return;
+    if (!(ctx.canEdit || ctx.canKo) || ctx.kind === "none") return;
     if (ctx.ko && !await uiConfirm("فيه أدوار إقصائية شغالة، نعيد بناءها ونمسح نتايجها؟")) return;
     if (ctx.players.length < 3) return alert("لازم 3 متسابقين على الأقل");
     const left = ctx.matches.filter(m => m.s1 === "" || m.s2 === "" || m.s1 == null || m.s2 == null).length;
@@ -113,7 +113,7 @@ async function koStart() {
 }
 async function koDelete() {
     const ctx = tCtx();
-    if (!ctx.canEdit || !ctx.ko || !await uiConfirm("نحذف الأدوار الإقصائية ونتايجها؟")) return;
+    if (!(ctx.canEdit || ctx.canKo) || !ctx.ko || !await uiConfirm("نحذف الأدوار الإقصائية ونتايجها؟")) return;
     ctx.saveKo(null);
     tn.pane = "stand";
     renderTournamentsPage();
@@ -164,6 +164,12 @@ function koTieCard(ctx, t) {
     if (tied) {
         const tb = document.createElement("div");
         tb.className = "ko-tb";
+        if (!ctx.canEdit) {   /* المشاهد (والبطولة العامة: النتيجة من البث والمنظم يختار المتأهل) */
+            const wn = koWinner(t);
+            tb.innerHTML = `<span>تعادل · ${wn ? `تأهل <b>${escapeHTML(wn)}</b>` : "بانتظار المتأهل"}</span>`;
+            div.appendChild(tb);
+            return div;
+        }
         tb.innerHTML = `<span>تعادل: سؤال الحسم</span>`;
         const mk = (side, v) => {
             const x = document.createElement("input");
@@ -184,7 +190,7 @@ function koAppend(ctx, upDiv, pastDiv, filterText) {
     const clearEmpty = d => d.querySelectorAll(":scope > .empty-state").forEach(e => e.remove());
     if (!ctx.ko) {
         /* من يقدر يبدأها يشوف بطاقة البدء بآخر القادمة */
-        if (ctx.canEdit && !filterText && ctx.players.length >= 3) {
+        if ((ctx.canEdit || ctx.canKo) && !filterText && ctx.players.length >= 3) {
             clearEmpty(upDiv);
             const c = document.createElement("div");
             c.className = "ko-start";

@@ -39,7 +39,7 @@ async function duSubmit() {
     if (!pick) return roomToast("اكتب اللي في بالك", "alert");
     DU.sending = true;
     try {
-        await firebaseDB.collection("duelPicks").doc(currentUser.uid).set({ bid: String(openLiveId), cur: d.cur, cat: cat, pick: pick, at: Date.now() });
+        await firebaseDB.collection("duelPicks").doc(duPickDoc(currentUser.uid, d)).set({ bid: String(openLiveId), cur: d.cur, cat: cat, pick: pick, at: Date.now() });
         DU.mine[duKey(d)] = { cat: cat, pick: pick };
         DU.pickSig = "";
         roomToast("تم، اختيارك سري (المقدم بس يشوفه)", "lock");
@@ -58,7 +58,7 @@ function duPickPaint(d, scr) {
     if (!mine && currentUser && firebaseDB && !DU.tried["me|" + duKey(d)]) {
         DU.tried["me|" + duKey(d)] = 1;
         const k = duKey(d), cur = d.cur;
-        firebaseDB.collection("duelPicks").doc(currentUser.uid).get().then(s => {
+        firebaseDB.collection("duelPicks").doc(duPickDoc(currentUser.uid, d)).get().then(s => {
             const v = s.exists ? s.data() : null;
             if (v && v.bid === String(openLiveId) && v.cur === cur && v.pick && !DU.mine[k]) { DU.mine[k] = { cat: v.cat, pick: v.pick }; DU.pickSig = ""; duPaint(liveMatchesCache[openLiveId]); }
         }).catch(() => {});
@@ -80,9 +80,11 @@ function duPickPaint(d, scr) {
     if (DU.pickSig !== sig) { DU.pickSig = sig; el.innerHTML = h; }
 }
 
+/* وثيقة الاختيار: duelPicks/<uid>، وفي بث البطولة العامة duelPicks/<uid>_<معرّف البث> عشان مقدّمها يقرا اختيار بثه بس */
+function duPickDoc(uid, d) { return d && d.pub ? uid + "_" + openLiveId : uid; }
 /* ===== المنظم: يسمع اختيار المتسابقين ويكتب "جاهز" والتصنيف للكل ===== */
 function duListen(d) {
-    if (!isAdmin || !firebaseDB) return;
+    if (!bcHostCtl() || !firebaseDB) return;
     const o = bcCur(d) || {}, key = duKey(d) + "|" + bcSideUids(o, 1).join(",") + "|" + bcSideUids(o, 2).join(",");
     const want = d.seg === 4 && d.sg && d.sg.st === "pick";
     if (!want || DU.subKey !== key) { DU.subs.forEach(u => { try { u(); } catch (e) {} }); DU.subs = []; DU.subKey = ""; }
@@ -95,7 +97,7 @@ function duListen(d) {
         if (/^bot_/.test(uid)) { if (!duPickOf(d, n)) { const c = DU_BOT[d.sg.cat] ? d.sg.cat : DU_CATS[0]; duGot(d, n, c, DU_BOT[c][sgRand(DU_BOT[c].length)], 2500 + 1500 * n); } return; }
         /* الأتيام: أي عضو يختار عن فريقه، وآخر اختيار هو اللي ينحسب */
         let lastAt = -1;
-        bcSideUids(o, n).forEach(u => DU.subs.push(firebaseDB.collection("duelPicks").doc(u).onSnapshot(s => {
+        bcSideUids(o, n).forEach(u => DU.subs.push(firebaseDB.collection("duelPicks").doc(duPickDoc(u, d)).onSnapshot(s => {
             const v = s.exists ? s.data() : null;
             if (!v || v.bid !== String(openLiveId) || v.cur !== d.cur || !v.pick || (Number(v.at) || 0) < lastAt) return;
             lastAt = Number(v.at) || 0;

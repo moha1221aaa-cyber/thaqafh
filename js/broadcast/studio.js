@@ -215,7 +215,7 @@ function bcTicker(d) {
     const nx = (d.order || []).find((o, i) => o.state === "pending" && i !== d.cur);
     if (nx) items.push(`${ic("zap")} المواجهة الجاية: ${escapeHTML(nx.p1)} ضد ${escapeHTML(nx.p2)}`);
     items.unshift(...showStats(d));
-    items.push(`سجال النخبة · الجولة ${escapeHTML(String(d.round))} · بث مباشر`);
+    items.push(`سجال النخبة · ${escapeHTML(bcRoundTitle(d))} · بث مباشر`);
     const sig = items.join("|");
     if (sig === bcTickerSig && el) return;
     bcTickerSig = sig;
@@ -305,7 +305,7 @@ function bcShare(id) {
     if (!d) return;
     const url = bcShareUrl(id);
     const when = d.status === "scheduled" ? ` يبدأ الساعة ${bcTimeLabel(d.startAt || 0)}` : " مباشر الحين";
-    const text = `🔴 بث الجولة ${d.round} من سجال النخبة${when}\nادخل من هنا:\n${url}`;
+    const text = `🔴 بث ${bcRoundTitle(d)} من سجال النخبة${when}\nادخل من هنا:\n${url}`;
     try { navigator.clipboard.writeText(url).then(() => roomToast("نسخت رابط البث", "check")).catch(() => {}); } catch (e) {}
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
 }

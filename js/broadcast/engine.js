@@ -152,6 +152,19 @@ function bcSideUids(o, n) {
     return t;
 }
 function amBcHost(d) { return !!(currentUser && d && d.hostUid === currentUser.uid); }
+/* مين يتحكم في البث المفتوح (16 ديسمبر 2026): بث البطولة العامة (d.pub) يقدّمه منظمها (hostUid) بس، حتى منظم المنصة يشوفه كمشاهد.
+   البث الرسمي للمنظم (isAdmin) زي قبل. المشاهدة المسجّلة ما فيها تحكم */
+function bcHostCtl(d) {
+    if (window.BC_REPLAY) return false;
+    d = d || (openLiveId ? liveMatchesCache[openLiveId] : null);
+    return d && d.pub ? amBcHost(d) : !!isAdmin;
+}
+/* اسم البث للعرض: «الجولة 3» للرسمية، و«<اسم البطولة> · الجولة 2» أو «... · ربع النهائي» للعامة */
+function bcRoundTitle(d) {
+    if (!d) return "";
+    if (d.pub) return String(d.pubName || "بطولة") + (d.round !== undefined && d.round !== "" ? " · " + (/^\d+$/.test(String(d.round)) ? "الجولة " : "") + d.round : "");
+    return "الجولة " + (d.round == null ? "" : d.round);
+}
 function livePlayerName(d, n) { const o = bcCur(d) || {}; return n === 1 ? (o.p1 || "") : (n === 2 ? (o.p2 || "") : ""); }
 function bcRealAv(name) { const a = getPlayerAvatar(name); return a && a.url && a.url.indexOf("ui-avatars.com") === -1 ? a.url : ""; }
 function bcAv(o, n) { return cdnThumb((n === 1 ? o.av1 : o.av2) || getPlayerAvatar(n === 1 ? o.p1 : o.p2).url); }
@@ -176,7 +189,7 @@ function initLiveMatches() {
         }).join("|");
         if (sig !== liveMatchesSig) {
             liveMatchesSig = sig;
-            bcDeferPage("matches", () => { renderMatches(); renderLiveBars(); });
+            bcDeferPage("matches", () => { renderMatches(); renderLiveBars(); if (typeof pbBcRefresh === "function") pbBcRefresh(); });
         }
         if (openLiveId) { renderLiveScreen(); bcSyncAudio(); }
         if (bcDeepLink && next[bcDeepLink] && !openLiveId) {
@@ -206,10 +219,12 @@ function bcNotifyChanges(prev, next) {
         if (!x || bcIsStale(x)) return;
         const mine = currentUser && x.hostUid === currentUser.uid;
         const url = "/?live=" + encodeURIComponent(id);
+        /* بث البطولة العامة: الإشعار لمتسابقيها بس (لا كل المنصة مع كل بطولة) */
+        if (x.pub && !(currentUser && (x.order || []).some(o => bcSideUids(o, 1).concat(bcSideUids(o, 2)).indexOf(currentUser.uid) !== -1))) return;
         if (x.status === "scheduled" && (!p || p.status !== "scheduled") && !mine)
-            notify("بث جديد مجدول 📅", `بث الجولة ${x.round} يبدأ الساعة ${bcTimeLabel(x.startAt || 0)}`, "sch_" + id + "_" + x.startAt, url);
+            notify("بث جديد مجدول 📅", `بث ${bcRoundTitle(x)} يبدأ الساعة ${bcTimeLabel(x.startAt || 0)}`, "sch_" + id + "_" + x.startAt, url);
         if (x.status === "live" && (!p || p.status !== "live") && !mine)
-            notify("البث بدأ 🔴", `بث الجولة ${x.round} من سجال النخبة مباشر الحين`, "live_" + id + "_" + (x.startedAt || x.sceneAt || ""), url);
+            notify("البث بدأ 🔴", `بث ${bcRoundTitle(x)} من سجال النخبة مباشر الحين`, "live_" + id + "_" + (x.startedAt || x.sceneAt || ""), url);
         /* دورك: مواجهتك صارت الحالية في البث */
         const o = bcCur(x);
         if (currentUser && o && x.status === "live" && (bcSideUids(o, 1).indexOf(currentUser.uid) !== -1 || bcSideUids(o, 2).indexOf(currentUser.uid) !== -1) && x.scene === "intro" && (!p || p.cur !== x.cur || p.scene !== "intro") && openLiveId !== id)
@@ -229,7 +244,7 @@ function renderLiveBars() {
         html += `
 <div class="live-bar" data-id="${escapeHTML(id)}" onclick="openLiveScreen(this.dataset.id)">
 <span class="dot"></span>
-<span class="lb-txt">بث الجولة ${escapeHTML(String(d.round))} · ${info}</span>
+<span class="lb-txt">بث ${escapeHTML(bcRoundTitle(d))} · ${info}</span>
 <span class="lb-go">${ic("volume-2")} ${d.status === "scheduled" ? "ادخل" : "استمع"}</span>
 ${isAdmin ? `<button class="lb-end" onclick="event.stopPropagation();bcEndOther(this.closest('.live-bar').dataset.id)" aria-label="إنهاء البث">إنهاء</button>` : ""}
 </div>`;
@@ -296,7 +311,7 @@ function buildMatchLiveRow(m) {
    (2) أول ما يبدأ المنظم بث جولة، الذكاء الاصطناعي يولّد أسئلة جديدة على قد المواجهات (تصنيفات مختلفة، ومدقق ثاني يراجعها)
    وتنحط قبل البنك والاحتياطي. لو تأخر أو فشل، البث يكمّل من البنك والاحتياطي (اللي ما انسأل أول، وبعدها الأقدم) */
 const BC_QHIST_MAX = 1500;   /* أكبر من الـ500 الصعبة عشان ما تنعاد */
-let bcFreshPool = [], bcQHist = [];
+let bcFreshPool = [], bcQHist = [], bcPickFreshOnly = false;
 /* الأسئلة الصعبة (طلب محمد 23 أكتوبر 2026): ينحمّل عند المنظم بس وقت بدء البث من /qbank (functions/qbank.js، للمنظم بس،
    والملف في lib/qbank-hard.js ما ينتشر للعامة: كان js/broadcast/qbank-hard.json وأي متسابق يقدر يحفظ أجوبته قبل البث)،
    وياخذ الأولوية قبل أسئلة الذكاء الاصطناعي. اللي انسأل منها ما ينعاد (bcQHist) */
@@ -316,6 +331,7 @@ async function bcLoadQHistory() {
     return bcQHist;
 }
 function bcSaveQHistory(texts) {
+    if (!isAdmin || bcPickFreshOnly) return;   /* السجل للبطولة الرسمية (القواعد: المنظم بس) */
     const seen = new Set(), all = bcQHist.concat(texts).reverse().filter(t => { const k = bcQKey(t); if (!k || seen.has(k)) return false; seen.add(k); return true; }).reverse();
     bcQHist = all.slice(-BC_QHIST_MAX);
     if (firebaseDB) bcQHistRef().set({ texts: bcQHist, at: bcNow() }).catch(() => {});
@@ -349,6 +365,10 @@ function pickLiveQuestions(exclude, count) {
         picked = picked.concat((order ? order(ok) : shuffle(ok)).slice(0, N - picked.length));
     };
     const fresh = q => !hist.has(bcQKey(q.text));
+    if (bcPickFreshOnly) {   /* بث البطولة العامة: أسئلة الذكاء الاصطناعي الجديدة بس (الصعبة والبنك للبطولة الرسمية) */
+        fill(bcFreshPool);
+        return picked.map(q => ({ text: String(q.text), answer: String(q.answer) }));
+    }
     fill(BC_HARD.filter(fresh));                                         /* الـ500 الصعبة اللي ما انسألت */
     fill(bcFreshPool.filter(fresh));                                     /* جديدة من الذكاء الاصطناعي */
     fill(bank.filter(fresh));                                            /* البنك: اللي ما انسأل */
@@ -407,11 +427,12 @@ function bcDataReady() {
 }
 /* 9 ديسمبر 2026: بث شغال ثاني (غير الخاص) يتقفل قبل ما يبدأ الجديد، فاللي قاعدين فيه يطلعون ومايكاتهم ما تبقى مفتوحة */
 function bcOtherLive(keep) {
-    return Object.keys(liveMatchesCache).filter(k => k !== keep && k !== "__replay" && k !== BC_REH && isLiveActive(liveMatchesCache[k]));
+    return Object.keys(liveMatchesCache).filter(k => k !== keep && k !== "__replay" && k !== BC_REH && isLiveActive(liveMatchesCache[k])
+        && (!liveMatchesCache[k].pub || amBcHost(liveMatchesCache[k])));
 }
 function bcLiveLabel(id) {
     const d = liveMatchesCache[id] || {}, o = bcCur(d) || (d.order || []).find(x => x.state !== "done") || (d.order || [])[0];
-    return `بث الجولة ${d.round || ""}` + (o ? ` (${o.p1} ضد ${o.p2})` : "");
+    return `بث ${bcRoundTitle(d)}` + (o ? ` (${o.p1} ضد ${o.p2})` : "");
 }
 function bcEndIds(ids) {
     return Promise.all(ids.map(k => liveTx(k, (x, now) => isLiveActive(x) ? { status: "ended", phase: "done", endedAt: now, endReason: "host" } : null, true).catch(() => {})));
@@ -532,7 +553,7 @@ function liveTx(id, fn, bg) {
             /* المنظم موجود: أي كتابة منه تكفي (بدل كتابة "أنا موجود" كل 10 ث، وكل كتابة توصل كل الجوالات) */
             if (amBcHost(d)) upd.hostSeen = bcNow();
             /* الكشف من جهاز المنظم: الجواب ينكتب بنفس الكتابة (كان كتابة ثانية بعدها على طول) */
-            if (upd.phase === "reveal" && isAdmin) {
+            if (upd.phase === "reveal" && bcHostCtl()) {
                 const cur = upd.cur != null ? upd.cur : d.cur, qi = upd.qIndex != null ? upd.qIndex : d.qIndex;
                 const q = (d.questions || [])[qi], a = q && bcSealed(q) && (bcSecrets[id] || {})[q.text];
                 if (a && !(d.shown || {})[cur + "_" + qi]) { upd["shown." + cur + "_" + qi] = String(a).split("|")[0]; bcShownSent[id + "|" + cur + "_" + qi] = 1; }
@@ -592,7 +613,7 @@ function bcActTxDone(upd) {
     bcActSeen(liveMatchesCache[openLiveId]);
 }
 document.addEventListener("click", e => {
-    if (typeof isAdmin === "undefined" || !isAdmin || !openLiveId || window.BC_REPLAY) return;
+    if (typeof isAdmin === "undefined" || !bcHostCtl() || !openLiveId || window.BC_REPLAY) return;
     const b = e.target && e.target.closest ? e.target.closest("button[onclick]") : null;
     if (!b) return;
     const m = /^\s*(\w+)/.exec(b.getAttribute("onclick") || "");
@@ -611,7 +632,7 @@ document.addEventListener("click", e => {
 const BC_UNDO_MS = 5000;
 let bcUndoNext = "", BC_UNDO = null, bcUndoTimer = 0;
 const BC_UNDO_SKIP = { v: 1, updatedAt: 1, hostSeen: 1 };
-function bcUndoArm(tag) { if (isAdmin && !window.BC_REPLAY) bcUndoNext = tag || "1"; }
+function bcUndoArm(tag) { if (bcHostCtl() && !window.BC_REPLAY) bcUndoNext = tag || "1"; }
 function bcUndoClone(x) {
     if (x === null || typeof x !== "object") return x;
     if (typeof x.toMillis === "function") return x;   /* Timestamp يبقى زي ما هو */
@@ -625,7 +646,7 @@ function bcUndoSet(id, before, v, tag) {
 }
 function bcUndoLive(d) {
     const u = BC_UNDO;
-    if (!u || !isAdmin || window.BC_REPLAY || u.id !== openLiveId || Date.now() - u.at >= BC_UNDO_MS) return null;
+    if (!u || !bcHostCtl() || window.BC_REPLAY || u.id !== openLiveId || Date.now() - u.at >= BC_UNDO_MS) return null;
     d = d || liveMatchesCache[u.id];
     return d && d.v === u.v ? u : null;
 }
@@ -729,7 +750,7 @@ async function bcOpenNext(id, skip) {
     const tmp = Object.assign({}, x, { order: (x.order || []).map((o, i) => i === x.cur && skip && o.state === "pending" ? Object.assign({}, o, { state: "skipped" }) : o) });
     const n = bcNextIndex(tmp);
     if (n === -1 || !bcBoxed(tmp.order[n]) || bcOpenedFor(id, x, n)) return;
-    if (isAdmin) { await bcLoadSecret(id, true); if (bcOpenedFor(id, x, n)) return; }
+    if (bcHostCtl()) { await bcLoadSecret(id, true); if (bcOpenedFor(id, x, n)) return; }
     try {
         const r = await answerPost({ action: "open", id, m: n }, 8000);
         if (r && Array.isArray(r.qs)) (bcOpened[id] || (bcOpened[id] = {}))[n] = { qs: r.qs, gold: r.gold || [] };
@@ -739,7 +760,7 @@ async function bcOpenNext(id, skip) {
 let bcSecretTry = {};
 function bcLoadSecret(id, force) {
     if (window.BC_REPLAY) return;
-    if (!isAdmin || bcIsReh(id) || (bcSecrets[id] && bcPlans[id])) return Promise.resolve();   /* البث الخاص: الأجوبة في وثيقته نفسها */
+    if (!bcHostCtl() || bcIsReh(id) || (bcSecrets[id] && bcPlans[id])) return Promise.resolve();   /* البث الخاص: الأجوبة في وثيقته نفسها */
     if (bcSecretTry[id] && !force) return bcSecretTry[id];
     bcSecretTry[id] = firebaseDB.collection("liveSecrets").doc(id).get().then(s => {
         if (!s.exists) { delete bcSecretTry[id]; return; }   /* لسا ما انكتبت: نجرب مرة ثانية بعدين */
@@ -764,7 +785,7 @@ const bcShownSent = {};
 function bcPublishShown(d) {
     const q = (d.questions || [])[d.qIndex];
     const k = openLiveId + "|" + d.cur + "_" + d.qIndex;
-    if (!isAdmin || !q || !bcSealed(q) || bcShownSent[k] || ((d.shown || {})[d.cur + "_" + d.qIndex])) return;
+    if (!bcHostCtl() || !q || !bcSealed(q) || bcShownSent[k] || ((d.shown || {})[d.cur + "_" + d.qIndex])) return;
     const a = (bcSecrets[openLiveId] || {})[q.text];
     if (!a) { bcRevealFetch(openLiveId); return; }
     bcShownSent[k] = 1;
@@ -775,7 +796,7 @@ const bcRevealBusy = {};
 function bcRevealFetch(id) {
     const d = liveMatchesCache[id];
     const q = d && (d.questions || [])[d.qIndex];
-    if (!isAdmin || !q || !bcSealed(q) || bcAnswerOf(d, d.qIndex)) return Promise.resolve();   /* للمنظم بس (السيرفر يرفض غيره) */
+    if (!bcHostCtl() || !q || !bcSealed(q) || bcAnswerOf(d, d.qIndex)) return Promise.resolve();   /* للمنظم بس (السيرفر يرفض غيره) */
     const k = id + "|" + d.cur + "|" + d.qIndex;
     if (!bcRevealBusy[k]) {
         bcRevealBusy[k] = answerPost({ action: "reveal", id }, 8000).then(res => {
@@ -900,7 +921,7 @@ let bcNextBusy = false;
 async function bcNext(skip) {
     const id = openLiveId;
     const d = liveMatchesCache[id];
-    if (!d || !isAdmin || bcNextBusy) return;
+    if (!d || !bcHostCtl() || bcNextBusy) return;
     if (skip && !await uiConfirm(`تخطي مواجهة ${livePlayerName(d, 1)} ضد ${livePlayerName(d, 2)}؟\nما بتنسجل لها نتيجة وتقدرون تلعبونها بعدين.`)) return;
     if (bcNextBusy) return;
     const cur = liveMatchesCache[id] || d, seen = { cur: cur.cur, scene: cur.scene };
@@ -918,14 +939,14 @@ async function bcNext(skip) {
 /* البث المجدول: يبدأ الافتتاح بضغطة المنظم بس (قبل الموعد أو بعده). العداد للعرض، وما يبدأ البث لحاله */
 async function bcGoLive() {
     const d = liveMatchesCache[openLiveId];
-    if (!d || d.status !== "scheduled" || !isAdmin) return;
+    if (!d || d.status !== "scheduled" || !bcHostCtl()) return;
     if (bcNow() < (Number(d.startAt) || 0) && !await uiConfirm("تبدأ البث الحين قبل الموعد؟")) return;
     liveTx(openLiveId, (x, now) => x.status === "scheduled" ? { status: "live", scene: "opening", sceneAt: now, startedAt: now, hostUid: currentUser.uid, hostName: (currentUserDocData && currentUserDocData.name) || x.hostName } : null)
         .catch(err => roomToast("تعذّر بدء البث: " + err.message, "alert"));
 }
 
 /* نافذة اختيار وقت البث: الحين أو موعد محدد */
-function bcAskStart(r, count, unlinked, loaded) {
+function bcAskStart(r, count, unlinked, loaded, title) {
     return new Promise(resolve => {
         const now = new Date();
         const def = new Date(now.getTime() + 30 * 60000);
@@ -935,7 +956,7 @@ function bcAskStart(r, count, unlinked, loaded) {
         box.className = "bc-ask";
         box.innerHTML = `
 <div class="bc-ask-card">
-<div class="bc-ask-t">${ic("megaphone")} بث الجولة ${escapeHTML(String(r))}</div>
+<div class="bc-ask-t">${ic("megaphone")} ${escapeHTML(title || "بث الجولة " + r)}</div>
 <div class="bc-ask-s">فيها ${count} مواجهات بتنلعب ورا بعض في بث واحد.</div>
 <div class="bc-askw-slot"></div>
 ${unlinked.length ? `<div class="bc-ask-x">
@@ -964,6 +985,7 @@ ${unlinked.length ? `<div class="bc-ask-x">
         });
         document.body.appendChild(box);
         const warn = () => {
+            if (title) return;   /* بث البطولة العامة: الأسئلة كلها جديدة من الذكاء الاصطناعي */
             const slot = box.querySelector(".bc-askw-slot");
             if (!slot) return;
             const asked = new Set(bcQHist.map(bcQKey)), have = BC_HARD.concat(roomBank || []).filter(q => q && q.text && !asked.has(bcQKey(q.text))).length, need = count * LIVE_Q_COUNT;
@@ -1013,7 +1035,7 @@ function bcHostHeartbeat(d) {
    صح ← الكشف ونقطة له. غلط ← السؤال ينتقل للثاني (ولو جرّبه الاثنين ← الكشف). وبعد الكشف المقدم يبدأ السؤال الجاي */
 function bcHostVerdict(ok) {
     const id = openLiveId, d0 = liveMatchesCache[id];
-    if (!id || !d0 || !isAdmin || d0.phase !== "answer") return;
+    if (!id || !d0 || !bcHostCtl() || d0.phase !== "answer") return;
     document.querySelectorAll(".bc-verdict button").forEach(b => { b.disabled = true; });
     bcTap(document.querySelector(".bc-verdict"), "tapped", "", 25);
     bcUndoArm("verdict");
@@ -1027,7 +1049,7 @@ function bcHostVerdict(ok) {
    المقدم يثبّت جوابه: نقطة له والكشف، حتى لو الثاني يجاوب الحين أو الكشف طلع "محد جاوب صح" */
 function bcHostLateOk(n) {
     const id = openLiveId, d0 = liveMatchesCache[id];
-    if (!id || !d0 || !isAdmin || !bcLateList(d0).includes(n)) return;
+    if (!id || !d0 || !bcHostCtl() || !bcLateList(d0).includes(n)) return;
     document.querySelectorAll(".bc-late button, .bc-verdict button").forEach(b => { b.disabled = true; });
     bcUndoArm("late");
     liveTx(id, (x, now) => {
@@ -1037,7 +1059,7 @@ function bcHostLateOk(n) {
 }
 function bcHostNextQ() {
     const id = openLiveId, d0 = liveMatchesCache[id];
-    if (!id || !d0 || !isAdmin || d0.phase !== "reveal") return;
+    if (!id || !d0 || !bcHostCtl() || d0.phase !== "reveal") return;
     document.querySelectorAll(".bc-nextq").forEach(b => { b.disabled = true; });
     /* صوت السؤال الجاي يكون جاهز عند المنظم قبل ما يبدأ (presenter.js) */
     (typeof bcWaitNextQVoice === "function" ? bcWaitNextQVoice(d0) : Promise.resolve())
@@ -1058,20 +1080,20 @@ function bcRehSkip() {
 
 /* من صفحة المتسابقين ← فقرة الترحيب */
 function bcToTalk() {
-    if (!isAdmin) return;
+    if (!bcHostCtl()) return;
     liveTx(openLiveId, (d, now) => (d.status === "live" && d.scene === "intro") ? { scene: "talk", sceneAt: now } : null)
         .catch(err => alert("تعذّر: " + err.message));
 }
 /* المنظم يضغط "ابدأ المواجهة" بعد الترحيب ← العد التنازلي ثم الأسئلة */
 function bcForceStart() {
-    if (!isAdmin) return;
+    if (!bcHostCtl()) return;
     liveTx(openLiveId, (d, now) => (d.status === "live" && (d.scene === "intro" || d.scene === "talk")) ? { scene: "countdown", deadline: now + LIVE_COUNT_MS } : null)
         .catch(err => alert("تعذّر: " + err.message));
 }
 
 async function bcEnd() {
     const d = liveMatchesCache[openLiveId];
-    if (!d || !isAdmin) return;
+    if (!d || !bcHostCtl()) return;
     const left = (d.order || []).filter(o => o.state === "pending").length;
     const q = d.status === "scheduled" ? "إلغاء البث المجدول؟"
         : (left && d.scene !== "closing" ? `إنهاء بث الجولة؟ باقي ${left} مواجهات ما تلعبت، وتقدر تبدأ لها بث ثاني بعدين.` : "إنهاء بث الجولة؟");
@@ -1109,7 +1131,7 @@ function bcDiagPush(kind, entry) {
     try {
         if (!openLiveId || !currentUser) return;
         /* المتسابقين والمنظم بس: المشاهدين ما يظهرون في اللوحة، وكتاباتهم تثقّل الوثيقة على الفاضي */
-        if (!(isAdmin || myLiveNum(liveMatchesCache[openLiveId]))) return;
+        if (!(bcHostCtl() || myLiveNum(liveMatchesCache[openLiveId]))) return;
         const k = openLiveId + "|" + kind;
         const list = (bcDiagMine[k] || []).filter(x => x && x.at !== entry.at).concat([entry]).slice(-5);
         bcDiagMine[k] = list;
@@ -1214,6 +1236,7 @@ function bcApplyResults(id) {
     if (!d || !firebaseDB || !currentUser) return;
     /* نتيجة بث التجربة ما تنكتب إلا في جدول التجربة، ونتيجة البث الحقيقي ما تنكتب في جدول التجربة، والبث الخاص ما ينكتب أبد */
     if (bcIsReh(id) || d.rehearsal || d.mini) return;   /* البث التجريبي المصغر للشرح بس */
+    if (d.pub) return bcApplyPub(id, d);
     if (!!d.trial !== !!leagueTrial) return;
     (d.order || []).forEach((o, i) => {
         if (o.state !== "done" || o.applied) return;
@@ -1435,4 +1458,137 @@ function bcBotTick(d) {
             }, true).catch(() => {});
         }
     }
+}
+
+
+/* =====================================================================
+   بث البطولات العامة (16 ديسمبر 2026، طلب محمد: "النتائج تتسجل من البث، ومافيه حضوري أو عن بعد، كلها بث صوتي")
+   منظم البطولة (publicTournaments/<الرمز>.ownerUid) يفتح البث ويقدّمه ويحكم فيه، والنتيجة تنكتب في بطولته من جهازه.
+   المعرّف round_p<الرمز> (وثيقة وحدة لكل بطولة تنعاد مع كل بث)، وقناة الصوت لحالها، وفيه pub و pubName.
+   الأسئلة جديدة من الذكاء الاصطناعي بس (الصعبة وبنك الأسئلة للبطولة الرسمية)، وبدون توقعات ولا تسجيل ولا فار.
+   في البث الواحد مواجهات الجولة الجاية بالكثير BC_PUB_MAX (5 أسئلة لكل وحدة، وحد الذكاء الاصطناعي 30 سؤال بالمرة) */
+const BC_PUB_MAX = 6;
+function bcPubId(tid) { return "round_p" + tid; }
+function bcPubAv(uid) { const u = (typeof cachedUsersData !== "undefined" && uid && cachedUsersData[uid]) || {}; const a = u.photoURL || ""; return a && a.indexOf("ui-avatars.com") === -1 ? String(a).slice(0, 400) : ""; }
+/* t = { id, name, ownerUid, phase, uids, round, items: [{ p1, p2, round, k }] } من pubtn.js (pbBcPlan) */
+async function bcStartPub(t) {
+    if (bcStartBusy) { roomToast("البث يتجهز، انتظر شوي", "hourglass"); return; }
+    bcStartBusy = true;
+    try { await bcStartPubRun(t); }
+    finally { bcStartBusy = false; bcPickFreshOnly = false; bcPrepShow(""); }
+}
+async function bcStartPubRun(t) {
+    if (!firebaseDB || !currentUser || !t || t.ownerUid !== currentUser.uid || t.phase !== "live") return;
+    if (!currentUserDocData) return roomToast("لحظة، بيانات حسابك للحين تتحمّل. جرّب بعد ثواني", "hourglass");
+    const id = bcPubId(t.id);
+    if (isLiveActive(liveMatchesCache[id])) return openLiveScreen(id);
+    const items = (t.items || []).slice(0, BC_PUB_MAX);
+    if (!items.length) return alert("ما فيه مواجهات جاهزة للبث الحين.");
+    const unlinked = [];
+    items.forEach(m => [m.p1, m.p2].forEach(n => { if (!(t.uids || {})[n] && unlinked.indexOf(n) === -1) unlinked.push(n); }));
+    const title = "بث " + bcRoundTitle({ pub: t.id, pubName: t.name, round: t.round });
+    const loaded = bcLoadQHistory().catch(() => {});
+    const choice = await bcAskStart(t.round, items.length, [], loaded, title);
+    if (!choice) return;
+    if (unlinked.length && !await uiConfirm("هالمتسابقين ما لهم حساب: " + unlinked.join("، ") + "\nما يقدرون يضغطون الجرس ولا يتكلمون. نكمّل؟", { title: "متسابق بدون حساب", ok: "كمّل", danger: false })) return;
+    bcPrepShow("الأسئلة...");
+    if (typeof bcPrewarm === "function") bcPrewarm(id);
+    const myName = (currentUserDocData && currentUserDocData.name) || currentUser.displayName || "المنظم";
+    const myAv = (currentUserDocData && currentUserDocData.photoURL) || getPlayerAvatar(myName).url;
+    let order = items.map(m => {
+        const u1 = (t.uids || {})[m.p1] || "", u2 = (t.uids || {})[m.p2] || "";
+        const o = { p1: m.p1, p2: m.p2, round: m.round, uid1: u1, uid2: u2, av1: bcPubAv(u1), av2: bcPubAv(u2), s1: 0, s2: 0, state: "pending", applied: false };
+        if (m.k) o.k = { r: m.k.r, i: m.k.i };
+        return o;
+    });
+    await loaded;
+    bcPrepShow("أسئلة جديدة من الذكاء الاصطناعي (" + Math.round(BC_AI_WAIT_MS / 1000) + " ث بالكثير)...");
+    const [aiLines, fresh] = await Promise.all([
+        typeof aiHostLines === "function" ? bcTimeout(aiHostLines(t.round, order), BC_AI_WAIT_MS, null).catch(() => null) : null,
+        bcTimeout(bcFreshQuestions(order.length * LIVE_Q_COUNT).catch(() => []), BC_AI_WAIT_MS, [])
+    ]);
+    bcFreshPool = fresh || [];
+    const fit = Math.floor(bcFreshPool.length / LIVE_Q_COUNT);
+    if (!fit) return alert("ما قدرنا نجهّز أسئلة البث (الذكاء الاصطناعي ما رد). جرّب بعد دقيقة.");
+    if (fit < order.length) {
+        if (!await uiConfirm(`الأسئلة الجاهزة تكفي ${fit} من ${order.length} مواجهات. نبدأ بها، والباقي في بث ثاني؟`, { title: "الأسئلة ما تكفي الكل", ok: "ابدأ", danger: false })) return;
+        order = order.slice(0, fit);
+    }
+    bcPrepShow("ختم الأجوبة...");
+    bcPickFreshOnly = true;
+    let secret = await bcSealRound(id, order);
+    for (let tries = 0; !secret && tries < 3 && !(bcSealErr && bcSealErr.status === 503); tries++) {
+        const again = await uiConfirm("الأجوبة ما انختمت (السيرفر ما رد أو النت ضعيف).\nلو كمّلت بدون ختم، الأجوبة تكون مكتوبة في وثيقة البث وأي أحد يقدر يقراها.", { title: "الختم ما نجح", ok: "أعد المحاولة", cancel: "كمّل بدون ختم", danger: false });
+        if (!again) break;
+        bcPrepShow("ختم الأجوبة (محاولة " + (tries + 2) + ")...");
+        secret = await bcSealRound(id, order);
+    }
+    bcPickFreshOnly = false;
+    const data = Object.assign(bcQuizReset(), {
+        aiLines: aiLines || null,
+        type: "round", pub: t.id, pubName: String(t.name || "").slice(0, 50), trial: 0, round: t.round,
+        status: choice.at ? "scheduled" : "live", scene: choice.at ? "waiting" : "opening", cur: -1, order: order,
+        startAt: choice.at || bcNow(),
+        hostUid: currentUser.uid, hostName: myName, hostAv: myAv,
+        questions: [], usedQ: [], sceneAt: bcNow(), hostSeen: bcNow(), v: 1,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    bcPrepShow("فتح البث...");
+    try {
+        const wrote = await firebaseDB.runTransaction(async tx => {
+            const snap = await tx.get(liveRef(id));
+            if (snap.exists && isLiveActive(snap.data())) return false;
+            tx.set(liveRef(id), data);
+            if (secret && secret.boxes) tx.set(liveBoxesRef(id), { boxes: secret.boxes, at: bcNow() });
+            return true;
+        });
+        if (secret && wrote) bcSaveSecret(id, secret);
+        openLiveScreen(id);
+    } catch (err) {
+        console.log(err);
+        alert("تعذّر بدء البث: " + (err.code === "permission-denied" ? "ما عندك صلاحية تبث هالبطولة" : err.message));
+    }
+}
+/* نتيجة كل مواجهة انتهت في بث البطولة العامة تنكتب في البطولة (جهاز منظمها بس، والقواعد: صاحب البطولة) */
+function bcApplyPub(id, d) {
+    if (!amBcHost(d) || window.BC_REPLAY) return;
+    (d.order || []).forEach((o, i) => {
+        if (o.state !== "done" || o.applied) return;
+        const key = id + "#" + i;
+        if (liveApplyTried[key] && bcNow() - liveApplyTried[key] < 15000) return;
+        liveApplyTried[key] = bcNow();
+        const tRef = firebaseDB.collection("publicTournaments").doc(d.pub);
+        firebaseDB.runTransaction(async tx => {
+            const s = await tx.get(tRef);
+            const ls = await tx.get(liveRef(id));
+            if (!ls.exists) return;
+            const order = (ls.data().order || []).map(x => Object.assign({}, x));
+            const it = order[i];
+            if (!it || it.state !== "done" || it.applied) return;
+            const T = s.exists ? s.data() : null, now = Date.now();
+            const s1 = String(it.s1 || 0), s2 = String(it.s2 || 0);
+            if (T && T.phase === "live") {
+                if (it.k && Array.isArray(T.ko)) {
+                    const ko = T.ko.map(x => Object.assign({}, x));
+                    const tie = ko.find(x => x.r === it.k.r && x.i === it.k.i);
+                    if (tie && tie.a === it.p1 && tie.b === it.p2 && (tie.sa === "" || tie.sa == null)) {
+                        tie.sa = s1; tie.sb = s2; tie.pa = ""; tie.pb = ""; tie.t = now;
+                        koRecalc(ko);
+                        tx.update(tRef, { ko: ko, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    }
+                } else if (!it.k && Array.isArray(T.matches)) {
+                    const arr = T.matches.map(x => Object.assign({}, x));
+                    const idx = arr.findIndex(x => String(x.round) === String(it.round) && x.p1 === it.p1 && x.p2 === it.p2 && (x.s1 === "" || x.s2 === "" || x.s1 == null));
+                    if (idx !== -1) {
+                        arr[idx].s1 = s1; arr[idx].s2 = s2; arr[idx].t = now;
+                        tx.update(tRef, { matches: arr, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    }
+                }
+            }
+            delete it.qa; delete it.pt;
+            it.applied = true;
+            tx.update(liveRef(id), { order: order });
+        }).then(() => { delete liveApplyTried[key]; })   /* نفس الوثيقة تنعاد في البث الجاي، فالمكان يتفضى */
+          .catch(err => console.log("نتيجة البطولة العامة:", err && err.code));
+    });
 }

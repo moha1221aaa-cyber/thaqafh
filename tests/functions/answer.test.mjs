@@ -12,7 +12,7 @@ const env = { AGORA_APP_CERTIFICATE: "0123456789abcdef0123456789abcdef", AI: { r
     return { response: '{"ok":false}' };
 } } };
 const ID = "round_7";
-let DOC = null, BOXES = null;
+let DOC = null, BOXES = null, DID = ID;
 /* وثيقة Firestore REST من object عادي */
 const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === "string" ? { stringValue: v } : typeof v === "boolean" ? { booleanValue: v }
     : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
@@ -20,8 +20,8 @@ const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v 
 let reads = 0;
 auth.routes.push({ match: u => u.startsWith("https://firestore.googleapis.com/"), handle: async u => {
     reads++;
-    if (BOXES && u.includes("/liveBoxes/" + ID + "?")) return new Response(JSON.stringify({ fields: enc(BOXES).mapValue.fields }));
-    if (!DOC || !u.includes("/liveMatches/" + ID + "?")) return new Response("{}", { status: 404 });
+    if (BOXES && u.includes("/liveBoxes/" + DID + "?")) return new Response(JSON.stringify({ fields: enc(BOXES).mapValue.fields }));
+    if (!DOC || !u.includes("/liveMatches/" + DID + "?")) return new Response("{}", { status: 404 });
     return new Response(JSON.stringify({ fields: enc(DOC).mapValue.fields }));
 } });
 const post = async (body, tok) => runFn(onRequestPost, (new Request("https://thaqafah.pages.dev/answer", { method: "POST",
@@ -93,6 +93,26 @@ j = await (await post({ action: "open", id: ID, m: 1 }, admin)).json();
 check("open: box from liveBoxes doc", j.qs && j.qs[0].text === "م2 سؤال", j);
 BOXES = null;
 check("open: boxed but no boxes doc → 404", (await post({ action: "open", id: ID, m: 1 }, admin)).status === 404);
+
+/* --- بث البطولة العامة: round_p<الرمز>، منظمها (hostUid) يختم ويفتح ويكشف --- */
+const PID = "round_pPUBT2345";
+DID = PID;
+const ps = await post({ action: "seal", id: PID, items: [{ text: "سؤال عام", answer: "جواب|ثاني" }] }, p1);
+const psj = await ps.json();
+check("pub seal: any signed-in organizer (200)", ps.status === 200 && psj.items && psj.items.length === 1, ps.status);
+check("pub seal: bad id refused for a player (403)", (await post({ action: "seal", id: "round_pabc", items: [{ text: "س", answer: "ج" }] }, p1)).status === 403);
+check("pub seal: guest refused (401)", (await post({ action: "seal", id: PID, items: [] })).status === 401);
+const pbox = (await (await post({ action: "seal", id: PID, boxes: [JSON.stringify({ qs: [{ text: "ع1", seal: "x" }], gold: [] })] }, p1)).json()).boxes;
+DOC = { type: "round", status: "live", scene: "playing", phase: "reveal", cur: 0, qIndex: 0, pub: "PUBT2345", hostUid: "u_p1",
+    order: [{ p1: "سعد", p2: "فهد", uid1: "u_x", uid2: "u_p2", state: "pending", box: pbox[0] }], questions: psj.items.map(x => ({ text: x.text, seal: x.seal })) };
+check("pub open: host opens the box", ((await (await post({ action: "open", id: PID, m: 0 }, p1)).json()).qs || [{}])[0].text === "ع1");
+check("pub open: player refused (403)", (await post({ action: "open", id: PID, m: 0 }, p2)).status === 403);
+j = await (await post({ action: "reveal", id: PID }, p1)).json();
+check("pub reveal: host gets the answers", j.answers && j.answers["0"] === "جواب", j);
+check("pub reveal: player refused (403)", (await post({ action: "reveal", id: PID }, p2)).status === 403);
+DOC = Object.assign({}, DOC, { pub: "" });
+check("pub reveal: no pub field → refused (403)", (await post({ action: "reveal", id: PID }, p1)).status === 403);
+DID = ID;
 
 check("bad origin refused", (await onRequestPost(ctxFor(new Request("https://thaqafah.pages.dev/answer", { method: "POST", headers: { Origin: "https://evil.example" }, body: "{}" }), env))).status === 403);
 auth.restore(); done();

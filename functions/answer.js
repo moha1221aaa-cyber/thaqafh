@@ -19,6 +19,9 @@ import { clip } from "../lib/grading.js";
 const ADMIN_EMAIL = "moha1221aaa@gmail.com"; /* نفسه في js/app.js و firestore.rules */
 const LIMIT = { seal: 10, grade: 30, reveal: 90, open: 20 };
 const ID_RE = /^round_[A-Za-z0-9_-]{1,40}$/;
+/* بث البطولة العامة (16 ديسمبر 2026): round_p<رمز البطولة>، ومنظمها (hostUid في وثيقة البث) هو اللي يقدّمه */
+const PUB_RE = /^round_p[A-Z0-9]{8}$/;
+const isAdminUser = user => !!user && String(user.email || "").toLowerCase() === ADMIN_EMAIL;
 
 const json = (status, obj, extra) => new Response(JSON.stringify(obj), {
   status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, extra || {})
@@ -38,7 +41,9 @@ const liveDoc = (id, f) => readPublicDoc("room/main/liveMatches/" + id, f);
 
 /* ===== seal ===== */
 async function doSeal(env, b, user) {
-  if (!user || String(user.email || "").toLowerCase() !== ADMIN_EMAIL) return json(403, { error: "للمنظم بس" });
+  /* بث البطولة العامة: أي مسجّل يختم لبثه (الختم يشفّر اللي يرسله هو بس ويربطه بالمعرّف، وما يكشف شي)،
+     والصناديق ما يكتبها في البث إلا منظم البطولة (القواعد)، والفتح والكشف لمنظمها بس (تحت) */
+  if (!user || !(isAdminUser(user) || PUB_RE.test(String(b.id || "")))) return json(403, { error: "للمنظم بس" });
   const key = await sealKey(env);
   if (!key) return json(503, { error: "الختم مو مضبوط في السيرفر" });
   if (!ID_RE.test(String(b.id || ""))) return json(400, { error: "bad id" });
@@ -70,7 +75,7 @@ async function doOpen(env, b, user) {
   const order = Array.isArray(d.order) ? d.order : [];
   const it = order[m];
   if (!it || !(it.box || it.boxed)) return json(404, { error: "ما فيه صندوق" });
-  if (String(user.email || "").toLowerCase() !== ADMIN_EMAIL) return json(403, { error: "للمنظم بس" });
+  if (!(isAdminUser(user) || (PUB_RE.test(id) && d.pub && d.hostUid === user.uid))) return json(403, { error: "للمنظم بس" });
   const key = await sealKey(env);
   /* الصناديق في room/main/liveBoxes/<id> (وثيقة البث فيها boxed بس)، والوثائق القديمة فيها box نفسه */
   let sealed = it.box;
@@ -84,11 +89,13 @@ async function doOpen(env, b, user) {
 
 /* ===== reveal ===== */
 async function doReveal(context, env, b, user) {
-  if (!user || String(user.email || "").toLowerCase() !== ADMIN_EMAIL) return json(403, { error: "للمنظم بس" });
+  if (!user) return json(403, { error: "للمنظم بس" });
   const id = String(b.id || "");
   if (!ID_RE.test(id)) return json(400, { error: "bad id" });
+  if (!isAdminUser(user) && !PUB_RE.test(id)) return json(403, { error: "للمنظم بس" });
   const d = await liveDoc(id);
   if (!d) return json(404, { error: "ما فيه بث" });
+  if (!isAdminUser(user) && !(d.pub && d.hostUid === user.uid)) return json(403, { error: "للمنظم بس" });
   const qs = Array.isArray(d.questions) ? d.questions : [];
   const qi = Number(d.qIndex) || 0;
   /* السؤال الحالي ينكشف بعد مرحلة الكشف أو نهاية المواجهة، واللي قبله منكشف أصلاً */

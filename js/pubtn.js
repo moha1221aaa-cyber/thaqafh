@@ -2,15 +2,14 @@
    - أي حساب مسجّل ينظم بطولة عامة (publicTournaments/<رمز 8 أحرف>)، وتطلع للكل في تبويب البطولات.
    - المراحل: reg (تنتظر متسابقين: أي حساب يسجّل نفسه لين يكتمل العدد) ← live (المنظم بدأها، والقرعة انسوت) ← ended (البطل).
    - الأنظمة: دوري، مجموعات ثم إقصاء، إقصاء مباشر. والمنظم يختار من قوالب جاهزة أو يخصص كل شي (العدد، الذهاب والإياب، النقاط،
-     الموعد، حضوري أو عن بعد، الجائزة، القوانين).
-   - النتايج يدخلها المنظم بس.
-   - الموسم: ترتيب الحسابات من البطولات العامة بس (فوز 3، تعادل 1، لقب 5)، وترتيب البطولة الرسمية لحاله لو تنظمت. */
+     الموعد، الجائزة، القوانين).
+   - كل المواجهات تنلعب في بث صوتي يقدّمه المنظم (bcStartPub في engine.js)، والنتيجة تنكتب من البث (bcApplyPub)، ما فيه إدخال يدوي.
+   - الموسم شهري: نسبة فوز المتسابقين، وعدد مواجهات بطولات المنظمين واكتمالها (pbMonth)، وترتيب البطولة الرسمية لحاله لو تنظمت. */
 
 const PB_C = "publicTournaments";
 const PB_MAX_ACTIVE = 5;
 const PB_FMT = { league: "دوري", groups: "مجموعات ثم إقصاء", cup: "إقصاء مباشر" };
 const PB_FMT_IC = { league: "list", groups: "grid", cup: "crown" };
-const PB_MODE = { online: "عن بعد", live: "حضوري" };
 const PB_SEASON = { w: 3, d: 1, t: 5 };
 const PB_TPL = [
     { k: "quick", t: "تحدّي سريع", emoji: "⚡", fmt: "cup", max: 4, gcount: 1, double: false, color: "red" },
@@ -127,8 +126,6 @@ function pbOfficialRows() {
    المتسابق: كل مشاركة (بطولة بدأت هالشهر وهو فيها) ونتايج مواجهاته اللي انلعبت هالشهر ولقبه.
    المنظم: المواجهات اللي انلعبت في بطولاته هالشهر، والبطولات اللي بدأت له هالشهر.
    وقت كل نتيجة في m.t (pbSave)، واللي بدون وقت ياخذ وقت نهاية البطولة أو بدايتها. الشهر بتوقيت الرياض. */
-const PB_MP = { tn: 2, w: 3, d: 1, t: 5 };       /* المتسابقين */
-const PB_MO = { m: 1, tn: 5 };                   /* المنظمين */
 function pbMonthKey(ms) { return ms ? new Date(ms + 3 * 3600000).toISOString().slice(0, 7) : ""; }
 function pbMonthNow() { return pbMonthKey(Date.now()); }
 function pbMonthName(k) {
@@ -141,21 +138,28 @@ function pbDaysLeft() {
     return Math.max(1, Math.ceil((end - now) / 86400000));
 }
 let pbMonthCache = {};
+/* الموسم الشهري (تعديل 16 ديسمبر 2026، محمد: "ماتكون نقاط بل نسبة"):
+   المتسابق: نسبة الفوز = (الفوز + نص التعادل) ÷ مواجهاته هالشهر، ويدخل الترتيب من PB_MIN_GP مواجهات، والتساوي يفصله الأكثر مواجهات.
+   المنظم: عدد المواجهات اللي انلعبت هالشهر في بطولاته، والتساوي تفصله نسبة اكتمال بطولاته (اللي انلعب ÷ كل مواجهاتها). */
+const PB_MIN_GP = 3;
+function pbPct(x) { return x.gp ? Math.round((x.w + x.d / 2) * 100 / x.gp) : 0; }
 function pbMonth(key) {
     if (pbMonthCache[key]) return pbMonthCache[key];
     const P = {}, O = {};
     const pr = (uid, n) => P[uid] || (P[uid] = { uid: uid, n: n || "متسابق", tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0, p: 0 });
-    const or = (uid, n) => O[uid] || (O[uid] = { uid: uid, n: n || "منظم", tn: 0, m: 0, p: 0 });
+    const or = (uid, n) => O[uid] || (O[uid] = { uid: uid, n: n || "منظم", tn: 0, m: 0, done: 0, tot: 0, cp: 0, p: 0 });
     pbAll.forEach(t => {
         if (t.phase === "reg" || !t.ownerUid) return;
         const start = t.started || t.created || t.at, fb = t.ended || start || t.at;
         const uids = t.uids || {};
-        if (pbMonthKey(start) === key) {
+        let active = pbMonthKey(start) === key;
+        if (active) {
             Object.keys(uids).forEach(n => { pr(uids[n], n).tn++; });
             or(t.ownerUid, t.ownerName).tn++;
         }
         const res = (a, b, r, at) => {
             if (pbMonthKey(at || fb) !== key) return;
+            active = true;
             or(t.ownerUid, t.ownerName).m++;
             const ua = uids[a], ub = uids[b];
             if (ua) { const x = pr(ua, a); x.gp++; if (r > 0) x.w++; else if (r < 0) x.l++; else x.d++; }
@@ -166,26 +170,25 @@ function pbMonth(key) {
             const a = Number(m.s1), b = Number(m.s2);
             if (!isNaN(a) && !isNaN(b)) res(m.p1, m.p2, a - b, m.t);
         });
+        /* الإقصاء: النتيجة نفسها (التعادل اللي حسمه المنظم ينحسب تعادل) */
         (t.ko || []).forEach(k => {
-            if (k.bye || !k.a || !k.b) return;
-            const w = koWinner(k);
-            if (w) res(k.a, k.b, w === k.a ? 1 : -1, k.t);
+            if (k.bye || !k.a || !k.b || k.sa === "" || k.sa == null || k.sb === "" || k.sb == null) return;
+            const a = Number(k.sa), b = Number(k.sb);
+            if (!isNaN(a) && !isNaN(b)) res(k.a, k.b, a - b, k.t);
         });
         if (t.phase === "ended" && t.champ && t.champ.uid && pbMonthKey(t.ended || t.at) === key) pr(t.champ.uid, t.champ.n).t++;
+        if (active) { const o = or(t.ownerUid, t.ownerName); o.done += pbPlayed(t); o.tot += pbTotal(t); }
     });
-    const fin = (R, pts, sort) => {
-        const list = Object.keys(R).map(k => R[k]);
-        list.forEach(x => { x.n = pbUserName(x.uid, x.n); x.p = pts(x); });
-        list.sort((a, b) => b.p - a.p || sort(a, b) || a.n.localeCompare(b.n, "ar"));
-        list.forEach((x, i) => { x.rank = i + 1; });
-        return list.filter(x => x.p > 0);
-    };
-    const out = {
-        players: fin(P, x => x.tn * PB_MP.tn + x.w * PB_MP.w + x.d * PB_MP.d + x.t * PB_MP.t, (a, b) => b.w - a.w || b.tn - a.tn),
-        orgs: fin(O, x => x.m * PB_MO.m + x.tn * PB_MO.tn, (a, b) => b.m - a.m || b.tn - a.tn)
-    };
-    out.players.forEach((x, i) => { x.rank = i + 1; });
-    out.orgs.forEach((x, i) => { x.rank = i + 1; });
+    const players = Object.keys(P).map(k => P[k]).filter(x => x.gp > 0);
+    players.forEach(x => { x.n = pbUserName(x.uid, x.n); x.p = pbPct(x); x.ok = x.gp >= PB_MIN_GP; });
+    players.sort((a, b) => (b.ok - a.ok) || b.p - a.p || b.gp - a.gp || b.w - a.w || a.n.localeCompare(b.n, "ar"));
+    let rk = 0;
+    players.forEach(x => { x.rank = x.ok ? ++rk : 0; });
+    const orgs = Object.keys(O).map(k => O[k]).filter(x => x.m > 0);
+    orgs.forEach(x => { x.n = pbUserName(x.uid, x.n); x.p = x.m; x.cp = x.tot ? Math.round(x.done * 100 / x.tot) : 0; });
+    orgs.sort((a, b) => b.m - a.m || b.cp - a.cp || b.tn - a.tn || a.n.localeCompare(b.n, "ar"));
+    orgs.forEach((x, i) => { x.rank = i + 1; });
+    const out = { players, orgs, ranked: players.filter(x => x.ok) };
     pbMonthCache[key] = out;
     return out;
 }
@@ -204,24 +207,24 @@ function pbMonths() {
 function pbMyMonth(uid, key) {
     const m = pbMonth(key || pbMonthNow());
     return {
-        p: m.players.find(x => x.uid === uid) || { rank: 0, p: 0, tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0 },
-        o: m.orgs.find(x => x.uid === uid) || { rank: 0, p: 0, tn: 0, m: 0 }
+        p: m.players.find(x => x.uid === uid) || { rank: 0, p: 0, tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0, ok: false },
+        o: m.orgs.find(x => x.uid === uid) || { rank: 0, p: 0, tn: 0, m: 0, cp: 0, done: 0, tot: 0 }
     };
 }
 
-/* زر الموسم في الرئيسية: أول 3 متسابقين هالشهر */
+/* زر الموسم في الرئيسية: أول 3 متسابقين هالشهر (بنسبة الفوز) */
 function renderHomeSeason() {
     const box = document.getElementById("homeSeason");
     if (!box) return;
-    const key = pbMonthNow(), m = pbMonth(key), top = m.players.slice(0, 3);
+    const key = pbMonthNow(), m = pbMonth(key), top = m.ranked.slice(0, 3);
     const me = currentUser ? m.players.find(x => x.uid === currentUser.uid) : null;
     const medal = ["🥇", "🥈", "🥉"];
     box.innerHTML = `
 <button type="button" class="hs-card" onclick="seasonOpen()">
 <span class="hs-h"><span class="hs-ic">${ic("trophy")}</span><span class="hs-t"><b>موسم ${escapeHTML(pbMonthName(key))}</b><small>ينتهي بعد ${pbDaysLeft()} يوم</small></span><span class="hs-go">الترتيب${ic("chevron-left")}</span></span>
-${top.length ? `<span class="hs-top">${top.map((x, i) => `<span class="hs-row${me && me.uid === x.uid ? " me" : ""}"><em>${medal[i]}</em><img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt=""><b>${escapeHTML(x.n)}</b><i><bdi dir="ltr">${x.p}</bdi> نقطة</i></span>`).join("")}</span>
-${me && me.rank > 3 ? `<span class="hs-me">مركزك <b>#${me.rank}</b> · <bdi dir="ltr">${me.p}</bdi> نقطة</span>` : ""}`
-        : `<span class="hs-empty">${pbLoaded ? "الصدارة فاضية هالشهر: شارك في بطولة وخذ مكانك" : "جاري التحميل"}</span>`}
+${top.length ? `<span class="hs-top">${top.map((x, i) => `<span class="hs-row${me && me.uid === x.uid ? " me" : ""}"><em>${medal[i]}</em><img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt=""><b>${escapeHTML(x.n)}</b><i><bdi dir="ltr">${x.p}%</bdi> · <bdi dir="ltr">${x.gp}</bdi> مواجهة</i></span>`).join("")}</span>
+${me && me.rank > 3 ? `<span class="hs-me">مركزك <b>#${me.rank}</b> · <bdi dir="ltr">${me.p}%</bdi></span>` : me && !me.ok ? `<span class="hs-me">العب <b>${PB_MIN_GP - me.gp}</b> ${PB_MIN_GP - me.gp === 1 ? "مواجهة" : "مواجهات"} وتدخل الترتيب</span>` : ""}`
+        : `<span class="hs-empty">${pbLoaded ? `الصدارة فاضية هالشهر: العب ${PB_MIN_GP} مواجهات وخذ مكانك` : "جاري التحميل"}</span>`}
 </button>`;
 }
 
@@ -249,7 +252,7 @@ function renderSeasonTab() {
     if (seasonTab === "pub") seasonTab = "players";
     const me = currentUser ? currentUser.uid : "";
     const rows = seasonTab === "off" ? off : seasonTab === "orgs" ? m.orgs : m.players;
-    const champ = !cur && m.players[0];
+    const champ = !cur && m.ranked[0];
     const hero = `
 <div class="ss-hero">
 <button type="button" class="ss-nav" onclick="seasonShift(-1)" ${idx >= ms.length - 1 || seasonTab === "off" ? "disabled" : ""} aria-label="الشهر اللي قبل">${ic("chevron-right")}</button>
@@ -262,24 +265,28 @@ function renderSeasonTab() {
 <button type="button" class="${seasonTab === "orgs" ? "active" : ""}" onclick="seasonSetTab('orgs')">${ic("crown")} المنظمين</button>
 ${off.length ? `<button type="button" class="${seasonTab === "off" ? "active" : ""}" onclick="seasonSetTab('off')">${ic("trophy")} الرسمية</button>` : ""}
 </div>`;
-    const sub = x => seasonTab === "orgs" ? `<bdi dir="ltr">${x.tn}</bdi> بطولة · <bdi dir="ltr">${x.m}</bdi> مواجهة انلعبت`
-        : seasonTab === "off" ? `<bdi dir="ltr">${x.w}</bdi> فوز · <bdi dir="ltr">${x.d}</bdi> تعادل · <bdi dir="ltr">${x.l}</bdi> خسارة`
-        : `<bdi dir="ltr">${x.tn}</bdi> مشاركة · <bdi dir="ltr">${x.w}</bdi> فوز${x.d ? ` · <bdi dir="ltr">${x.d}</bdi> تعادل` : ""}${x.t ? ` · ${ic("crown")}<bdi dir="ltr">${x.t}</bdi>` : ""}`;
-    const foot = seasonTab === "orgs" ? `كل مواجهة تنلعب في بطولاتك ${PB_MO.m} · كل بطولة تبدأ ${PB_MO.tn}`
-        : seasonTab === "off" ? "ترتيب البطولة الرسمية" : `المشاركة ${PB_MP.tn} · الفوز ${PB_MP.w} · التعادل ${PB_MP.d} · اللقب ${PB_MP.t}`;
+    const B = v => `<bdi dir="ltr">${v}</bdi>`;
+    const sub = x => seasonTab === "orgs" ? `${B(x.tn || 0)} بطولة · اكتمال ${B(x.cp + "%")}`
+        : `${B(x.gp)} مواجهة · ${B(x.w)} فوز · ${B(x.d)} تعادل · ${B(x.l)} خسارة`;
+    /* القيمة الكبيرة: نسبة الفوز للمتسابقين، وعدد المواجهات للمنظمين، والنقاط للرسمية */
+    const val = x => seasonTab === "orgs" ? [x.m, "مواجهة"] : seasonTab === "off" ? [x.p, "نقطة"] : [x.p + "%", x.ok ? "فوز" : "أقل من " + PB_MIN_GP];
+    const foot = seasonTab === "orgs" ? "الترتيب بعدد المواجهات اللي انلعبت في بطولاتك هالشهر، والتساوي تفصله نسبة اكتمالها"
+        : seasonTab === "off" ? "ترتيب البطولة الرسمية" : `نسبة الفوز = الفوز + نص التعادل من مواجهاتك هالشهر، وتدخل الترتيب بعد ${PB_MIN_GP} مواجهات`;
     const mine = seasonTab === "off" ? null : rows.find(x => x.uid && x.uid === me);
-    const podium = rows.slice(0, 3), order = [1, 0, 2].filter(i => podium[i]);
+    const ranked = seasonTab === "players" ? m.ranked : rows;
+    const podium = ranked.slice(0, 3), order = [1, 0, 2].filter(i => podium[i]);
     const empty = `<div class="pf-card pf-empty">${ic(seasonTab === "orgs" ? "crown" : "trophy")}<b>${seasonTab === "orgs" ? "ما فيه منظمين هالشهر للحين" : "الصدارة فاضية"}</b>
 <span>${seasonTab === "orgs" ? "نظّم بطولة عامة وخلها تنلعب، وتطلع هنا" : "شارك في بطولة عامة واكسب مواجهاتك"}</span>
 ${cur ? `<button type="button" onclick="acGoTournaments(${seasonTab === "orgs"})">${seasonTab === "orgs" ? "نظّم بطولة" : "تصفّح البطولات"}</button>` : ""}</div>`;
     box.innerHTML = hero + seg + (!rows.length ? empty : `
-${mine && mine.rank > 3 ? `<div class="ss-mine">${ic("user")}<span>مركزك <b>#${mine.rank}</b> · <bdi dir="ltr">${mine.p}</bdi> نقطة</span></div>` : ""}
+${mine && mine.rank > 3 ? `<div class="ss-mine">${ic("user")}<span>مركزك <b>#${mine.rank}</b> · ${B(val(mine)[0])} ${val(mine)[1]}</span></div>`
+    : mine && seasonTab === "players" && !mine.ok ? `<div class="ss-mine">${ic("user")}<span>العب <b>${PB_MIN_GP - mine.gp}</b> ${PB_MIN_GP - mine.gp === 1 ? "مواجهة" : "مواجهات"} زيادة وتدخل الترتيب</span></div>` : ""}
 <div class="ss-podium">${order.map(i => { const x = podium[i]; return `<div class="ss-pod p${i + 1}${x.uid && x.uid === me ? " me" : ""}">
-<img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt=""><b>${escapeHTML(x.n)}</b><span><bdi dir="ltr">${x.p}</bdi> نقطة</span><i>${i + 1}</i></div>`; }).join("")}</div>
-<div class="ss-list">${rows.map(x => `<div class="ss-row${x.uid && x.uid === me ? " me" : ""}">
-<span class="ss-rk">${x.rank}</span><img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt="">
-<span class="ss-b"><b>${escapeHTML(x.n)}</b><small>${sub(x)}</small></span>
-<span class="ss-p"><b>${x.p}</b><small>نقطة</small></span></div>`).join("")}</div>`) + `
+<img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt=""><b>${escapeHTML(x.n)}</b><span>${B(val(x)[0])} ${val(x)[1]}</span><i>${i + 1}</i></div>`; }).join("")}</div>
+<div class="ss-list">${rows.map(x => `<div class="ss-row${x.uid && x.uid === me ? " me" : ""}${seasonTab === "players" && !x.ok ? " un" : ""}">
+<span class="ss-rk">${x.rank || "—"}</span><img loading="lazy" decoding="async" src="${safeSrc(pbAvatar(x.uid, x.n))}" alt="">
+<span class="ss-b"><b>${escapeHTML(x.n)}</b><small>${seasonTab === "off" ? `${B(x.w)} فوز · ${B(x.d)} تعادل · ${B(x.l)} خسارة` : sub(x)}</small></span>
+<span class="ss-p"><b>${B(val(x)[0])}</b><small>${val(x)[1]}</small></span></div>`).join("")}</div>`) + `
 <p class="sp-foot ss-foot">${foot}</p>`;
 }
 
@@ -369,7 +376,8 @@ function pbCtx() {
     return {
         kind: "public", players: pbDoc.players, matches: pbDoc.hm, links: pbDoc.uids, groups: pbDoc.groups, pts: pbDoc.pts,
         ko: pbDoc.ko, saveKo: ko => { pbDoc.ko = ko; pbSave(); },
-        canEdit: pbIsOwner() && pbDoc.phase === "live", save: pbSave,
+        /* النتائج تنكتب من البث بس (bcApplyPub)، والمنظم يبدأ الأدوار الإقصائية ويحسم التعادل في الكأس */
+        canEdit: false, canKo: pbIsOwner() && pbDoc.phase === "live", save: pbSave,
         live: false, profile: false, title: pbDoc.name, empty: "ما فيه متسابقين"
     };
 }
@@ -432,12 +440,67 @@ function pbBannerHTML() {
     const chips = [`${ic(PB_FMT_IC[t.fmt])} ${PB_FMT[t.fmt]}${t.fmt === "groups" ? ` (${t.gcount})` : ""}`, `${ic("users")} <bdi dir="ltr">${t.max}</bdi> متسابق`];
     if (t.fmt !== "cup") chips.push(`${ic("ball")} ${t.double ? "ذهاب وإياب" : "مواجهة وحدة"}`);
     if (t.fmt !== "cup" && tnPtsKey(t.pts) !== "3-1-0") chips.push(`${ic("chart")} <bdi dir="ltr">${t.pts.w}·${t.pts.d}·${t.pts.l}</bdi>`);
-    chips.push(`${ic(t.mode === "live" ? "flag" : "globe")} ${PB_MODE[t.mode]}`);
     if (t.startAt) chips.push(`${ic("calendar")} ${escapeHTML(pbDateText(t.startAt))}`);
     if (t.prize) chips.push(`${ic("gift")} ${escapeHTML(t.prize)}`);
     bits.push(`<div class="tn-chips">${chips.map(c => `<span>${c}</span>`).join("")}</div>`);
     if (t.rules) bits.push(`<details class="pb-rules"><summary>${ic("list")} القوانين</summary><p>${escapeHTML(t.rules)}</p></details>`);
-    return `<div class="tn-banner">${bits.join("")}</div>`;
+    return `<div class="tn-banner">${bits.join("")}</div>` + pbBcHTML();
+}
+
+/* ===== البث (16 ديسمبر 2026): كل مواجهات البطولة العامة تنلعب في بث صوتي يقدّمه منظمها، والنتيجة تنكتب من البث ===== */
+function pbBcLive(t) { const d = typeof liveMatchesCache !== "undefined" ? liveMatchesCache[bcPubId(t.id)] : null; return d && isLiveActive(d) ? d : null; }
+/* المواجهات الجاهزة للبث: أول جولة فيها مواجهات ما انلعبت، وبعد الدوري أو المجموعات الأدوار الإقصائية (الطرفين معروفين) */
+function pbBcPlan(t) {
+    const raw = t.rawMatches || [], items = [];
+    const open = raw.filter(m => m && m.p1 && m.p2 && (m.s1 === "" || m.s2 === "" || m.s1 == null || m.s2 == null));
+    let round = "";
+    if (open.length) {
+        const r = Math.min.apply(null, open.map(m => Number(m.round) || 0));
+        open.filter(m => (Number(m.round) || 0) === r).forEach(m => items.push({ p1: m.p1, p2: m.p2, round: m.round }));
+        round = String(r);
+    } else if (Array.isArray(t.rawKo) && t.rawKo.length) {
+        const ready = t.rawKo.filter(k => !k.bye && k.a && k.b && (k.sa === "" || k.sa == null));
+        if (ready.length) {
+            const r = Math.min.apply(null, ready.map(k => k.r));
+            const inR = t.rawKo.filter(k => k.r === r);
+            round = koRoundName(inR.length);
+            ready.filter(k => k.r === r).forEach(k => items.push({ p1: k.a, p2: k.b, round: round, k: { r: k.r, i: k.i } }));
+        }
+    }
+    return { id: t.id, name: t.name, ownerUid: t.ownerUid, phase: t.phase, uids: t.uids || {}, round: round, items: items };
+}
+/* تعادل في مواجهة إقصاء انلعبت في البث: المنظم يختار المتأهل (الإقصاء ما فيه تعادل) */
+function pbKoDraws(t) { return (t.rawKo || []).filter(k => !k.bye && k.a && k.b && k.sa !== "" && k.sa != null && String(k.sa) === String(k.sb) && !koWinner(k)); }
+function pbBcHTML() {
+    const t = pbDoc;
+    if (!t || t.phase !== "live") return "";
+    const live = pbBcLive(t), mine = pbIsOwner(), out = [];
+    if (live) {
+        const o = bcCur(live);
+        out.push(`<button type="button" class="pb-bc on" onclick="openLiveScreen(${jsArg(bcPubId(t.id))})"><span class="dot"></span><span><b>${live.status === "scheduled" ? "البث يبدأ الساعة " + escapeHTML(bcTimeLabel(live.startAt || 0)) : "البث مباشر"}</b><small>${o && bcInMatch(live) ? escapeHTML(o.p1 + " ضد " + o.p2) : escapeHTML(bcRoundTitle(live))}</small></span><em>${ic("volume-2")} ${mine ? "ادخل" : "استمع"}</em></button>`);
+    } else if (mine) {
+        const plan = pbBcPlan(t), n = Math.min(plan.items.length, BC_PUB_MAX);
+        if (n) out.push(`<button type="button" class="pb-bc go" onclick="pbStartBc()"><span class="pb-bc-ic">${ic("megaphone")}</span><span><b>ابدأ بث ${escapeHTML(/^\d+$/.test(plan.round) ? "الجولة " + plan.round : plan.round)}</b><small>${n} ${n === 1 ? "مواجهة" : "مواجهات"} في بث صوتي، والنتايج تنكتب لحالها</small></span></button>`);
+    }
+    if (mine) pbKoDraws(t).forEach(k => out.push(`<div class="pb-draw"><span>${ic("alert")} تعادل <b>${escapeHTML(k.a)}</b> و<b>${escapeHTML(k.b)}</b> <bdi dir="ltr">${escapeHTML(String(k.sa))}-${escapeHTML(String(k.sb))}</bdi>: مين يتأهل؟</span>
+<div><button type="button" onclick="pbKoPick(${k.r},${k.i},1)">${escapeHTML(k.a)}</button><button type="button" onclick="pbKoPick(${k.r},${k.i},2)">${escapeHTML(k.b)}</button></div></div>`));
+    return out.length ? `<div class="pb-bcs">${out.join("")}</div>` : "";
+}
+/* حالة البث تغيّرت (بدأ أو خلص): صفحة البطولة المفتوحة ترسم زر البث من جديد */
+function pbBcRefresh() { if (typeof tn !== "undefined" && tn.open && tn.mode === "public" && pbDoc && typeof renderTournamentsPage === "function") renderTournamentsPage(); }
+function pbStartBc() {
+    if (!pbIsOwner() || !pbDoc || pbDoc.phase !== "live") return;
+    bcStartPub(pbBcPlan(pbDoc));
+}
+async function pbKoPick(r, i, side) {
+    if (!pbIsOwner() || !pbDoc || !Array.isArray(pbDoc.rawKo)) return;
+    const ko = pbDoc.rawKo.map(x => Object.assign({}, x)), k = ko.find(x => x.r === r && x.i === i);
+    if (!k) return;
+    const name = side === 1 ? k.a : k.b;
+    if (!await uiConfirm(`${name} يتأهل للدور الجاي؟`, { title: "حسم التعادل", ok: "يتأهل", danger: false })) return;
+    k.pa = side === 1 ? "1" : "0"; k.pb = side === 1 ? "0" : "1"; k.t = Date.now();
+    koRecalc(ko);
+    await pbWrite({ ko: ko }, name + " تأهل");
 }
 
 /* مرحلة التسجيل: العدد، وزر الانضمام، والمسجلين */
@@ -453,7 +516,7 @@ function pbRegHTML() {
     const owner = mine ? `
 <div class="pb-owner">
 <button type="button" class="pb-start" onclick="pbStart()" ${n < min ? "disabled" : ""}>${ic("play")} ابدأ البطولة والقرعة</button>
-<div class="pb-owner-row">${!full ? `<button type="button" onclick="pbOpenSettings('guest')">${ic("user-plus")} أضف بالاسم</button>` : ""}<button type="button" onclick="pbShare()">${ic("share")} ادعُ متسابقين</button></div>
+<div class="pb-owner-row"><button type="button" onclick="pbShare()">${ic("share")} ادعُ متسابقين</button></div>
 ${n < min ? `<small>تحتاج ${min} على الأقل</small>` : ""}
 </div>` : "";
     return `
@@ -662,9 +725,6 @@ ${spField({ id: pre + "Name", label: "اسم البطولة", value: d.name, max
 }
 function pbDetailsHTML(d, set, pre) {
     return `
-${spSec(
-    spPick("عن بعد", d.mode === "online", `${set}('mode','online')`, `<span class="sp-ic t-teal">${ic("globe")}</span>`) +
-    spPick("حضوري", d.mode === "live", `${set}('mode','live')`, `<span class="sp-ic t-orange">${ic("flag")}</span>`), "طريقة اللعب")}
 ${spField({ id: pre + "Date", label: "موعد البداية", value: d.startAt, type: "date", dir: "ltr" })}
 ${spField({ id: pre + "Prize", label: "الجائزة", value: d.prize, max: 60, ph: "اختياري" })}
 ${spField({ id: pre + "Desc", label: "الوصف", value: d.desc, max: 300, area: true, rows: 2, ph: "اختياري" })}
@@ -699,7 +759,7 @@ async function pbCreate() {
         name: name, ownerUid: currentUser.uid, ownerName: pbMyName(),
         emoji: d.emoji, color: d.color === "blue" ? "" : d.color, fmt: d.fmt, gcount: d.fmt === "groups" ? d.gcount : 1,
         double: d.fmt !== "cup" && !!d.double, pts: { w: d.pts.w | 0, d: d.pts.d | 0, l: d.pts.l | 0 }, max: d.max | 0,
-        mode: d.mode, startAt: /^\d{4}-\d{2}-\d{2}$/.test(d.startAt || "") ? d.startAt : "",
+        startAt: /^\d{4}-\d{2}-\d{2}$/.test(d.startAt || "") ? d.startAt : "",
         prize: clean(d.prize, 60), desc: clean(d.desc, 300), rules: clean(d.rules, 600),
         phase: "reg", entries: {},
         createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -753,7 +813,7 @@ function pbSetPage(p, arg) {
 </div>
 ${spSec(
     spRow({ ic: "image", tone: "purple", t: "الاسم والشعار", val: escapeHTML(t.emoji), on: "pbSetGo('identity')" }) +
-    spRow({ ic: "calendar", tone: "orange", t: "الموعد والتفاصيل", val: escapeHTML(t.startAt ? pbDateText(t.startAt) : PB_MODE[t.mode]), on: "pbSetGo('details')" }), "البطولة")}
+    spRow({ ic: "calendar", tone: "orange", t: "الموعد والتفاصيل", val: escapeHTML(t.startAt ? pbDateText(t.startAt) : "بدون موعد"), on: "pbSetGo('details')" }), "البطولة")}
 ${spSec(
     spRow({ ic: PB_FMT_IC[t.fmt], tone: "teal", t: "النظام والنقاط", val: PB_FMT[t.fmt], on: "pbSetGo('format')" }) +
     spRow({ ic: "users", tone: "blue", t: "المتسابقين", val: reg ? `<bdi dir="ltr">${t.entries.length}/${t.max}</bdi>` : t.playersList.length, on: "pbSetGo('entries')" }), "المنافسة")}
@@ -779,7 +839,6 @@ ${pbFormatHTML(pbSet, "pbSetSet", "pbSetStep", "pbSetPts", !reg)}
 ${spButton("احفظ", "pbSaveSet('format')", "primary")}` };
     if (p === "entries") {
         if (reg) return { title: `المتسابقين (${t.entries.length}/${t.max})`, html: `
-${t.entries.length < t.max ? spSec(spRow({ ic: "user-plus", tone: "blue", t: "أضف متسابق بالاسم", on: "pbSetGo('guest')" })) : ""}
 ${t.entries.length ? spSec(t.entries.map(e => spRow({ t: escapeHTML(e.guest ? e.n : pbUserName(e.k, e.n)), sub: e.guest ? "ضيف" : e.k === t.ownerUid ? "المنظم" : "",
     lead: `<img class="sp-av" loading="lazy" decoding="async" src="${safeSrc(pbAvatar(e.guest ? "" : e.k, e.n))}" alt="">`,
     right: e.k === t.ownerUid ? "" : `<button type="button" class="sp-x" onclick="pbKickSet(${jsArg(e.k)})" aria-label="شيل">${ic("x")}</button>` })).join("")) : `<div class="empty-state">ما أحد سجّل للحين</div>`}
@@ -809,7 +868,7 @@ async function pbSaveSet(page) {
         if (!name) return alert("اكتب اسم البطولة");
         fields = { name: name, emoji: s.emoji, color: s.color === "blue" ? "" : s.color };
     } else if (page === "details") {
-        fields = { mode: s.mode, startAt: /^\d{4}-\d{2}-\d{2}$/.test(s.startAt || "") ? s.startAt : "", prize: clean(s.prize, 60), desc: clean(s.desc, 300), rules: clean(s.rules, 600) };
+        fields = { startAt: /^\d{4}-\d{2}-\d{2}$/.test(s.startAt || "") ? s.startAt : "", prize: clean(s.prize, 60), desc: clean(s.desc, 300), rules: clean(s.rules, 600) };
     } else {
         const pts = { w: s.pts.w | 0, d: s.pts.d | 0, l: s.pts.l | 0 };
         fields = { pts: pts };
