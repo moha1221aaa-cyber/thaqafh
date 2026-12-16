@@ -94,6 +94,8 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('popstate', function(e) {
+    /* صفحة داخل نافذة (الإعدادات وإعدادات البطولة): الرجوع يرجع صفحة بس، js/spages.js */
+    if (typeof spPopState === "function" && spPopState(e.state)) return;
     closeAllModalsDirectly();
     const st = e.state || {};
     /* طاولة السوم فوق الغرفة: الرجوع يسكّرها بس ويخلي الغرفة مفتوحة */

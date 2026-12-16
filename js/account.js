@@ -97,30 +97,25 @@ function acTournaments() {
     return { owned, joined };
 }
 
-/* الأوسمة: تنحسب من بياناتك (ما تنحفظ)، والمقفولة تطلع باهتة مع شرطها */
+/* الأوسمة: تنحسب من بياناتك (ما تنحفظ)، ولكل وسام تقدّم (كم وصلت من الهدف) */
 function acBadges(lp, se, tr) {
     const u = currentUserDocData || {};
+    const w = lp ? lp.p.w : 0;
     return [
-        { ic: "user", t: "عضو في سجال", d: "سجّلت حساب", on: true },
-        { ic: "camera", t: "وجه معروف", d: "حط صورة شخصية", on: !!u.photoURL },
-        { ic: "pencil", t: "عرّف بنفسك", d: "اكتب نبذة عنك", on: !!(u.bio && u.bio.trim()) },
-        { ic: "target", t: "أول توقع", d: "توقّع نتيجة مواجهة", on: se.picks >= 1 },
-        { ic: "chart", t: "متوقع محترف", d: "10 توقعات", on: se.picks >= 10 },
-        { ic: "zap", t: "عين صقر", d: "10 توقعات صحيحة", on: se.c >= 10 },
-        { ic: "medal", t: "نخبة المتوقعين", d: "ضمن أفضل 3 في الموسم", on: se.rank >= 1 && se.rank <= 3 && se.p > 0 },
-        { ic: "trophy", t: "منظم بطولة", d: "أنشئ بطولة خاصة", on: tr.owned.length >= 1 },
-        { ic: "crown", t: "منظم محترف", d: "3 بطولات خاصة", on: tr.owned.length >= 3 },
-        { ic: "users", t: "متابع وفي", d: "تابع 3 بطولات", on: tr.joined.length >= 3 },
-        { ic: "verified", t: "متسابق رسمي", d: "حسابك مربوط بمتسابق", on: !!lp },
-        { ic: "check-circle", t: "أول فوز", d: "اكسب مواجهة رسمية", on: !!(lp && lp.p.w >= 1) },
-        { ic: "rocket", t: "لا يُقهر", d: "5 انتصارات رسمية", on: !!(lp && lp.p.w >= 5) },
-        { ic: "crown", t: "المتصدر", d: "تصدّر البطولة الرئيسية", on: !!(lp && lp.rank === 1 && lp.played > 0) }
-    ];
-}
-
-function acStatHTML(val, lbl, cls) { return `<div class="ac-stat ${cls || ""}"><b>${val}</b><span>${lbl}</span></div>`; }
-function acRowHTML(icon, title, sub, action, cls) {
-    return `<button type="button" class="ac-row ${cls || ""}" onclick="${action}"><span class="ac-row-ic">${ic(icon)}</span><span class="ac-row-b"><b>${escapeHTML(title)}</b>${sub ? `<small>${escapeHTML(sub)}</small>` : ""}</span><span class="ac-row-go">${ic("chevron-right")}</span></button>`;
+        { ic: "camera", t: "وجه معروف", d: "حط صورة شخصية", cur: u.photoURL ? 1 : 0, goal: 1 },
+        { ic: "pencil", t: "عرّف بنفسك", d: "اكتب نبذة في ملفك", cur: u.bio && u.bio.trim() ? 1 : 0, goal: 1 },
+        { ic: "target", t: "أول توقع", d: "توقّع فائز مواجهة", cur: Math.min(se.picks, 1), goal: 1 },
+        { ic: "chart", t: "متوقع محترف", d: "سجّل 10 توقعات", cur: Math.min(se.picks, 10), goal: 10 },
+        { ic: "zap", t: "عين صقر", d: "10 توقعات صحيحة", cur: Math.min(se.c || 0, 10), goal: 10 },
+        { ic: "medal", t: "نخبة المتوقعين", d: "ادخل أفضل 3 في الموسم", cur: se.rank >= 1 && se.rank <= 3 && se.p > 0 ? 1 : 0, goal: 1 },
+        { ic: "trophy", t: "منظم بطولة", d: "أنشئ بطولة خاصة", cur: Math.min(tr.owned.length, 1), goal: 1 },
+        { ic: "crown", t: "منظم محترف", d: "أنشئ 3 بطولات", cur: Math.min(tr.owned.length, 3), goal: 3 },
+        { ic: "users", t: "متابع وفي", d: "تابع 3 بطولات", cur: Math.min(tr.joined.length, 3), goal: 3 },
+        { ic: "verified", t: "متسابق رسمي", d: "اربط حسابك بمتسابق", cur: lp ? 1 : 0, goal: 1 },
+        { ic: "check-circle", t: "أول فوز", d: "اكسب مواجهة رسمية", cur: Math.min(w, 1), goal: 1 },
+        { ic: "rocket", t: "لا يُقهر", d: "5 انتصارات رسمية", cur: Math.min(w, 5), goal: 5 },
+        { ic: "crown", t: "المتصدر", d: "تصدّر البطولة الرئيسية", cur: lp && lp.rank === 1 && lp.played > 0 ? 1 : 0, goal: 1 }
+    ].map(b => Object.assign(b, { on: b.cur >= b.goal }));
 }
 
 function acGuestHTML() {
@@ -129,8 +124,8 @@ function acGuestHTML() {
 <div class="ac-guest">
 <div class="ac-guest-hero">
 <img src="logo.png" alt="" class="ac-guest-logo">
-<h2>${reg ? "حساب جديد في سجال النخبة" : "أهلاً بك في سجال النخبة"}</h2>
-<p>${reg ? "حسابك يفتح لك كل مزايا المنصة" : "سجّل دخولك وكمّل من وين وقفت"}</p>
+<h2>${reg ? "أنشئ حسابك" : "سجّل دخولك"}</h2>
+<p>${reg ? "حساب واحد لكل شي في سجال النخبة" : "كمّل من وين وقفت"}</p>
 </div>
 <div class="tn-seg ac-auth-seg" role="tablist">
 <button type="button" class="${reg ? "" : "active"}" onclick="acSetAuth('login')">تسجيل الدخول</button>
@@ -139,18 +134,16 @@ function acGuestHTML() {
 <div class="account-box ac-auth">
 ${reg ? `<label class="ac-lbl">الاسم<input type="text" id="registerName" maxlength="40" autocomplete="name" placeholder="اسمك اللي يطلع للناس"></label>` : ""}
 <label class="ac-lbl">البريد الإلكتروني<input type="email" id="loginEmail" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
-<label class="ac-lbl">كلمة المرور<span class="ac-pass"><input type="password" id="loginPassword" dir="ltr" autocomplete="${reg ? "new-password" : "current-password"}" placeholder="${reg ? "6 أحرف أو أكثر" : "••••••••"}" onkeydown="if(event.key==='Enter')${reg ? "handleRegister" : "handleLogin"}()"><button type="button" onclick="acTogglePass(this)" aria-label="إظهار كلمة المرور">${ic("lock")}</button></span></label>
+<label class="ac-lbl">كلمة المرور<span class="ac-pass"><input type="password" id="loginPassword" dir="ltr" autocomplete="${reg ? "new-password" : "current-password"}" placeholder="${reg ? "6 أحرف أو أكثر" : "••••••••"}" onkeydown="if(event.key==='Enter')${reg ? "handleRegister" : "handleLogin"}()"><button type="button" onclick="acTogglePass(this)" aria-label="إظهار كلمة المرور">${ic("eye")}</button></span></label>
 <button type="button" class="ac-primary" onclick="${reg ? "handleRegister" : "handleLogin"}()">${reg ? "إنشاء الحساب" : "دخول"}</button>
 ${reg ? `<p class="ac-terms">بإنشاء الحساب توافق على <a href="#" onclick="event.preventDefault();openInfoPage('privacy')">سياسة الخصوصية</a></p>` : `<button type="button" id="forgotPassBtn" class="forgot-pass-btn" onclick="handleForgotPassword()">نسيت كلمة المرور؟</button>`}
 </div>
 <div class="ac-perks">
-<h4>وش تستفيد من الحساب؟</h4>
-<div>${ic("target")}<span>توقّع نتائج المواجهات ونافس على ترتيب الموسم</span></div>
-<div>${ic("trophy")}<span>أنشئ بطولاتك الخاصة بينك وبين ربعك</span></div>
-<div>${ic("mic")}<span>شارك في البث المباشر بالمايك والجرس</span></div>
-<div>${ic("medal")}<span>اجمع الأوسمة وابنِ ملفك</span></div>
+<div>${ic("target")}<span><b>توقعات الموسم</b><small>توقّع الفائز ونافس على الترتيب</small></span></div>
+<div>${ic("trophy")}<span><b>بطولاتك الخاصة</b><small>نظّم بطولة لربعك بنقاطها وشعارها</small></span></div>
+<div>${ic("mic")}<span><b>البث المباشر</b><small>شارك بالمايك والجرس</small></span></div>
 </div>
-<button type="button" class="ac-ghost" onclick="openSettingsModal()">${ic("settings")} إعدادات المظهر والصوت</button>
+<button type="button" class="ac-ghost" onclick="openSettingsModal()">${ic("settings")} الإعدادات</button>
 </div>`;
 }
 function acSetAuth(m) { acAuthMode = m === "register" ? "register" : "login"; renderFullAccountPage(); }
@@ -160,6 +153,11 @@ function acTogglePass(btn) {
     inp.type = inp.type === "password" ? "text" : "password";
     btn.classList.toggle("on", inp.type === "text");
 }
+
+/* ===== تبويب الحساب: ملف مثل التطبيقات (رأس، أرقام، زرين، وتبويبات داخلية) ===== */
+let acTab = "overview";
+function acSetTab(t) { acTab = t; renderFullAccountPage(); }
+function acCount(v, l, on) { return `<button type="button" class="pf-count" ${on ? `onclick="${on}"` : "disabled"}><b>${v}</b><span>${l}</span></button>`; }
 
 function renderFullAccountPage() {
     const container = document.getElementById("fullAccountView");
@@ -179,76 +177,84 @@ function renderFullAccountPage() {
     const lp = acLinkedPlayer(), se = acSeason(), tr = acTournaments();
     const badges = acBadges(lp, se, tr), got = badges.filter(b => b.on).length;
     const joined = acJoinedText();
-    const tags = [
-        isAdmin ? `<span class="ac-tag gold">${ic("crown")} منظم المنصة</span>` : "",
-        lp ? `<span class="ac-tag">${ic("verified")} متسابق: ${escapeHTML(lp.name)}</span>` : "",
-        u.fav ? `<span class="ac-tag">${ic("book")} ${escapeHTML(u.fav)}</span>` : ""
-    ].join("");
-    const fill = [!!u.photoURL, !!(u.bio && u.bio.trim()), !!u.fav].filter(Boolean).length;
+    const role = isAdmin ? `<span class="pf-role gold">${ic("crown")}منظم المنصة</span>` : lp ? `<span class="pf-role">${ic("verified")}متسابق</span>` : "";
+    const tabs = [["overview", "نظرة عامة"], ["tournaments", "بطولاتي"], ["badges", "الأوسمة"]];
+    if (!tabs.some(t => t[0] === acTab)) acTab = "overview";
 
     container.innerHTML = `
-<div class="profile-full-page ac-page">
-<div class="profile-header-card ac-card">
-<button class="settings-gear-btn" onclick="openSettingsModal()" title="الإعدادات" aria-label="الإعدادات">${ic("settings")}</button>
-<button class="ac-share-btn" onclick="acShareProfile()" title="شارك ملفك" aria-label="شارك ملفك">${ic("share")}</button>
-<div class="profile-avatar-wrapper" onclick="triggerProfilePhotoUpload()">
-<div class="profile-avatar-large"><img loading="lazy" decoding="async" src="${safeSrc(acAvatar(name, u.photoURL))}" alt=""></div>
-<button class="upload-photo-btn" title="تغيير الصورة" aria-label="تغيير الصورة">${ic("camera")}</button>
+<div class="pf">
+<div class="pf-head">
+<div class="pf-cover"></div>
+<button type="button" class="pf-gear" onclick="openSettingsModal()" aria-label="الإعدادات">${ic("settings")}</button>
+<div class="pf-id">
+<button type="button" class="pf-av" onclick="openSettingsModal('profile')" aria-label="ملفك"><img loading="lazy" decoding="async" src="${safeSrc(acAvatar(name, u.photoURL))}" alt=""></button>
+<div class="pf-counts">
+${acCount(se.p || 0, "نقطة", "showTab(null,'season')")}
+${acCount(se.rank ? se.rank : "—", "المركز", "showTab(null,'season')")}
+${acCount(tr.owned.length + tr.joined.length, "بطولة", "acSetTab('tournaments')")}
 </div>
-<div class="profile-name-container">
-<div class="profile-name-text">${escapeHTML(name)}</div>
-<button class="edit-name-btn" onclick="promptChangeName()" title="تعديل الاسم" aria-label="تعديل الاسم">${ic("pencil")}</button>
 </div>
-${u.bio && u.bio.trim() ? `<p class="ac-bio" onclick="acEditBio()">${escapeHTML(u.bio)}</p>` : `<button type="button" class="ac-bio-add" onclick="acEditBio()">${ic("plus")} أضف نبذة عنك</button>`}
-${tags ? `<div class="ac-tags">${tags}</div>` : ""}
-${joined ? `<div class="ac-joined">${ic("pin")} عضو من ${escapeHTML(joined)}</div>` : ""}
+<div class="pf-name"><h2>${escapeHTML(name)}</h2>${role}</div>
+${u.bio && u.bio.trim() ? `<p class="pf-bio">${escapeHTML(u.bio)}</p>` : ""}
+<div class="pf-meta">${u.fav ? `<span>${ic("book")}${escapeHTML(u.fav)}</span>` : ""}${joined ? `<span>${ic("calendar")}انضم ${escapeHTML(joined)}</span>` : ""}</div>
+<div class="pf-actions">
+<button type="button" onclick="openSettingsModal('profile')">تعديل الملف</button>
+<button type="button" onclick="acShareProfile()">مشاركة الملف</button>
 </div>
-
-${fill < 3 ? `<button type="button" class="ac-complete" onclick="openSettingsModal()"><span><b>كمّل ملفك</b><small>${fill} من 3: الصورة والنبذة والتصنيف المفضل</small></span><i style="--p:${Math.round(fill / 3 * 100)}%"></i></button>` : ""}
-
-<div class="ac-stats">
-${acStatHTML(se.p || 0, "نقاط الموسم", "gold")}
-${acStatHTML(se.rank ? "#" + se.rank : "—", "مركزك في الموسم")}
-${acStatHTML(se.picks, "توقعاتك")}
-${acStatHTML(tr.owned.length, "بطولاتك")}
 </div>
-
-${lp ? `
-<div class="ac-sec">
-<div class="ac-sec-h"><h4>${ic("trophy")} مسيرتي في ${escapeHTML(ELITE_TITLE)}</h4><button type="button" onclick="openUserProfile(${jsArg(currentUser.uid)}, ${jsArg(lp.name)})">الملف</button></div>
-<div class="ac-stats ac-stats-5">
-${acStatHTML("#" + lp.rank, "المركز من " + lp.total, "gold")}
-${acStatHTML(lp.p.pts, "نقطة")}
-${acStatHTML(lp.p.w, "فوز")}
-${acStatHTML(lp.p.d, "تعادل")}
-${acStatHTML(lp.p.l, "خسارة")}
-</div>
-${typeof playerFormHTML === "function" ? playerFormHTML(lp.name) : ""}
-${lp.next ? `<div class="ac-next">${ic("alarm")} مواجهتك الجاية: <b>${escapeHTML(lp.next.p1.name === lp.name ? lp.next.p2.name : lp.next.p1.name)}</b> · الجولة ${lp.next.round}</div>` : ""}
-</div>` : ""}
-
-<div class="ac-sec">
-<div class="ac-sec-h"><h4>${ic("users")} بطولاتي</h4><button type="button" onclick="acGoTournaments()">الكل</button></div>
-${tr.owned.length || tr.joined.length ? tr.owned.slice(0, 3).map(o => acRowHTML("trophy", o.name, `أنت المنظم · ${o.played}/${o.total} مواجهة`, `acOpenTournament(${jsArg(o.id)})`)).join("") + tr.joined.slice(0, 3).map(o => acRowHTML("target", o.name, `تتابعها · المنظم ${o.ownerName || "-"}`, `acOpenTournament(${jsArg(o.id)})`)).join("")
-: `<div class="ac-empty">${ic("trophy")}<span>ما عندك بطولات للحين</span><button type="button" onclick="acGoTournaments(true)">أنشئ بطولتك الأولى</button></div>`}
-</div>
-
-<div class="ac-sec">
-<div class="ac-sec-h"><h4>${ic("medal")} الأوسمة</h4><span class="ac-count">${got} / ${badges.length}</span></div>
-<div class="ac-badges">${badges.map(b => `<div class="ac-badge ${b.on ? "on" : ""}" title="${escapeHTML(b.d)}">${ic(b.ic)}<b>${escapeHTML(b.t)}</b><small>${escapeHTML(b.d)}</small></div>`).join("")}</div>
-</div>
-
-<div class="ac-sec ac-links">
-${acRowHTML("target", "توقعاتي وترتيب الموسم", "", "showTab(null,'season')")}
-${acRowHTML("settings", "الإعدادات", "المظهر والصوت والإشعارات والخصوصية", "openSettingsModal()")}
-${acRowHTML("bell", "الإشعارات", typeof notifOn === "function" && notifOn() ? "مفعّلة" : "مقفلة", "openSettingsModal('notif')")}
-${acRowHTML("share", "ادعُ ربعك", "شارك رابط المنصة", "shareSite()")}
-${acRowHTML("rocket", "ما الجديد", "", "openInfoPage('whatsNew')")}
-${acRowHTML("book", "عن المنصة", "", "openInfoPage('about')")}
-</div>
-
-<button type="button" class="logout-button ac-logout" onclick="handleLogout()">${ic("logout")} تسجيل الخروج</button>
+<nav class="pf-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" class="${acTab === t[0] ? "on" : ""}" aria-selected="${acTab === t[0]}" onclick="acSetTab('${t[0]}')">${t[1]}${t[0] === "badges" ? ` <small><bdi dir="ltr">${got}/${badges.length}</bdi></small>` : ""}</button>`).join("")}</nav>
+<div class="pf-body">${acTab === "tournaments" ? acTabTournaments(tr) : acTab === "badges" ? acTabBadges(badges, got) : acTabOverview(lp, se)}</div>
 </div>`;
+}
+
+function acTabOverview(lp, se) {
+    const acc = se.a ? Math.round((se.c || 0) / se.a * 100) : 0;
+    const career = lp ? `
+<article class="pf-card">
+<div class="pf-card-h"><h4>مسيرتي في ${escapeHTML(ELITE_TITLE)}</h4><button type="button" onclick="openUserProfile(${jsArg(currentUser.uid)}, ${jsArg(lp.name)})">التفاصيل</button></div>
+<div class="pf-rank"><b>#${lp.rank}</b><span>من ${lp.total} متسابق<br><em>${lp.p.pts} نقطة · ${lp.played} مواجهة</em></span></div>
+<div class="pf-wdl"><span class="w"><b>${lp.p.w}</b>فوز</span><span class="d"><b>${lp.p.d}</b>تعادل</span><span class="l"><b>${lp.p.l}</b>خسارة</span></div>
+${lp.next ? `<div class="pf-next">${ic("alarm")}<span>مواجهتك الجاية<b>ضد ${escapeHTML(lp.next.p1.name === lp.name ? lp.next.p2.name : lp.next.p1.name)} · الجولة ${lp.next.round}</b></span></div>` : ""}
+</article>` : "";
+    const season = se.picks || se.a ? `
+<article class="pf-card">
+<div class="pf-card-h"><h4>توقعات الموسم</h4><button type="button" onclick="showTab(null,'season')">الترتيب</button></div>
+<div class="pf-kpis">
+<div><b>${se.p || 0}</b><span>نقطة</span></div>
+<div><b>${se.rank ? "#" + se.rank : "—"}</b><span>المركز</span></div>
+<div><b>${se.picks}</b><span>توقع</span></div>
+<div><b>${se.a ? acc + "%" : "—"}</b><span>الدقة</span></div>
+</div>
+${se.a ? `<div class="pf-bar" aria-label="الدقة ${acc}%"><i style="width:${acc}%"></i></div><p class="pf-note">${se.c || 0} صح من ${se.a} توقع انحسب</p>` : ""}
+</article>` : `
+<article class="pf-card pf-empty">
+${ic("target")}<b>ما توقعت للحين</b><span>توقّع فائز المواجهات الجاية واجمع نقاط الموسم</span>
+<button type="button" onclick="showTab(null,'season')">ابدأ التوقع</button>
+</article>`;
+    return career + season;
+}
+
+function acTabTournaments(tr) {
+    const row = (o, mine) => `<button type="button" class="pf-tn" onclick="acOpenTournament(${jsArg(o.id)})">
+<span class="pf-tn-e">${escapeHTML(o.emoji || "🏆")}</span>
+<span class="pf-tn-b"><b>${escapeHTML(o.name)}</b><small>${mine ? "أنت المنظم" : "المنظم " + escapeHTML(o.ownerName || "-")}${o.total ? ` · ${o.played || 0}/${o.total} مواجهة` : ""}</small></span>
+<span class="sp-chev">${ic("chevron-right")}</span></button>`;
+    if (!tr.owned.length && !tr.joined.length) return `
+<article class="pf-card pf-empty">${ic("trophy")}<b>ما عندك بطولات</b><span>نظّم بطولة لربعك أو تابع بطولة بالرمز</span>
+<button type="button" onclick="acGoTournaments(true)">أنشئ بطولة</button></article>`;
+    return `
+${tr.owned.length ? `<h5 class="pf-h">نظّمتها (${tr.owned.length})</h5><div class="pf-list">${tr.owned.map(o => row(o, true)).join("")}</div>` : ""}
+${tr.joined.length ? `<h5 class="pf-h">أتابعها (${tr.joined.length})</h5><div class="pf-list">${tr.joined.map(o => row(o, false)).join("")}</div>` : ""}
+<button type="button" class="pf-add" onclick="acGoTournaments(true)">${ic("plus")}بطولة جديدة</button>`;
+}
+
+function acTabBadges(badges, got) {
+    return `
+<div class="pf-bsum"><b>${got}</b><span>من ${badges.length} وسام</span><div class="pf-bar"><i style="width:${Math.round(got / badges.length * 100)}%"></i></div></div>
+<div class="pf-badges">${badges.map(b => `<div class="pf-badge ${b.on ? "on" : ""}">
+<span class="pf-badge-ic">${ic(b.ic)}</span><b>${escapeHTML(b.t)}</b><small>${escapeHTML(b.d)}</small>
+${b.goal > 1 && !b.on ? `<div class="pf-bar sm"><i style="width:${Math.round(b.cur / b.goal * 100)}%"></i></div><em><bdi dir="ltr">${b.cur} / ${b.goal}</bdi></em>` : b.on ? `<em class="ok">${ic("check")}حصلته</em>` : ""}
+</div>`).join("")}</div>`;
 }
 
 function acGoTournaments(create) {
@@ -271,127 +277,174 @@ async function acShareProfile() {
     if (navigator.share) { try { await navigator.share({ title: name, text: text }); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(text); roomToast("انتسخ ملفك", "check-circle"); } catch (e) { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); }
 }
-
-async function acEditBio() {
-    if (!currentUser) return;
-    const cur = (currentUserDocData && currentUserDocData.bio) || "";
-    let v = await uiPrompt(`نبذة قصيرة عنك (${AC_BIO_MAX} حرف بالكثير). تطلع في ملفك:`, cur, { placeholder: "مثلاً: أحب التاريخ والجغرافيا" });
-    if (v === null) return;
-    v = String(v).replace(/\s+/g, " ").trim().slice(0, AC_BIO_MAX);
-    acSaveUser({ bio: v || firebase.firestore.FieldValue.delete() }, "انحفظت النبذة");
-}
-function acSetFav(cat) {
-    const cur = (currentUserDocData && currentUserDocData.fav) || "";
-    acSaveUser({ fav: cat && cat !== cur ? cat : firebase.firestore.FieldValue.delete() }, cat && cat !== cur ? "انحفظ تصنيفك المفضل" : "انشال التصنيف المفضل");
-}
 function acSaveUser(fields, msg) {
-    if (!currentUser || !firebaseDB) return;
-    firebaseDB.collection("users").doc(currentUser.uid).set(Object.assign({}, fields, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true })
-        .then(() => { if (msg) roomToast(msg, "check-circle"); })
-        .catch(err => alert("ما انحفظ: " + authErrAr(err)));
+    if (!currentUser || !firebaseDB) return Promise.resolve(false);
+    return firebaseDB.collection("users").doc(currentUser.uid).set(Object.assign({}, fields, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true })
+        .then(() => { if (msg) roomToast(msg, "check-circle"); return true; })
+        .catch(err => { alert("ما انحفظ: " + authErrAr(err)); return false; });
 }
 
-/* ===== الإعدادات: صفحة كاملة بأقسام ===== */
-let acSettingsFocus = "";
-function openSettingsModal(focus) {
-    acSettingsFocus = typeof focus === "string" ? focus : "";
-    acPaintSettings();
-    openModal("settingsModal");
-    if (acSettingsFocus) setTimeout(() => { const el = document.getElementById("st-" + acSettingsFocus); if (el) el.scrollIntoView({ block: "start" }); }, 80);
+/* ===== الإعدادات: قائمة رئيسية وكل صف يفتح صفحته ===== */
+const ST_M = "settingsModal";
+function openSettingsModal(start) {
+    if (start === "notif" || start === "look" || start === "sound" || start === "profile" || start === "security" || start === "data" || start === "about") {
+        if (start !== "look" && start !== "sound" && start !== "notif" && start !== "about" && !currentUser) start = "";
+    } else start = "";
+    spOpen(ST_M, "settingsModalBody", acSettingsPage, start);
 }
-function stToggle(on, action, label) {
-    return `<button type="button" class="st-sw ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${escapeHTML(label || "")}" onclick="${action}"><i></i></button>`;
+function acPaintSettings(force) {
+    const c = spCur(ST_M);
+    if (!force && c && ["name", "bio", "password", "delete"].indexOf(c.id) !== -1) return;
+    spRefresh(ST_M);
 }
-function stRow(icon, title, sub, right, action) {
-    const inner = `<span class="st-ic">${ic(icon)}</span><span class="st-b"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}`;
-    return action ? `<button type="button" class="st-row" onclick="${action}">${inner}</button>` : `<div class="st-row">${inner}</div>`;
-}
-function stPref(k, label) { return stToggle(!!prefGet(k), `stFlip('${k}')`, label); }
+function stGo(p, a) { spGo(ST_M, p, a); }
 function stFlip(k) { prefSet(k, !prefGet(k)); acPaintSettings(); }
 function stSet(k, v) { prefSet(k, v); acPaintSettings(); }
 
-function acPaintSettings() {
-    const body = document.getElementById("settingsModalBody");
-    if (!body) return;
-    const sc = body.scrollTop;
-    const u = currentUserDocData || {};
+function acSettingsPage(p, arg) {
     const signed = !!currentUser;
+    const u = currentUserDocData || {};
     const voice = typeof bcVoiceOn !== "undefined" ? bcVoiceOn : true;
     const notif = typeof notifOn === "function" && notifOn();
     const ver = (typeof APP_VERSION !== "undefined" && APP_VERSION) || "";
-    body.innerHTML = `
-<div class="st-page">
-${signed ? `
-<div class="st-me">
+    const acc = PREF_ACCENTS[prefGet("accent")] || PREF_ACCENTS.blue;
+    const sw = (c, c2) => `<span class="sp-swatch" style="--c:${c};--c2:${c2 || c}"></span>`;
+    const needSign = ["profile", "name", "bio", "fav", "security", "password", "delete"];
+    if (!signed && needSign.indexOf(p) !== -1) return { redirect: true };
+
+    if (p === "root") return { title: "الإعدادات", html: `
+${signed ? `<button type="button" class="sp-me" onclick="stGo('profile')">
 <img src="${safeSrc(acAvatar(acName(), u.photoURL))}" alt="">
-<span><b>${escapeHTML(acName())}</b><small dir="ltr">${escapeHTML(currentUser.email || "")}</small></span>
-</div>
-<h5 class="st-h" id="st-account">الحساب</h5>
-<div class="st-group">
-${stRow("pencil", "الاسم", escapeHTML(acName()), `<span class="st-go">${ic("chevron-right")}</span>`, "promptChangeName()")}
-${stRow("camera", "الصورة الشخصية", u.photoURL ? "اضغط لتغييرها" : "ما فيه صورة", u.photoURL ? `<span class="st-mini danger" onclick="event.stopPropagation();removeProfilePhoto()">حذف</span>` : `<span class="st-go">${ic("chevron-right")}</span>`, "triggerProfilePhotoUpload()")}
-${stRow("message", "النبذة", u.bio ? escapeHTML(u.bio) : "اكتب سطر عنك", `<span class="st-go">${ic("chevron-right")}</span>`, "acEditBio()")}
-<div class="st-row st-col"><span class="st-ic">${ic("book")}</span><span class="st-b"><b>تصنيفك المفضل</b><small>يطلع في ملفك</small></span>
-<div class="st-chips">${AC_FAV_CATS.map(c => `<button type="button" class="${u.fav === c ? "on" : ""}" onclick="acSetFav(${jsArg(c)})">${escapeHTML(c)}</button>`).join("")}</div></div>
-${stRow("lock", "تغيير كلمة المرور", "", `<span class="st-go">${ic("chevron-right")}</span>`, "acChangePassword()")}
-</div>` : `
-<div class="st-guest">${ic("user")}<span>سجّل دخولك عشان تعدّل ملفك وتحفظ توقعاتك وبطولاتك</span><button type="button" onclick="goBackModal();showTab(null,'accountTab')">دخول</button></div>`}
+<span><b>${escapeHTML(acName())}</b><small>الاسم والصورة والنبذة</small></span><span class="sp-chev">${ic("chevron-right")}</span></button>`
+: `<div class="sp-signin">${ic("user")}<span><b>سجّل دخولك</b><small>عشان تعدّل ملفك وتحفظ توقعاتك وبطولاتك</small></span><button type="button" onclick="spClose('${ST_M}');setTimeout(()=>showTab(null,'accountTab'),250)">دخول</button></div>`}
+${spSec(
+    spRow({ ic: "palette", tone: "purple", t: "المظهر", val: escapeHTML(acc.n), on: "stGo('look')" }) +
+    spRow({ ic: "volume-2", tone: "orange", t: "البث والصوت", val: voice ? "المذيع شغال" : "المذيع مقفل", on: "stGo('sound')" }) +
+    spRow({ ic: "bell", tone: "red", t: "الإشعارات", val: notif ? "مفعّلة" : "مقفلة", on: "stGo('notif')" }))}
+${signed ? spSec(
+    spRow({ ic: "shield", tone: "green", t: "الحساب والأمان", val: "", on: "stGo('security')" }) +
+    spRow({ ic: "lock", tone: "blue", t: "الخصوصية والبيانات", on: "stGo('data')" })) : spSec(spRow({ ic: "lock", tone: "blue", t: "الخصوصية والبيانات", on: "stGo('data')" }))}
+${spSec(
+    spRow({ ic: "info", tone: "gray", t: "عن سجال النخبة", on: "stGo('about')" }) +
+    spRow({ ic: "share", tone: "teal", t: "ادعُ ربعك", on: "shareSite()" }))}
+${signed ? spSec(spRow({ t: "تسجيل الخروج", danger: true, center: true, on: "spClose('" + ST_M + "');setTimeout(handleLogout,250)" })) : ""}
+<p class="sp-ver">SIJAL ELITE${ver ? " · " + escapeHTML(ver) : ""}</p>` };
 
-<h5 class="st-h" id="st-look">المظهر</h5>
-<div class="st-group">
-<div class="st-row st-col"><span class="st-ic">${ic("square")}</span><span class="st-b"><b>لون المنصة</b><small>${escapeHTML((PREF_ACCENTS[prefGet("accent")] || PREF_ACCENTS.blue).n)}</small></span>
-<div class="st-colors">${Object.keys(PREF_ACCENTS).map(k => `<button type="button" class="${prefGet("accent") === k ? "on" : ""}" style="--c:${PREF_ACCENTS[k].a};--c2:${PREF_ACCENTS[k].b}" onclick="stSet('accent','${k}')" aria-label="${escapeHTML(PREF_ACCENTS[k].n)}"></button>`).join("")}</div></div>
-<div class="st-row st-col"><span class="st-ic">${ic("sliders")}</span><span class="st-b"><b>حجم الخط</b><small>للصفحات (البث بحجمه)</small></span>
-<div class="st-seg">${Object.keys(PREF_FONTS).map(k => `<button type="button" class="${prefGet("font") === k ? "on" : ""}" onclick="stSet('font','${k}')">${PREF_FONTS[k][0]}</button>`).join("")}</div></div>
-${stRow("zap", "تقليل الحركة", "يوقف الحركات والانتقالات (يريّح الجوال)", stPref("motion", "تقليل الحركة"))}
-${stRow("chart", "الجداول المضغوطة", "صفوف أقصر في الترتيب", stPref("compact", "الجداول المضغوطة"))}
-<div class="st-row st-col"><span class="st-ic">${ic("home")}</span><span class="st-b"><b>الصفحة اللي تنفتح أول</b></span>
-<div class="st-seg">${Object.keys(PREF_TABS).map(k => `<button type="button" class="${prefGet("startTab") === k ? "on" : ""}" onclick="stSet('startTab','${k}')">${PREF_TABS[k]}</button>`).join("")}</div></div>
+    if (p === "profile") return { title: "الملف الشخصي", html: `
+<div class="sp-avatar">
+<button type="button" onclick="triggerProfilePhotoUpload()" aria-label="غيّر الصورة"><img src="${safeSrc(acAvatar(acName(), u.photoURL))}" alt=""><span>${ic("camera")}</span></button>
+<div><button type="button" class="sp-link" onclick="triggerProfilePhotoUpload()">${u.photoURL ? "غيّر الصورة" : "أضف صورة"}</button>${u.photoURL ? `<button type="button" class="sp-link danger" onclick="removeProfilePhoto()">احذفها</button>` : ""}</div>
 </div>
+${spSec(
+    spRow({ t: "الاسم", val: escapeHTML(acName()), on: "stGo('name')" }) +
+    spRow({ t: "النبذة", val: u.bio ? escapeHTML(u.bio) : "أضف نبذة", on: "stGo('bio')", cls: "wide" }) +
+    spRow({ t: "التصنيف المفضل", val: u.fav ? escapeHTML(u.fav) : "اختر", on: "stGo('fav')" }), "", "اسمك وصورتك ونبذتك تطلع للناس في ملفك والترتيب والبث.")}` };
 
-<h5 class="st-h" id="st-sound">البث والصوت</h5>
-<div class="st-group">
-${stRow("megaphone", "صوت المذيع", "المذيع يقرا الأسئلة والنتائج", stToggle(voice, "acToggleVoice()", "صوت المذيع"))}
-<div class="st-row st-col"><span class="st-ic">${ic("volume-2")}</span><span class="st-b"><b>مؤثرات البث</b><small>${prefGet("sfx")}%</small></span>
-<input type="range" class="st-range" min="0" max="100" step="5" value="${prefGet("sfx")}" oninput="this.closest('.st-row').querySelector('small').textContent=this.value+'%'" onchange="stSet('sfx', Number(this.value))" aria-label="مستوى مؤثرات البث"></div>
-${stRow("hand", "الاهتزاز", "مع الجرس والتنبيهات", stPref("vib", "الاهتزاز"))}
-${stRow("message", "إيموجيات الجمهور", "التفاعلات اللي تطير في البث", stPref("rx", "إيموجيات الجمهور"))}
-</div>
+    if (p === "name") return { title: "الاسم", act: { t: "حفظ", on: "acSaveName()" }, html: `
+${spField({ id: "stName", label: "اسمك", value: acName(), max: 40, ph: "اسمك اللي يطلع للناس", ac: "name" })}
+<p class="sp-foot">يطلع في الترتيب والتوقعات والبث.</p>` };
 
-<h5 class="st-h" id="st-notif">الإشعارات</h5>
-<div class="st-group">
-${stRow("bell", "الإشعارات", notif ? "مفعّلة في هالجهاز" : "مقفلة", stToggle(notif, "acNotifMaster()", "الإشعارات"))}
-${notif ? `
-${stRow("trophy", "النتائج الجديدة", "", stPref("n_res", "النتائج الجديدة"))}
-${stRow("clapper", "البث (بدايته وموعده)", "", stPref("n_live", "البث"))}
-${stRow("target", "دورك في البث", "", stPref("n_turn", "دورك في البث"))}
-${stRow("mic", "الغرفة الصوتية", "", stPref("n_room", "الغرفة الصوتية"))}` : ""}
-</div>
+    if (p === "bio") return { title: "النبذة", act: { t: "حفظ", on: "acSaveBio()" }, html: `
+${spField({ id: "stBio", label: "نبذة عنك", value: u.bio || "", max: AC_BIO_MAX, area: true, rows: 4, ph: "مثلاً: أحب التاريخ والجغرافيا" })}` };
 
-<h5 class="st-h" id="st-data">البيانات والخصوصية</h5>
-<div class="st-group">
-${signed ? stRow("download", "نزّل نسخة من بياناتك", "ملفك وتوقعاتك وبطولاتك (JSON)", `<span class="st-go">${ic("chevron-right")}</span>`, "acDownloadData()") : ""}
-${stRow("lock", "سياسة الخصوصية", "", `<span class="st-go">${ic("chevron-right")}</span>`, "openInfoPage('privacy')")}
-${stRow("trash", "مسح الذاكرة المؤقتة", "لو شي ما تحدّث، يعيد تحميل المنصة", `<span class="st-go">${ic("chevron-right")}</span>`, "acClearCache()")}
-${stRow("undo", "رجّع الإعدادات الأصلية", "المظهر والصوت والإشعارات", `<span class="st-go">${ic("chevron-right")}</span>`, "acResetPrefs()")}
-</div>
+    if (p === "fav") return { title: "التصنيف المفضل", html: spSec(
+        spPick("بدون", !u.fav, "acSetFav('')") + AC_FAV_CATS.map(c => spPick(escapeHTML(c), u.fav === c, `acSetFav(${jsArg(c)})`)).join(""), "", "يطلع في ملفك.") };
 
-<h5 class="st-h">عن المنصة</h5>
-<div class="st-group">
-${stRow("rocket", "ما الجديد", "", `<span class="st-go">${ic("chevron-right")}</span>`, "openInfoPage('whatsNew')")}
-${stRow("book", "عن سجال النخبة", "", `<span class="st-go">${ic("chevron-right")}</span>`, "openInfoPage('about')")}
-${stRow("share", "شارك المنصة", "", `<span class="st-go">${ic("chevron-right")}</span>`, "shareSite()")}
-${stRow("download", "ثبّت التطبيق", "", `<span class="st-go">${ic("chevron-right")}</span>`, "installPwa()")}
-</div>
+    if (p === "look") return { title: "المظهر", html: `
+${spSec(
+    spRow({ t: "لون المنصة", lead: sw(acc.a, acc.b), val: escapeHTML(acc.n), on: "stGo('accent')" }) +
+    spRow({ t: "حجم الخط", lead: `<span class="sp-ic t-gray">${ic("type")}</span>`, val: escapeHTML(PREF_FONTS[prefGet("font")][0]), on: "stGo('font')" }) +
+    spRow({ t: "الصفحة الافتتاحية", lead: `<span class="sp-ic t-gray">${ic("home")}</span>`, val: escapeHTML(PREF_TABS[prefGet("startTab")]), on: "stGo('start')" }))}
+${spSec(
+    spRow({ t: "تقليل الحركة", right: spSwitch(prefGet("motion"), "stFlip('motion')", "تقليل الحركة") }) +
+    spRow({ t: "جداول مضغوطة", right: spSwitch(prefGet("compact"), "stFlip('compact')", "جداول مضغوطة") }), "", "تقليل الحركة يوقف الانتقالات ويريّح الجوال. البث ما يتأثر.")}` };
 
-${signed ? `
-<div class="st-group st-danger">
-${stRow("logout", "تسجيل الخروج", "", "", "handleLogout()")}
-${stRow("trash", "حذف الحساب نهائياً", "يحذف ملفك وتوقعاتك وبطولاتك الخاصة", "", "acDeleteAccount()")}
-</div>` : ""}
-<div class="st-foot">SIJAL ELITE${ver ? " · " + escapeHTML(ver) : ""}</div>
-</div>`;
-    body.scrollTop = sc;
+    if (p === "accent") return { title: "لون المنصة", html: `
+<div class="sp-preview"><span class="sp-prev-chip">سجال النخبة</span><span class="sp-prev-btn">زر أساسي</span><span class="sp-prev-bar"><i></i></span></div>
+${spSec(Object.keys(PREF_ACCENTS).map(k => spPick(escapeHTML(PREF_ACCENTS[k].n), prefGet("accent") === k, `stSet('accent','${k}')`, sw(PREF_ACCENTS[k].a, PREF_ACCENTS[k].b))).join(""))}` };
+
+    if (p === "font") return { title: "حجم الخط", html: `
+<div class="sp-preview sp-font" style="--z:${PREF_FONTS[prefGet("font")][1]}"><b>أبطال النخبة الثقافي</b><span>الجولة الثالثة · المواجهة الأولى</span></div>
+${spSec(Object.keys(PREF_FONTS).map(k => spPick(escapeHTML(PREF_FONTS[k][0]), prefGet("font") === k, `stSet('font','${k}')`)).join(""), "", "يكبّر صفحات المنصة. شاشة البث بحجمها.")}` };
+
+    if (p === "start") return { title: "الصفحة الافتتاحية", html: spSec(
+        Object.keys(PREF_TABS).map(k => spPick(escapeHTML(PREF_TABS[k]), prefGet("startTab") === k, `stSet('startTab','${k}')`)).join(""), "", "الصفحة اللي تنفتح أول ما تفتح المنصة.") };
+
+    if (p === "sound") return { title: "البث والصوت", html: `
+${spSec(spRow({ ic: "megaphone", tone: "orange", t: "صوت المذيع", right: spSwitch(voice, "acToggleVoice()", "صوت المذيع") }), "", "المذيع يقرا الأسئلة والنتائج وقت البث.")}
+${spSec(`<div class="sp-row sp-slider"><span class="sp-ic t-orange">${ic("volume-2")}</span><span class="sp-b"><b>المؤثرات</b>
+<input type="range" min="0" max="100" step="5" value="${prefGet("sfx")}" style="--v:${prefGet("sfx")}%" oninput="this.style.setProperty('--v',this.value+'%');this.closest('.sp-row').querySelector('.sp-val').textContent=this.value+'%'" onchange="stSet('sfx', Number(this.value))" aria-label="مستوى المؤثرات"></span><span class="sp-val">${prefGet("sfx")}%</span></div>`, "مستوى الصوت")}
+${spSec(
+    spRow({ ic: "smartphone", tone: "gray", t: "الاهتزاز", right: spSwitch(prefGet("vib"), "stFlip('vib')", "الاهتزاز") }) +
+    spRow({ ic: "message", tone: "pink", t: "إيموجيات الجمهور", right: spSwitch(prefGet("rx"), "stFlip('rx')", "إيموجيات الجمهور") }), "", "الاهتزاز مع الجرس والتنبيهات. الإيموجيات اللي تطير في شاشة البث.")}` };
+
+    if (p === "notif") {
+        const denied = typeof Notification !== "undefined" && Notification.permission === "denied";
+        return { title: "الإشعارات", html: `
+${spSec(spRow({ ic: "bell", tone: "red", t: "الإشعارات", right: spSwitch(notif, "acNotifMaster()", "الإشعارات") }), "",
+    denied ? "المتصفح حاجب الإشعارات. افتح إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، واسمح لـ sijal.feekaro.com." : notif ? "مفعّلة في هالجهاز." : "فعّلها عشان يوصلك الجديد والمنصة مفتوحة أو بالخلفية.")}
+${spSec(
+    spRow({ t: "النتائج الجديدة", off: !notif, right: spSwitch(prefGet("n_res"), "stFlip('n_res')", "النتائج الجديدة", !notif) }) +
+    spRow({ t: "البث وموعده", off: !notif, right: spSwitch(prefGet("n_live"), "stFlip('n_live')", "البث", !notif) }) +
+    spRow({ t: "دورك في البث", off: !notif, right: spSwitch(prefGet("n_turn"), "stFlip('n_turn')", "دورك في البث", !notif) }) +
+    spRow({ t: "الغرفة الصوتية", off: !notif, right: spSwitch(prefGet("n_room"), "stFlip('n_room')", "الغرفة الصوتية", !notif) }), "وش يوصلك")}` };
+    }
+
+    if (p === "security") return { title: "الحساب والأمان", html: `
+${spSec(
+    spRow({ ic: "mail", tone: "blue", t: "البريد الإلكتروني", val: `<span dir="ltr">${escapeHTML(currentUser.email || "")}</span>` }) +
+    spRow({ ic: "key", tone: "gray", t: "كلمة المرور", on: "stGo('password')" }))}
+${spSec(spRow({ t: "حذف الحساب", danger: true, on: "stGo('delete')" }), "", "يحذف حسابك وكل بياناتك نهائياً.")}` };
+
+    if (p === "password") return { title: "كلمة المرور", act: { t: "حفظ", on: "acChangePassword()" }, html: `
+${spField({ id: "stPassOld", label: "كلمة المرور الحالية", type: "password", dir: "ltr", ac: "current-password" })}
+${spField({ id: "stPassNew", label: "الجديدة", type: "password", dir: "ltr", ph: "6 أحرف أو أكثر", ac: "new-password" })}
+${spField({ id: "stPassNew2", label: "أكّد الجديدة", type: "password", dir: "ltr", ac: "new-password" })}
+${spButton("غيّر كلمة المرور", "acChangePassword()", "primary")}
+<button type="button" class="sp-link center" onclick="spClose('${ST_M}');setTimeout(()=>{showTab(null,'accountTab')},250)">نسيتها؟ سجّل خروج واطلب رابط من صفحة الدخول</button>` };
+
+    if (p === "delete") return { title: "حذف الحساب", html: `
+<div class="sp-warn">${ic("alert")}<b>الحذف نهائي وما يرجع</b>
+<ul><li>ملفك وصورتك ونبذتك</li><li>توقعاتك ونقاطك في الموسم</li><li>بطولاتك الخاصة اللي نظّمتها</li></ul>
+<small>ربطك بمتسابق في البطولة الرئيسية ونتائجه تبقى.</small></div>
+${spField({ id: "stDelWord", label: "اكتب كلمة: حذف", ph: "حذف" })}
+${spField({ id: "stDelPass", label: "كلمة المرور", type: "password", dir: "ltr", ac: "current-password" })}
+${spButton("احذف حسابي", "acDeleteAccount()", "danger")}` };
+
+    if (p === "data") return { title: "الخصوصية والبيانات", html: `
+${signed ? spSec(spRow({ ic: "download", tone: "blue", t: "نزّل نسخة من بياناتك", sub: "ملفك وتوقعاتك وبطولاتك", on: "acDownloadData()" })) : ""}
+${spSec(
+    spRow({ ic: "refresh", tone: "teal", t: "حدّث المنصة", sub: "يمسح الملفات المحفوظة ويعيد التحميل", on: "acClearCache()" }) +
+    spRow({ ic: "undo", tone: "gray", t: "رجّع الإعدادات الأصلية", sub: "المظهر والصوت والإشعارات", on: "acResetPrefs()" }), "هالجهاز")}
+${spSec(spRow({ ic: "shield", tone: "green", t: "سياسة الخصوصية", on: "stGo('info','privacy')" }))}` };
+
+    if (p === "about") return { title: "عن المنصة", html: `
+<div class="sp-about"><img src="logo.png" alt=""><b>سجال النخبة</b><span>المعرفة سجال، والنخبة تحسم</span>${ver ? `<small dir="ltr">${escapeHTML(ver)}</small>` : ""}</div>
+${spSec(
+    spRow({ ic: "rocket", tone: "purple", t: "ما الجديد", on: "stGo('info','whatsNew')" }) +
+    spRow({ ic: "book", tone: "blue", t: "طريقة اللعب", on: "stGo('info','howToPlay')" }) +
+    spRow({ ic: "info", tone: "gray", t: "عن المنصة", on: "stGo('info','about')" }))}
+${spSec(
+    spRow({ ic: "share", tone: "teal", t: "شارك المنصة", on: "shareSite()" }) +
+    spRow({ ic: "download", tone: "green", t: "ثبّت التطبيق", on: "installPwa()" }))}` };
+
+    if (p === "info" && typeof MENU_INFO !== "undefined" && MENU_INFO[arg]) return { title: MENU_INFO[arg].title, html: `<div class="sp-info info-page-body">${MENU_INFO[arg].html()}</div>` };
+
+    return { redirect: true };
+}
+
+async function acSaveName() {
+    const v = String(spVal("stName")).replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!v) return alert("اكتب اسمك");
+    if (await acSetName(v)) spBack(ST_M);
+}
+async function acSaveBio() {
+    const v = String(spVal("stBio")).replace(/\s+/g, " ").trim().slice(0, AC_BIO_MAX);
+    if (await acSaveUser({ bio: v || firebase.firestore.FieldValue.delete() }, "انحفظت النبذة")) spBack(ST_M);
+}
+async function acEditBio() { openSettingsModal("profile"); stGo("bio"); }
+function acSetFav(cat) {
+    acSaveUser({ fav: cat ? cat : firebase.firestore.FieldValue.delete() }).then(ok => { if (ok) { if (currentUserDocData) { if (cat) currentUserDocData.fav = cat; else delete currentUserDocData.fav; } spBack(ST_M); } });
 }
 
 function acToggleVoice() {
@@ -412,7 +465,7 @@ async function acResetPrefs() {
     roomToast("رجعت الإعدادات الأصلية", "check-circle");
 }
 async function acClearCache() {
-    if (!await uiConfirm("نمسح الملفات المحفوظة في الجهاز ونعيد تحميل المنصة؟ حسابك وإعداداتك ما تتأثر.", { ok: "امسح وحدّث", danger: false })) return;
+    if (!await uiConfirm("نمسح الملفات المحفوظة في الجهاز ونعيد تحميل المنصة؟ حسابك وإعداداتك ما تتأثر.", { ok: "حدّث", danger: false })) return;
     try {
         if (window.caches) {
             const keys = await caches.keys();
@@ -424,10 +477,8 @@ async function acClearCache() {
     location.reload();
 }
 
-/* كلمة المرور: لازم الحالية (Firebase يطلب دخول حديث قبل التغيير) */
-async function acReauth(why) {
-    const pass = await uiPrompt(why || "اكتب كلمة المرور الحالية:", "", { type: "password", placeholder: "كلمة المرور الحالية" });
-    if (!pass) return false;
+/* كلمة المرور: Firebase يطلب دخول حديث قبل التغيير أو الحذف */
+async function acReauthWith(pass) {
     try {
         const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pass);
         await currentUser.reauthenticateWithCredential(cred);
@@ -436,13 +487,12 @@ async function acReauth(why) {
 }
 async function acChangePassword() {
     if (!currentUser) return;
-    if (!await acReauth("عشان نغيّر كلمة المرور، اكتب الحالية أول:")) return;
-    const p1 = await uiPrompt("كلمة المرور الجديدة (6 أحرف أو أكثر):", "", { type: "password", placeholder: "كلمة المرور الجديدة" });
-    if (!p1) return;
-    if (p1.length < 6) return alert("كلمة المرور لازم 6 أحرف أو أكثر");
-    const p2 = await uiPrompt("اكتبها مرة ثانية للتأكيد:", "", { type: "password", placeholder: "تأكيد كلمة المرور" });
-    if (p2 !== p1) return alert("الكلمتين مو نفس الشي");
-    try { await currentUser.updatePassword(p1); roomToast("تغيّرت كلمة المرور", "check-circle"); }
+    const old = spVal("stPassOld"), p1 = spVal("stPassNew"), p2 = spVal("stPassNew2");
+    if (!old) return alert("اكتب كلمة المرور الحالية");
+    if (p1.length < 6) return alert("كلمة المرور الجديدة لازم 6 أحرف أو أكثر");
+    if (p1 !== p2) return alert("التأكيد ما يطابق الجديدة");
+    if (!await acReauthWith(old)) return;
+    try { await currentUser.updatePassword(p1); roomToast("تغيّرت كلمة المرور", "check-circle"); spBack(ST_M); }
     catch (err) { alert("ما تغيّرت: " + authErrAr(err)); }
 }
 
@@ -473,10 +523,11 @@ async function acDownloadData() {
    ربطك بمتسابق في البطولة الرئيسية ونتائجه يبقون (المنظم يشيل الربط) */
 async function acDeleteAccount() {
     if (!currentUser || !firebaseDB) return;
-    if (!await uiConfirm("حذف الحساب نهائي وما يرجع: ملفك وصورتك وتوقعاتك ونقاط الموسم وبطولاتك الخاصة كلها تنحذف.", { title: "حذف الحساب", ok: "أكمل", danger: true })) return;
-    const word = await uiPrompt("للتأكيد اكتب كلمة: حذف", "", { placeholder: "حذف" });
-    if (!word || word.trim() !== "حذف") return;
-    if (!await acReauth("آخر خطوة: اكتب كلمة المرور:")) return;
+    if (String(spVal("stDelWord")).trim() !== "حذف") return alert("اكتب كلمة «حذف» للتأكيد");
+    const pass = spVal("stDelPass");
+    if (!pass) return alert("اكتب كلمة المرور");
+    if (!await uiConfirm("آخر تأكيد: نحذف حسابك وكل بياناتك نهائياً؟", { title: "حذف الحساب", ok: "احذف", danger: true })) return;
+    if (!await acReauthWith(pass)) return;
     const uid = currentUser.uid, db = firebaseDB;
     try {
         const pr = await db.collection("predictions").where("userId", "==", uid).get();
@@ -493,22 +544,11 @@ async function acDeleteAccount() {
 }
 
 
-async function promptChangeName() {
-if(!currentUser) return;
-let currentName = (currentUserDocData && currentUserDocData.name) ? currentUserDocData.name : (currentUser.displayName || "");
-let newName = await uiPrompt("أدخل الاسم الجديد:", currentName);
-
-if(newName && newName.trim() && newName.trim() !== currentName) {
-newName = newName.trim().replace(/\s+/g, " ").slice(0, 40);
-firebaseDB.collection("users").doc(currentUser.uid).set({
-name: newName,
-updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-}, { merge: true })
-.then(() => {
-roomToast("تغيّر اسمك", "check-circle");
-})
-.catch(err => alert("حدث خطأ أثناء تعديل الاسم: " + err.message));
-}
+async function promptChangeName() { if (currentUser) { openSettingsModal("profile"); stGo("name"); } }
+function acSetName(newName) {
+    if (!currentUser) return Promise.resolve(false);
+    if (newName === acName()) return Promise.resolve(true);
+    return acSaveUser({ name: newName }, "تغيّر اسمك").then(ok => { if (ok && currentUserDocData) currentUserDocData.name = newName; return ok; });
 }
 
 function triggerProfilePhotoUpload() {

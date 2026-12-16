@@ -571,6 +571,7 @@ async function privResetScores() {
     privDoc.ko = null;
     privSave();
     renderTournamentsPage();
+    return true;
 }
 async function privDelete() {
     if (!privDoc || !await uiConfirm(`نحذف بطولة "${privDoc.name}" نهائياً؟`)) return;
@@ -589,114 +590,206 @@ async function privShare() {
 /* ===== إعدادات البطولة الخاصة (16 ديسمبر 2026، طلب محمد: "إعدادات البطولة وتخصيصها مثل التطبيقات الكبرى") =====
    صاحبها بس: الهوية (الاسم والوصف والشعار واللون)، نظام النقاط، عامة أو بالرمز، المتسابقين (تعديل الاسم والإضافة والحذف)،
    النظام (ذهاب وإياب والمجموعات وإعادة القرعة)، إنهاء البطولة، نسخة لموسم جديد، تصفير وحذف. */
-let tnSet = null;   /* مسودة الهوية والنقاط قبل الحفظ */
-function privOpenSettings() {
-    if (!privDoc || !currentUser || currentUser.uid !== privDoc.ownerUid) return;
-    tnSet = { name: privDoc.name, desc: privDoc.desc || "", emoji: privDoc.emoji || "🏆", color: privDoc.color || "blue", pts: Object.assign({}, privDoc.pts || TN_PTS["3-1-0"]), pub: !!privDoc.pub };
-    privSetPaint();
-    openModal("tnSetModal");
+/* ===== إعدادات البطولة الخاصة: قائمة رئيسية وكل صف يفتح صفحته (js/spages.js) ===== */
+const TS_M = "tnSetModal";
+const TN_COLOR_N = { blue: "أزرق", red: "أحمر", green: "أخضر", purple: "بنفسجي", gold: "ذهبي", cyan: "سماوي" };
+let tnSet = null;   /* مسودة الصفحة المفتوحة قبل الحفظ */
+let tsFmt = null;   /* مسودة النظام والقرعة */
+function privIsOwner() { return !!(privDoc && currentUser && currentUser.uid === privDoc.ownerUid); }
+function privOpenSettings(start) {
+    if (!privIsOwner()) return;
+    tsDraft();
+    spOpen(TS_M, "tnSetBody", tsPage, typeof start === "string" ? start : "");
+}
+function tsDraft() {
+    tnSet = { name: privDoc.name, desc: privDoc.desc || "", emoji: privDoc.emoji || "🏆", color: privDoc.color || "blue", pts: Object.assign({}, privDoc.pts || TN_PTS["3-1-0"]) };
+    tsFmt = { dbl: !!privDoc.double, g: privDoc.groups ? privDoc.groups.length : 1 };
+}
+/* الصفحات اللي فيها كتابة ما تنعاد وهو يكتب (تحديث البطولة من السيرفر) إلا لو force */
+function privSetPaint(force) {
+    const c = spCur(TS_M);
+    if (!force && c && ["identity", "player", "add", "duplicate"].indexOf(c.id) !== -1) return;
+    spRefresh(TS_M);
+}
+function tsGo(p, a) {
+    if (p === "identity" || p === "points") tsDraft();
+    if (p === "format") tsFmt = { dbl: !!privDoc.double, g: privDoc.groups ? privDoc.groups.length : 1 };
+    spGo(TS_M, p, a);
 }
 function tsInputs() {
     const n = document.getElementById("tsName"), d = document.getElementById("tsDesc");
     if (n) tnSet.name = n.value;
     if (d) tnSet.desc = d.value;
 }
-function tsPick(k, v) { tsInputs(); tnSet[k] = v; privSetPaint(); }
-function tsPts(key) { tsInputs(); tnSet.pts = Object.assign({}, TN_PTS[key]); privSetPaint(); }
-function tsPtsNum(k, v) { const n = Math.max(0, Math.min(10, parseInt(v, 10) || 0)); tnSet.pts[k] = n; }
-function tsRow(icon, title, sub, right, action, cls) {
-    const inner = `<span class="st-ic">${ic(icon)}</span><span class="st-b"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}`;
-    return action ? `<button type="button" class="st-row ${cls || ""}" onclick="${action}">${inner}</button>` : `<div class="st-row ${cls || ""}">${inner}</div>`;
+function tsPick(k, v) { tsInputs(); tnSet[k] = v; privSetPaint(true); }
+function tsPts(key) { tnSet.pts = Object.assign({}, TN_PTS[key]); privSetPaint(); }
+function tsStep(k, d) { tnSet.pts[k] = Math.max(k === "w" ? 1 : 0, Math.min(10, (tnSet.pts[k] | 0) + d)); privSetPaint(); }
+function tsPtsNum(k, v) { tnSet.pts[k] = Math.max(0, Math.min(10, parseInt(v, 10) || 0)); }
+function tsFmtSet(k, v) { tsFmt[k] = v; privSetPaint(); }
+function tsFmtText(dbl, g) { return `${dbl ? "ذهاب وإياب" : "مواجهة وحدة"} · ${g > 1 ? (g === 2 ? "مجموعتين" : g + " مجموعات") : "دوري واحد"}`; }
+function tsCopyCode() {
+    const id = privDoc.id;
+    (navigator.clipboard ? navigator.clipboard.writeText(id) : Promise.reject()).then(() => roomToast("انتسخ الرمز", "check-circle")).catch(() => alert("الرمز: " + id));
 }
-function privSetPaint() {
-    const body = document.getElementById("tnSetBody");
-    if (!body || !privDoc || !tnSet) return;
-    const sc = body.scrollTop;
+
+function tsPage(p, arg) {
+    if (!privDoc || !privIsOwner()) return { title: "", html: "" };
     const names = privDoc.players.map(p => p.name);
     const played = tnPlayedCount(tnSerialize(privDoc.matches));
+    const total = privDoc.matches.length;
     const gNow = privDoc.groups ? privDoc.groups.length : 1;
-    const ptKey = tnPtsKey(tnSet.pts);
-    const go = `<span class="st-go">${ic("chevron-right")}</span>`;
-    body.innerHTML = `
-<div class="st-page ts-page" style="--tnc:${TN_COLORS[tnSet.color] || TN_COLORS.blue}">
-<div class="ts-preview"><span class="ts-logo">${escapeHTML(tnSet.emoji)}</span><span><b>${escapeHTML(tnSet.name || "بدون اسم")}</b><small>الرمز <span dir="ltr">${escapeHTML(privDoc.id)}</span> · ${names.length} متسابق · ${played}/${privDoc.matches.length} مواجهة</small></span></div>
+    const pts = privDoc.pts || TN_PTS["3-1-0"];
+    const ended = privDoc.status === "ended";
+    const champ = privChampion();
+    const col = TN_COLORS[privDoc.color] || TN_COLORS.blue;
+    const ptsTxt = p => `<bdi dir="ltr">${p.w} · ${p.d} · ${p.l}</bdi>`;
 
-<h5 class="st-h">الهوية</h5>
-<div class="st-group ts-form">
-<label class="ts-lbl">اسم البطولة<input type="text" id="tsName" maxlength="50" value="${escapeHTML(tnSet.name)}" oninput="tnSet.name=this.value;document.querySelector('.ts-preview b').textContent=this.value||'بدون اسم'"></label>
-<label class="ts-lbl">الوصف<textarea id="tsDesc" rows="2" maxlength="200" placeholder="الجائزة، المكان، القوانين...">${escapeHTML(tnSet.desc)}</textarea></label>
-<div class="ts-lbl">الشعار<div class="ts-emojis">${TN_EMOJIS.map(e => `<button type="button" class="${tnSet.emoji === e ? "on" : ""}" onclick="tsPick('emoji', ${jsArg(e)})">${e}</button>`).join("")}</div></div>
-<div class="ts-lbl">اللون<div class="st-colors">${Object.keys(TN_COLORS).map(k => `<button type="button" class="${tnSet.color === k ? "on" : ""}" style="--c:${TN_COLORS[k]};--c2:${TN_COLORS[k]}" onclick="tsPick('color','${k}')" aria-label="${k}"></button>`).join("")}</div></div>
+    if (p === "root") return { title: "إعدادات البطولة", html: `
+<div class="ts-hero" style="--tnc:${col}">
+<span class="ts-logo">${escapeHTML(privDoc.emoji || "🏆")}</span>
+<b>${escapeHTML(privDoc.name)}</b>
+<button type="button" class="ts-code" onclick="tsCopyCode()">الرمز <span dir="ltr">${escapeHTML(privDoc.id)}</span>${ic("copy")}</button>
+<div class="ts-hstats"><span><b>${names.length}</b>متسابق</span><span><b dir="ltr">${played}/${total}</b>مواجهة</span><span><b>${ended ? "انتهت" : "جارية"}</b>الحالة</span></div>
 </div>
+${spSec(
+    spRow({ ic: "image", tone: "purple", t: "الاسم والشعار", val: escapeHTML(privDoc.emoji || "🏆"), on: "tsGo('identity')" }) +
+    spRow({ ic: "star", tone: "orange", t: "نظام النقاط", val: ptsTxt(pts), on: "tsGo('points')" }) +
+    spRow({ ic: "eye", tone: "green", t: "الظهور والمشاركة", val: privDoc.pub ? "عامة" : "بالرمز", on: "tsGo('visibility')" }), "البطولة")}
+${spSec(
+    spRow({ ic: "users", tone: "blue", t: "المتسابقين", val: names.length, on: "tsGo('players')" }) +
+    spRow({ ic: "grid", tone: "teal", t: "النظام والقرعة", val: tsFmtText(!!privDoc.double, gNow), on: "tsGo('format')" }) +
+    spRow({ ic: "crown", tone: "gold", t: "الأدوار الإقصائية", val: privDoc.ko ? "بدأت" : "ما بدأت", on: "tsGo('ko')" }), "المنافسة")}
+${spSec(
+    spRow({ ic: "flag", tone: "red", t: "حالة البطولة", val: ended ? "انتهت" : "جارية", on: "tsGo('status')" }) +
+    spRow({ ic: "copy", tone: "gray", t: "موسم جديد", val: "", on: "tsGo('duplicate')" }), "الموسم")}
+${spSec(
+    spRow({ t: "تصفير النتائج", danger: true, on: "tsReset()" }) +
+    spRow({ t: "حذف البطولة", danger: true, on: `spClose('${TS_M}');setTimeout(privDelete,250)` }))}` };
 
-<h5 class="st-h">نظام النقاط</h5>
-<div class="st-group ts-form">
-<div class="st-seg">${Object.keys(TN_PTS).map(k => `<button type="button" class="${ptKey === k ? "on" : ""}" onclick="tsPts('${k}')"><bdi dir="ltr">${k.split("-").join(" · ")}</bdi></button>`).join("")}</div>
-<div class="ts-pts">
-<label>الفوز<input type="number" min="0" max="10" inputmode="numeric" value="${tnSet.pts.w}" onchange="tsPtsNum('w', this.value)"></label>
-<label>التعادل<input type="number" min="0" max="10" inputmode="numeric" value="${tnSet.pts.d}" onchange="tsPtsNum('d', this.value)"></label>
-<label>الخسارة<input type="number" min="0" max="10" inputmode="numeric" value="${tnSet.pts.l}" onchange="tsPtsNum('l', this.value)"></label>
-</div>
-</div>
+    if (p === "identity") return { title: "الاسم والشعار", act: { t: "حفظ", on: "tsSaveIdentity()" }, html: `
+<div class="ts-hero sm" style="--tnc:${TN_COLORS[tnSet.color] || TN_COLORS.blue}"><span class="ts-logo">${escapeHTML(tnSet.emoji)}</span><b id="tsPrevName">${escapeHTML(tnSet.name || "بدون اسم")}</b></div>
+${spField({ id: "tsName", label: "اسم البطولة", value: tnSet.name, max: 50 })}
+${spField({ id: "tsDesc", label: "الوصف", value: tnSet.desc, max: 200, area: true, ph: "الجائزة، المكان، القوانين" })}
+<section class="sp-sec"><h5>الشعار</h5><div class="ts-emojis">${TN_EMOJIS.map(e => `<button type="button" class="${tnSet.emoji === e ? "on" : ""}" onclick="tsPick('emoji', ${jsArg(e)})" aria-label="${e}">${e}</button>`).join("")}</div></section>
+<section class="sp-sec"><h5>اللون</h5><div class="ts-colors">${Object.keys(TN_COLORS).map(k => `<button type="button" class="${tnSet.color === k ? "on" : ""}" style="--c:${TN_COLORS[k]}" onclick="tsPick('color','${k}')" aria-label="${TN_COLOR_N[k]}"><i></i><span>${TN_COLOR_N[k]}</span></button>`).join("")}</div></section>
+${spButton("احفظ", "tsSaveIdentity()", "primary")}`.replace('id="tsName"', `id="tsName" oninput="document.getElementById('tsNameCnt').textContent=this.value.length+' / 50';document.getElementById('tsPrevName').textContent=this.value||'بدون اسم'"`) };
 
-<h5 class="st-h">الظهور</h5>
-<div class="st-group">
-${tsRow("users", "بطولة عامة", tnSet.pub ? "تطلع للكل في \"بطولات عامة\"" : "بالرمز أو الرابط بس", `<button type="button" class="st-sw ${tnSet.pub ? "on" : ""}" role="switch" aria-checked="${tnSet.pub}" aria-label="بطولة عامة" onclick="tsPick('pub', ${!tnSet.pub})"><i></i></button>`)}
-</div>
-<button type="button" class="ts-save" onclick="privSaveSettings()">${ic("save")} احفظ التغييرات</button>
+    if (p === "points") {
+        const key = tnPtsKey(tnSet.pts);
+        const step = (k, l) => `<div class="ts-step"><span>${l}</span><div><button type="button" onclick="tsStep('${k}',-1)" aria-label="أقل">−</button><b>${tnSet.pts[k]}</b><button type="button" onclick="tsStep('${k}',1)" aria-label="أكثر">+</button></div></div>`;
+        return { title: "نظام النقاط", act: { t: "حفظ", on: "tsSavePoints()" }, html: `
+${spSec(
+    spPick(`المعتاد ${ptsTxt(TN_PTS["3-1-0"])}`, key === "3-1-0", "tsPts('3-1-0')") +
+    spPick(`مخفّف ${ptsTxt(TN_PTS["2-1-0"])}`, key === "2-1-0", "tsPts('2-1-0')") +
+    spPick(`بدون تعادل ${ptsTxt(TN_PTS["3-0-0"])}`, key === "3-0-0", "tsPts('3-0-0')"), "جاهز", "فوز · تعادل · خسارة")}
+<section class="sp-sec"><h5>مخصص</h5><div class="sp-group ts-steps">${step("w", "الفوز")}${step("d", "التعادل")}${step("l", "الخسارة")}</div><p class="sp-foot">الترتيب يتحسب من جديد بالنظام الجديد، والنتايج ما تتغيّر.</p></section>
+${spButton("احفظ", "tsSavePoints()", "primary")}` };
+    }
 
-<h5 class="st-h">المتسابقين (${names.length} / 12)</h5>
-<div class="st-group">
-${names.map(n => `<div class="st-row ts-player"><span class="st-ic">${escapeHTML(n.charAt(0))}</span><span class="st-b"><b>${escapeHTML(n)}</b>${privDoc.groups ? `<small>المجموعة ${escapeHTML((privDoc.groups.find(g => g.p.indexOf(n) !== -1) || {}).n || "")}</small>` : ""}</span>
-<button type="button" class="ts-mini" onclick="privRenamePlayer(${jsArg(n)})" aria-label="تعديل اسم ${escapeHTML(n)}">${ic("pencil")}</button>
-<button type="button" class="ts-mini danger" onclick="privRemovePlayer(${jsArg(n)})" aria-label="حذف ${escapeHTML(n)}">${ic("trash")}</button></div>`).join("")}
-${names.length < 12 ? tsRow("plus", "أضف متسابق", "يعيد القرعة", go, "privAddPlayer()") : ""}
-</div>
+    if (p === "visibility") return { title: "الظهور والمشاركة", html: `
+${spSec(
+    spPick("عامة", !!privDoc.pub, "tsSetPub(true)", `<span class="sp-ic t-green">${ic("globe")}</span>`, "تطلع للكل في «بطولات عامة»") +
+    spPick("بالرمز بس", !privDoc.pub, "tsSetPub(false)", `<span class="sp-ic t-gray">${ic("lock")}</span>`, "يشوفها اللي عنده الرمز أو الرابط"), "مين يشوفها")}
+${spSec(
+    spRow({ ic: "key", tone: "blue", t: "الرمز", val: `<span dir="ltr">${escapeHTML(privDoc.id)}</span>`, on: "tsCopyCode()" }) +
+    spRow({ ic: "share", tone: "teal", t: "شارك رابط البطولة", on: "privShare()" }), "المشاركة", "النتايج يدخلها المنظم بس.")}` };
 
-<h5 class="st-h">النظام والقرعة</h5>
-<div class="st-group ts-form">
-<div class="ts-lbl">المواجهات<div class="st-seg"><button type="button" class="${privDoc.double ? "on" : ""}" onclick="privRedraw(true, ${gNow})">ذهاب وإياب</button><button type="button" class="${privDoc.double ? "" : "on"}" onclick="privRedraw(false, ${gNow})">مواجهة وحدة</button></div></div>
-<div class="ts-lbl">المجموعات<div class="st-seg">${[1, 2, 3, 4].map(g => `<button type="button" class="${gNow === g ? "on" : ""}" ${g > 1 && names.length < g * 3 ? "disabled" : ""} onclick="privRedraw(${privDoc.double}, ${g})">${g === 1 ? "دوري واحد" : g === 2 ? "مجموعتين" : g + " مجموعات"}</button>`).join("")}</div></div>
-</div>
-<div class="st-group">
-${tsRow("dice", "أعد القرعة", "ترتيب جديد للمواجهات والمجموعات", go, `privRedraw(${privDoc.double}, ${gNow})`)}
-${privDoc.ko ? tsRow("trash", "احذف الأدوار الإقصائية", "", go, "goBackModal();setTimeout(koDelete,150)") : tsRow("crown", "ابدأ الأدوار الإقصائية", "المتأهلين من الترتيب الحالي", go, "goBackModal();setTimeout(koStart,150)")}
-</div>
+    if (p === "players") return { title: `المتسابقين (${names.length})`, html: `
+${names.length < 12 ? spSec(spRow({ ic: "user-plus", tone: "blue", t: "أضف متسابق", on: "tsGo('add')" })) : ""}
+${spSec(names.map(n => spRow({ t: escapeHTML(n), lead: `<span class="sp-ini">${escapeHTML(n.charAt(0))}</span>`,
+    val: privDoc.groups ? "المجموعة " + escapeHTML((privDoc.groups.find(g => g.p.indexOf(n) !== -1) || {}).n || "") : "", on: `tsGo('player', ${jsArg(n)})` })).join(""), "", `${names.length} من 12. الإضافة والحذف يعيدون القرعة.`)}` };
 
-<h5 class="st-h">حالة البطولة</h5>
-<div class="st-group">
-${privDoc.status === "ended" ? tsRow("undo", "افتح البطولة من جديد", "انتهت" + (privChampion() ? " · البطل " + escapeHTML(privChampion()) : ""), go, "privSetStatus('open')") : tsRow("crown", "أنهِ البطولة وتوّج البطل", "يطلع البطل فوق الترتيب للكل", go, "privSetStatus('ended')")}
-${tsRow("trophy", "نسخة جديدة (موسم جديد)", "نفس المتسابقين والإعدادات بنتائج جديدة", go, "privDuplicate()")}
-</div>
+    if (p === "player") {
+        if (names.indexOf(arg) === -1) return { redirect: true };
+        const mine = privDoc.matches.filter(m => m.p1.name === arg || m.p2.name === arg);
+        return { title: arg, act: { t: "حفظ", on: `tsRename(${jsArg(arg)})` }, html: `
+${spField({ id: "tsPName", label: "الاسم", value: arg, max: 30 })}
+<p class="sp-foot">تغيير الاسم ما يمسح نتايجه.</p>
+${spButton("احفظ الاسم", `tsRename(${jsArg(arg)})`, "primary")}
+${spSec(spRow({ t: "المواجهات", val: mine.length }) + spRow({ t: "النقاط", val: (privDoc.players.find(x => x.name === arg) || {}).pts || 0 }))}
+${spSec(spRow({ t: "احذف من البطولة", danger: true, on: `tsRemove(${jsArg(arg)})` }), "", "الحذف يعيد القرعة" + (played ? " ويمسح النتايج." : "."))}` };
+    }
 
-<div class="st-group st-danger">
-${tsRow("hourglass", "تصفير النتائج", "", "", "privResetScores().then(()=>setTimeout(privSetPaint,300))")}
-${tsRow("trash", "حذف البطولة", "نهائياً", "", "goBackModal();setTimeout(privDelete,200)")}
-</div>
-</div>`;
-    body.scrollTop = sc;
+    if (p === "add") return { title: "أضف متسابق", act: { t: "إضافة", on: "tsAdd()" }, html: `
+${spField({ id: "tsNewP", label: "اسم المتسابق", max: 30, ph: "الاسم" })}
+<p class="sp-foot">الإضافة تعيد القرعة${played ? " وتمسح النتايج المسجلة" : ""}.</p>
+${spButton("أضف", "tsAdd()", "primary")}` };
+
+    if (p === "format") {
+        const changed = tsFmt.dbl !== !!privDoc.double || tsFmt.g !== gNow;
+        return { title: "النظام والقرعة", html: `
+${spSec(spPick("ذهاب وإياب", tsFmt.dbl, "tsFmtSet('dbl', true)") + spPick("مواجهة وحدة", !tsFmt.dbl, "tsFmtSet('dbl', false)"), "المواجهات")}
+${spSec([1, 2, 3, 4].map(g => spPick(g === 1 ? "دوري واحد" : g === 2 ? "مجموعتين" : g + " مجموعات", tsFmt.g === g, `tsFmtSet('g', ${g})`, "", g > 1 && names.length < g * 3 ? `يحتاج ${g * 3} متسابقين` : "", g > 1 && names.length < g * 3)).join(""), "المجموعات", "كل مجموعة 3 متسابقين على الأقل، والأول والثاني يتأهلون.")}
+${spButton(changed ? "طبّق وأعد القرعة" : "أعد القرعة", "tsApplyFormat()", "primary")}
+${played ? `<p class="sp-foot center">إعادة القرعة تمسح ${played} نتيجة مسجلة.</p>` : ""}` };
+    }
+
+    if (p === "ko") return { title: "الأدوار الإقصائية", html: `
+<div class="ts-state">${ic("crown")}<b>${privDoc.ko ? "الأدوار الإقصائية شغالة" : "ما بدأت"}</b><span>${privDoc.ko ? "المواجهات تطلع مع مواجهات البطولة، والنهائي يحدد البطل." : privDoc.groups ? "يتأهل الأول والثاني من كل مجموعة بترتيب كأس العالم." : "المتأهلين من الترتيب الحالي، والأعلى يعدّي لو العدد فردي."}</span></div>
+${privDoc.ko ? spSec(spRow({ t: "احذف الأدوار الإقصائية", danger: true, center: true, on: `spClose('${TS_M}');setTimeout(koDelete,250)` }))
+    : spButton("ابدأ الأدوار الإقصائية", `spClose('${TS_M}');setTimeout(koStart,250)`, "primary")}` };
+
+    if (p === "status") return { title: "حالة البطولة", html: `
+<div class="ts-state ${ended ? "gold" : ""}">${ic(ended ? "trophy" : "flag")}<b>${ended ? "البطولة انتهت" : "البطولة جارية"}</b><span>${ended ? (champ ? "البطل: " + escapeHTML(champ) : "") : `${played} من ${total} مواجهة انلعبت`}</span></div>
+${ended ? spButton("افتح البطولة من جديد", "privSetStatus('open')", "") : spButton("أنهِ البطولة وتوّج البطل", "privSetStatus('ended')", "primary")}
+<p class="sp-foot center">${ended ? "ترجع البطولة جارية وتقدر تدخل نتايج." : "البطل يطلع فوق الترتيب للكل."}</p>` };
+
+    if (p === "duplicate") return { title: "موسم جديد", act: { t: "إنشاء", on: "tsDuplicate()" }, html: `
+${spField({ id: "tsDupName", label: "اسم البطولة الجديدة", value: (privDoc.name + " · موسم جديد").slice(0, 50), max: 50 })}
+<p class="sp-foot">بطولة جديدة بنفس المتسابقين والنقاط والشعار والنظام، والنتايج من الصفر. هالبطولة تبقى زي ما هي.</p>
+${spButton("أنشئ الموسم الجديد", "tsDuplicate()", "primary")}` };
+
+    return { redirect: true };
 }
 
 function privWrite(fields, okMsg) {
-    if (!privDoc || !currentUser || currentUser.uid !== privDoc.ownerUid) return Promise.resolve(false);
+    if (!privIsOwner()) return Promise.resolve(false);
     return privCol().doc(privDoc.id).set(Object.assign({}, fields, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true })
         .then(() => { if (okMsg) roomToast(okMsg, "check-circle"); return true; })
         .catch(err => { alert("ما انحفظ: " + authErrAr(err)); return false; });
 }
-async function privSaveSettings() {
-    if (!tnSet) return;
+async function tsSaveIdentity() {
     tsInputs();
     const name = String(tnSet.name || "").replace(/\s+/g, " ").trim().slice(0, 50);
     if (!name) return alert("اكتب اسم البطولة");
     const desc = String(tnSet.desc || "").replace(/\s+/g, " ").trim().slice(0, 200);
-    const pts = { w: tnSet.pts.w | 0, d: tnSet.pts.d | 0, l: tnSet.pts.l | 0 };
-    if (pts.w <= pts.l) return alert("نقاط الفوز لازم أكثر من الخسارة");
     const del = firebase.firestore.FieldValue.delete();
-    if (await privWrite({ name: name, desc: desc || del, emoji: tnSet.emoji, color: tnSet.color === "blue" ? del : tnSet.color, pts: pts, pub: !!tnSet.pub }, "انحفظت إعدادات البطولة")) {
+    if (await privWrite({ name: name, desc: desc || del, emoji: tnSet.emoji, color: tnSet.color === "blue" ? del : tnSet.color }, "انحفظ")) {
+        Object.assign(privDoc, { name: name, desc: desc, emoji: tnSet.emoji, color: tnSet.color === "blue" ? null : tnSet.color });
         tnPublicAt = 0;
-        goBackModal();
+        spBack(TS_M);
     }
 }
+/* اسم قديم للتوافق */
+function privSaveSettings() { return tsSaveIdentity(); }
+async function tsSavePoints() {
+    const pts = { w: tnSet.pts.w | 0, d: tnSet.pts.d | 0, l: tnSet.pts.l | 0 };
+    if (pts.w <= pts.l) return alert("نقاط الفوز لازم أكثر من الخسارة");
+    if (pts.d > pts.w) return alert("نقاط التعادل لازم ما تزيد عن الفوز");
+    if (await privWrite({ pts: pts }, "انحفظ نظام النقاط")) { privDoc.pts = pts; spBack(TS_M); }
+}
+async function tsSetPub(v) {
+    if (!!privDoc.pub === v) return;
+    if (await privWrite({ pub: !!v }, v ? "البطولة صارت عامة" : "البطولة صارت بالرمز بس")) { privDoc.pub = !!v; tnPublicAt = 0; privSetPaint(); }
+}
+async function tsRename(old) {
+    const v = spVal("tsPName");
+    if (await privRenamePlayer(old, v)) spBack(TS_M);
+}
+async function tsAdd() {
+    const v = spVal("tsNewP");
+    if (await privAddPlayer(v)) spBack(TS_M);
+}
+async function tsRemove(name) {
+    if (await privRemovePlayer(name)) spBack(TS_M);
+}
+async function tsApplyFormat() {
+    if (await privRedraw(tsFmt.dbl, tsFmt.g)) spBack(TS_M);
+}
+async function tsReset() {
+    if (await privResetScores()) setTimeout(privSetPaint, 300);
+}
+async function tsDuplicate() { return privDuplicate(spVal("tsDupName")); }
 
 /* المتسابقين */
 function privNameOk(name, except) {
@@ -705,20 +798,20 @@ function privNameOk(name, except) {
     if (privDoc.players.some(p => p.name === name && p.name !== except)) { alert("فيه متسابق بنفس الاسم"); return ""; }
     return name;
 }
-async function privRenamePlayer(old) {
-    if (!privDoc) return;
-    const v = await uiPrompt(`الاسم الجديد بدل "${old}":`, old);
-    if (v === null) return;
+async function privRenamePlayer(old, v) {
+    if (!privDoc) return false;
+    if (v === undefined) v = await uiPrompt(`الاسم الجديد بدل "${old}":`, old);
+    if (v === null) return false;
     const name = privNameOk(v, old);
-    if (!name || name === old) return;
+    if (!name) return false;
+    if (name === old) return true;
     const p = privDoc.players.find(x => x.name === old);
     if (p) p.name = name;   /* المواجهات تشير لنفس الكائن */
     const sw = x => x === old ? name : x;
     const groups = privDoc.groups ? privDoc.groups.map(g => ({ n: g.n, p: g.p.map(sw) })) : null;
     const ko = privDoc.ko ? privDoc.ko.map(t => Object.assign({}, t, { a: sw(t.a), b: sw(t.b) })) : null;
     privDoc.groups = groups; privDoc.ko = ko;
-    await privWrite({ playersList: privDoc.players.map(x => x.name), matches: tnSerialize(privDoc.matches), groups: groups || firebase.firestore.FieldValue.delete(), ko: ko || firebase.firestore.FieldValue.delete() }, "تغيّر الاسم");
-    privSetPaint();
+    return privWrite({ playersList: privDoc.players.map(x => x.name), matches: tnSerialize(privDoc.matches), groups: groups || firebase.firestore.FieldValue.delete(), ko: ko || firebase.firestore.FieldValue.delete() }, "تغيّر الاسم");
 }
 function privHasResults() { return tnPlayedCount(tnSerialize(privDoc.matches)) > 0 || !!privDoc.ko; }
 async function privRebuild(names, dbl, gcount, msg) {
@@ -727,31 +820,28 @@ async function privRebuild(names, dbl, gcount, msg) {
     const groups = gcount > 1 ? drawGroups(names, gcount) : null;
     const ms = buildSchedule(ps, dbl, groups);
     const del = firebase.firestore.FieldValue.delete();
-    if (await privWrite({ playersList: names, matches: tnSerialize(ms), double: !!dbl, groups: groups || del, ko: del, status: "open" }, msg)) {
-        setTimeout(privSetPaint, 300);
-    }
+    return privWrite({ playersList: names, matches: tnSerialize(ms), double: !!dbl, groups: groups || del, ko: del, status: "open" }, msg);
 }
-async function privAddPlayer() {
-    if (!privDoc) return;
-    if (privDoc.players.length >= 12) return alert("الحد الأعلى 12 متسابق");
-    const v = await uiPrompt("اسم المتسابق الجديد:");
-    if (v === null) return;
+async function privAddPlayer(v) {
+    if (!privDoc) return false;
+    if (privDoc.players.length >= 12) { alert("الحد الأعلى 12 متسابق"); return false; }
+    if (v === undefined) v = await uiPrompt("اسم المتسابق الجديد:");
+    if (v === null) return false;
     const name = privNameOk(v);
-    if (!name) return;
-    if (privHasResults() && !await uiConfirm("فيه نتايج مسجلة، وإضافة متسابق تعيد القرعة وتمسحها. نكمل؟")) return;
-    privRebuild(privDoc.players.map(p => p.name).concat([name]), privDoc.double, privDoc.groups ? privDoc.groups.length : 1, `انضاف ${name}`);
+    if (!name) { if (!String(v || "").trim()) alert("اكتب الاسم"); return false; }
+    if (privHasResults() && !await uiConfirm("فيه نتايج مسجلة، وإضافة متسابق تعيد القرعة وتمسحها. نكمل؟")) return false;
+    return privRebuild(privDoc.players.map(p => p.name).concat([name]), privDoc.double, privDoc.groups ? privDoc.groups.length : 1, `انضاف ${name}`);
 }
 async function privRemovePlayer(name) {
-    if (!privDoc) return;
-    if (privDoc.players.length <= 2) return alert("البطولة لازم فيها متسابقين على الأقل");
-    if (!await uiConfirm(`نحذف "${name}" من البطولة؟ ${privHasResults() ? "القرعة تنعاد والنتايج تنمسح." : "القرعة تنعاد."}`)) return;
-    privRebuild(privDoc.players.map(p => p.name).filter(n => n !== name), privDoc.double, privDoc.groups ? privDoc.groups.length : 1, `انحذف ${name}`);
+    if (!privDoc) return false;
+    if (privDoc.players.length <= 2) { alert("البطولة لازم فيها متسابقين على الأقل"); return false; }
+    if (!await uiConfirm(`نحذف "${name}" من البطولة؟ ${privHasResults() ? "القرعة تنعاد والنتايج تنمسح." : "القرعة تنعاد."}`)) return false;
+    return privRebuild(privDoc.players.map(p => p.name).filter(n => n !== name), privDoc.double, privDoc.groups ? privDoc.groups.length : 1, `انحذف ${name}`);
 }
 async function privRedraw(dbl, g) {
-    if (!privDoc) return;
-    const desc = `${dbl ? "ذهاب وإياب" : "مواجهة وحدة"} · ${g > 1 ? g + " مجموعات" : "دوري واحد"}`;
-    if (!await uiConfirm(`نعيد القرعة (${desc})${privHasResults() ? " ونمسح النتايج" : ""}؟`)) return;
-    privRebuild(privDoc.players.map(p => p.name), dbl, g, "انعادت القرعة");
+    if (!privDoc) return false;
+    if (!await uiConfirm(`نعيد القرعة (${tsFmtText(dbl, g)})${privHasResults() ? " ونمسح النتايج" : ""}؟`, { ok: "أعد القرعة", danger: privHasResults() })) return false;
+    return privRebuild(privDoc.players.map(p => p.name), dbl, g, "انعادت القرعة");
 }
 async function privSetStatus(st) {
     if (!privDoc) return;
@@ -759,17 +849,17 @@ async function privSetStatus(st) {
         const left = privDoc.matches.filter(m => m.s1 === "" || m.s2 === "" || m.s1 == null || m.s2 == null).length;
         if (!await uiConfirm(`ننهي البطولة${left ? ` (باقي ${left} مواجهة ما انلعبت)` : ""}؟ البطل يطلع فوق الترتيب للكل.`, { ok: "أنهِها", danger: false })) return;
     }
-    await privWrite({ status: st === "ended" ? "ended" : "open" }, st === "ended" ? "انتهت البطولة 🏆" : "انفتحت البطولة");
+    if (await privWrite({ status: st === "ended" ? "ended" : "open" }, st === "ended" ? "انتهت البطولة 🏆" : "انفتحت البطولة")) privDoc.status = st === "ended" ? "ended" : "open";
     tnPublicAt = 0;
     setTimeout(privSetPaint, 300);
 }
-async function privDuplicate() {
+async function privDuplicate(v) {
     if (!privDoc || !currentUser) return;
     if (privOwned.length >= TN_PRIV_MAX_OWNED) return alert(`وصلت الحد (${TN_PRIV_MAX_OWNED} بطولات). احذف بطولة قديمة أول.`);
-    const v = await uiPrompt("اسم النسخة الجديدة:", (privDoc.name + " · موسم جديد").slice(0, 50));
+    if (v === undefined) v = await uiPrompt("اسم النسخة الجديدة:", (privDoc.name + " · موسم جديد").slice(0, 50));
     if (v === null) return;
     const name = String(v).replace(/\s+/g, " ").trim().slice(0, 50);
-    if (!name) return;
+    if (!name) return alert("اكتب اسم البطولة");
     const names = privDoc.players.map(p => p.name);
     const gcount = privDoc.groups ? privDoc.groups.length : 1;
     const groups = gcount > 1 ? drawGroups(names, gcount) : null;
@@ -788,8 +878,8 @@ async function privDuplicate() {
         try { await privCol().doc(code).set(data); id = code; } catch (e) { lastErr = e; if (!e || e.code !== "permission-denied") break; }
     }
     if (!id) return alert("ما انسوت النسخة: " + authErrAr(lastErr));
-    goBackModal();
-    setTimeout(() => tnOpenPrivate(id), 200);
+    spClose(TS_M);
+    setTimeout(() => tnOpenPrivate(id), 300);
     roomToast("انسوت النسخة الجديدة", "check-circle");
 }
 function privUnfollow() {
