@@ -21,7 +21,8 @@ try {
     /* ===== الشريط السفلي ===== */
     const nav = await host.evaluate(() => [...document.querySelectorAll(".bottom-nav .tab")].map(t => ({ sec: t.dataset.sec, label: t.innerText.trim(), x: Math.round(t.getBoundingClientRect().left) })));
     const byX = nav.slice().sort((a, b) => a.x - b.x).map(t => t.label);
-    check("4 tabs, left to right: الحساب، الموسم، البطولات، الرئيسية (المجلس انشال مؤقتاً 13 ديسمبر)", JSON.stringify(byX) === JSON.stringify(["الحساب", "الموسم", "البطولات", "الرئيسية"]), byX);
+    check("4 tabs, left to right: الحساب، الموسم، البطولات، الرئيسية", JSON.stringify(byX) === JSON.stringify(["الحساب", "الموسم", "البطولات", "الرئيسية"]), byX);
+    check("season button on the home page + monthly season tab (no predictions)", await host.evaluate(() => !!document.querySelector("#homeSeason .hs-card") && !!document.getElementById("seasonView") && !document.getElementById("predictionContent")));
     check("no predictions / old table / old matches sections", await host.evaluate(() => !document.getElementById("predictions") && !document.getElementById("table") && !document.getElementById("matches") && !document.getElementById("room")));
     check("side menu has no tab links (they are in the bottom bar)", await host.evaluate(() => { renderSideMenu(); const t = document.getElementById("sideMenuBody").innerText; return !/التنقل/.test(t) && !/الموسم/.test(t) && /الميزات/.test(t) && /طريقة اللعب/.test(t); }));
     await shot(host, "01-home");
@@ -30,11 +31,13 @@ try {
     await host.click('.bottom-nav .tab[data-sec="tournaments"]');
     check("tournaments section active", await until(() => host.evaluate(() => document.getElementById("tournaments").classList.contains("active")), 3000));
     check("opens on a LIST of tournaments (no standings / matches outside)", await host.evaluate(() => document.getElementById("tnList").offsetParent !== null && document.getElementById("tnDetail").offsetParent === null && document.getElementById("standingsBox").offsetParent === null));
-    check("official section: two rows with the right names", await host.evaluate(() => { const t = [...document.querySelectorAll("#tnList .tn-item-b b")].slice(0, 2).map(x => x.textContent.trim()); return t[0] === "أبطال النخبة الثقافي" && t[1] === "تصفيات أبطال النخبة الثقافي"; }));
-    check("official and private are separate sections (private stuff hidden on the official one)", await host.evaluate(() => !document.querySelector("#tnList .tn-primary") && !document.getElementById("tnJoinCode") && document.querySelectorAll("#tnList .tn-top button").length === 2));
+    check("opens on the PUBLIC section (3 sections: العامة، الرسمية، الخاصة)", await host.evaluate(() => document.querySelectorAll("#tnList .tn-top button").length === 3 && document.querySelector("#tnList .tn-top button.active").textContent.includes("العامة") && !!document.querySelector("#tnList .pb-create")));
     await host.click('#tnList .tn-top button:nth-child(2)');
+    check("official section: two rows with the right names", await host.evaluate(() => { const t = [...document.querySelectorAll("#tnList .tn-item-b b")].slice(0, 2).map(x => x.textContent.trim()); return t[0] === "أبطال النخبة الثقافي" && t[1] === "تصفيات أبطال النخبة الثقافي"; }));
+    check("official and private are separate sections (private stuff hidden on the official one)", await host.evaluate(() => !document.querySelector("#tnList .tn-primary") && !document.getElementById("tnJoinCode") && document.querySelectorAll("#tnList .tn-top button").length === 3));
+    await host.click('#tnList .tn-top button:nth-child(3)');
     check("private section: intro, create and join", await host.evaluate(() => !!document.querySelector("#tnList .tn-primary") && !!document.getElementById("tnJoinCode") && !document.querySelector("#tnList .tn-item.gold")));
-    await host.click('#tnList .tn-top button:nth-child(1)');
+    await host.click('#tnList .tn-top button:nth-child(2)');
     await shot(host, "02a-list");
     await host.click("#tnList .tn-item:nth-of-type(1)");
     check("tap the row → tournament page with title and back button", await until(() => host.evaluate(() => document.getElementById("tnDetail").offsetParent !== null && document.querySelector(".tn-ptitle b").textContent === "أبطال النخبة الثقافي" && !!document.querySelector(".tn-back")), 3000));
@@ -72,7 +75,7 @@ try {
     const p1 = await device(browser, db, "p1", { live: "none" });
     await until(() => p1.evaluate(() => typeof tnOpenOfficial === "function" && document.querySelectorAll("#standingsBox tbody tr").length > 0), 10000);
     await p1.click('.bottom-nav .tab[data-sec="tournaments"]');
-    await p1.click('#tnList .tn-top button:nth-child(2)');
+    await p1.click('#tnList .tn-top button:nth-child(3)');
     check("private: create + join live in the private section", await p1.evaluate(() => document.getElementById("tnList").offsetParent !== null && !!document.getElementById("tnJoinCode") && !!document.querySelector("#tnList .tn-primary")));
     await shot(p1, "04-private-home");
     await p1.evaluate(() => tnOpenCreate());

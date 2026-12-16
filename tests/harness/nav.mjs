@@ -39,6 +39,7 @@ try {
 
     /* صفحة البطولة: الرجوع للقائمة، مو للتبويب اللي قبل */
     await p.click('.bottom-nav .tab[data-sec="tournaments"]'); await sleep(300);
+    await p.click('#tnList .tn-top button:nth-child(2)'); await sleep(200);
     await p.click("#tnList .tn-item:nth-of-type(1)"); await sleep(300);
     check("inside a tournament page", await p.evaluate(() => tn.open && document.getElementById("tnDetail").offsetParent !== null));
     await back();
@@ -50,7 +51,7 @@ try {
 
     /* نافذة فوق الصفحة: الرجوع يسكّرها بس */
     await p.click('.bottom-nav .tab[data-sec="tournaments"]'); await sleep(300);
-    await p.click('#tnList .tn-top button:nth-child(2)'); await sleep(200);
+    await p.click('#tnList .tn-top button:nth-child(3)'); await sleep(200);
     await p.evaluate(() => tnOpenCreate()); await sleep(300);
     check("modal open", await p.evaluate(() => document.getElementById("tnCreateModal").classList.contains("active")));
     await back();

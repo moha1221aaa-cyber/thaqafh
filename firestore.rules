@@ -286,6 +286,60 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
     }
 
+    // ===== البطولات العامة (16 ديسمبر 2026): أي حساب ينظم، وتطلع للكل، وأي حساب يسجّل نفسه لين يكتمل العدد =====
+    // phase: reg (تنتظر متسابقين) ← live (المنظم بدأها) ← ended. entries = {uid: {n, at}} (الضيف بالاسم g_... يضيفه المنظم بس).
+    // بعد البدء: playersList و uids (الاسم ← الحساب) و matches و groups و ko يكتبها المنظم بس.
+    function pubTValid() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'ownerUid', 'ownerName', 'desc', 'emoji', 'color', 'fmt', 'gcount', 'double', 'pts', 'max',
+                               'rules', 'startAt', 'mode', 'prize', 'phase', 'entries', 'playersList', 'uids', 'matches', 'groups', 'ko',
+                               'champ', 'startedAt', 'endedAt', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 50
+        && d.ownerName is string && d.ownerName.size() <= 60
+        && d.get('desc', '') is string && d.get('desc', '').size() <= 300
+        && d.get('rules', '') is string && d.get('rules', '').size() <= 600
+        && d.get('prize', '') is string && d.get('prize', '').size() <= 60
+        && d.get('startAt', '') is string && d.get('startAt', '').size() <= 20
+        && d.get('emoji', '') is string && d.get('emoji', '').size() <= 8
+        && d.get('color', '') is string && d.get('color', '').size() <= 10
+        && d.get('mode', 'online') in ['online', 'live']
+        && d.fmt in ['league', 'groups', 'cup']
+        && d.get('gcount', 1) is int && d.get('gcount', 1) >= 1 && d.get('gcount', 1) <= 4
+        && d.get('double', false) is bool
+        && privPtsOk(d.get('pts', {'w': 3, 'd': 1, 'l': 0}))
+        && d.max is int && d.max >= 3 && d.max <= 16
+        && d.phase in ['reg', 'live', 'ended']
+        && d.entries is map && d.entries.size() <= d.max
+        && d.get('playersList', []) is list && d.get('playersList', []).size() <= 16
+        && d.get('uids', {}) is map && d.get('uids', {}).size() <= 16
+        && d.get('matches', []) is list && d.get('matches', []).size() <= 240
+        && d.get('ko', []) is list && d.get('ko', []).size() <= 15
+        && d.get('groups', []) is list && d.get('groups', []).size() <= 4;
+    }
+    // تسجيل أو انسحاب المستخدم نفسه وقت التسجيل بس: يلمس مكانه في entries وبس
+    function pubSelfEntry() {
+      let before = resource.data.entries;
+      let after = request.resource.data.entries;
+      let me = request.auth.uid;
+      return resource.data.phase == 'reg'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entries'])
+        && after.diff(before).affectedKeys().hasOnly([me])
+        && (!(me in after)
+            || (!(me in before) && after.size() <= resource.data.max
+                && after[me].keys().hasOnly(['n', 'at'])
+                && after[me].n is string && after[me].n.size() > 0 && after[me].n.size() <= 30
+                && after[me].at == request.time));
+    }
+    match /publicTournaments/{tid} {
+      allow get, list: if true;
+      allow create: if signedIn() && tid.matches('[A-Z0-9]{8}') && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.phase == 'reg' && pubTValid();
+      allow update: if signedIn() && (
+          (resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == resource.data.ownerUid && pubTValid())
+          || (resource.data.ownerUid != request.auth.uid && pubSelfEntry()));
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+    }
+
     // ===== الجلسات الحضورية (8 نوفمبر 2026): المضيف يفتح جلسة بالرمز (6 أحرف)، والحاضرين ينضمون، والمضيف يعطي النقاط =====
     function sessDoc(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
     function sessHost(sid) { return signedIn() && sessDoc(sid).hostUid == request.auth.uid; }

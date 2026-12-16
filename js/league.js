@@ -511,7 +511,7 @@ if(sectionId === 'majlis') {
     renderMajlis();
 }
 if(sectionId === 'tournaments') renderTournamentsPage();
-if(sectionId === 'season' && typeof seasonRefresh === "function") seasonRefresh();
+if(sectionId === 'season' && typeof renderSeasonTab === "function") renderSeasonTab();
 if(sectionId === 'accountTab' && typeof renderFullAccountPage === "function") renderFullAccountPage();
 document.body.classList.toggle('room-tab', sectionId === 'majlis');
 document.documentElement.style.setProperty('--hdr-h', document.getElementById('mainHeader').offsetHeight + 'px');

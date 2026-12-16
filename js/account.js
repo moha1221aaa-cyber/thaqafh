@@ -83,12 +83,18 @@ function acLinkedPlayer() {
     const next = mine.filter(m => !(m.s1 !== "" && m.s2 !== "" && m.s1 != null && m.s2 != null)).sort((a, b) => a.round - b.round)[0] || null;
     return { name, p, rank: i + 1, total: players.length, played: done.length, left: mine.length - done.length, next };
 }
+/* أرقامي في الموسم: من البطولات العامة بس (js/pubtn.js) */
 function acSeason() {
-    if (!currentUser || typeof prMyRow !== "function") return { rank: 0, p: 0, c: 0, a: 0, picks: 0 };
-    try { prEnsure(); } catch (e) {}
-    const r = prMyRow(currentUser.uid);
-    r.picks = Object.keys((typeof PR !== "undefined" && PR.mine) || {}).length;
-    return r;
+    if (!currentUser || typeof pbMySeason !== "function") return { rank: 0, p: 0, w: 0, d: 0, l: 0, gp: 0, t: 0, tn: 0 };
+    if (typeof pbListen === "function") pbListen();
+    return pbMySeason(currentUser.uid);
+}
+function acMonth() {
+    if (!currentUser || typeof pbMyMonth !== "function") return { p: { rank: 0, p: 0, tn: 0, w: 0, d: 0, l: 0, gp: 0, t: 0 }, o: { rank: 0, p: 0, tn: 0, m: 0 } };
+    return pbMyMonth(currentUser.uid);
+}
+function acPublic() {
+    return currentUser && typeof pbMine === "function" ? pbMine(currentUser.uid) : { reg: [], live: [], ended: [], owned: [] };
 }
 function acTournaments() {
     if (typeof privListUid !== "undefined" && currentUser && privListUid !== currentUser.uid) { privListUid = currentUser.uid; try { loadPrivateLists(); } catch (e) {} }
@@ -98,23 +104,23 @@ function acTournaments() {
 }
 
 /* الأوسمة: تنحسب من بياناتك (ما تنحفظ)، ولكل وسام تقدّم (كم وصلت من الهدف) */
-function acBadges(lp, se, tr) {
+function acBadges(lp, se, pb) {
     const u = currentUserDocData || {};
-    const w = lp ? lp.p.w : 0;
+    const played = pb.reg.length + pb.live.length + pb.ended.length;
     return [
         { ic: "camera", t: "وجه معروف", d: "حط صورة شخصية", cur: u.photoURL ? 1 : 0, goal: 1 },
         { ic: "pencil", t: "عرّف بنفسك", d: "اكتب نبذة في ملفك", cur: u.bio && u.bio.trim() ? 1 : 0, goal: 1 },
-        { ic: "target", t: "أول توقع", d: "توقّع فائز مواجهة", cur: Math.min(se.picks, 1), goal: 1 },
-        { ic: "chart", t: "متوقع محترف", d: "سجّل 10 توقعات", cur: Math.min(se.picks, 10), goal: 10 },
-        { ic: "zap", t: "عين صقر", d: "10 توقعات صحيحة", cur: Math.min(se.c || 0, 10), goal: 10 },
-        { ic: "medal", t: "نخبة المتوقعين", d: "ادخل أفضل 3 في الموسم", cur: se.rank >= 1 && se.rank <= 3 && se.p > 0 ? 1 : 0, goal: 1 },
-        { ic: "trophy", t: "منظم بطولة", d: "أنشئ بطولة خاصة", cur: Math.min(tr.owned.length, 1), goal: 1 },
-        { ic: "crown", t: "منظم محترف", d: "أنشئ 3 بطولات", cur: Math.min(tr.owned.length, 3), goal: 3 },
-        { ic: "users", t: "متابع وفي", d: "تابع 3 بطولات", cur: Math.min(tr.joined.length, 3), goal: 3 },
-        { ic: "verified", t: "متسابق رسمي", d: "اربط حسابك بمتسابق", cur: lp ? 1 : 0, goal: 1 },
-        { ic: "check-circle", t: "أول فوز", d: "اكسب مواجهة رسمية", cur: Math.min(w, 1), goal: 1 },
-        { ic: "rocket", t: "لا يُقهر", d: "5 انتصارات رسمية", cur: Math.min(w, 5), goal: 5 },
-        { ic: "crown", t: "المتصدر", d: "تصدّر البطولة الرئيسية", cur: lp && lp.rank === 1 && lp.played > 0 ? 1 : 0, goal: 1 }
+        { ic: "user-plus", t: "أول مشاركة", d: "سجّل في بطولة عامة", cur: Math.min(played, 1), goal: 1 },
+        { ic: "users", t: "متسابق دائم", d: "شارك في 5 بطولات", cur: Math.min(played, 5), goal: 5 },
+        { ic: "check-circle", t: "أول فوز", d: "اكسب مواجهة", cur: Math.min(se.w, 1), goal: 1 },
+        { ic: "zap", t: "لا يُقهر", d: "10 انتصارات", cur: Math.min(se.w, 10), goal: 10 },
+        { ic: "crown", t: "البطل", d: "اكسب بطولة", cur: Math.min(se.t, 1), goal: 1 },
+        { ic: "medal", t: "صاحب الألقاب", d: "اكسب 3 بطولات", cur: Math.min(se.t, 3), goal: 3 },
+        { ic: "trophy", t: "منظم", d: "نظّم بطولة عامة", cur: Math.min(pb.owned.length, 1), goal: 1 },
+        { ic: "star", t: "منظم محترف", d: "نظّم 5 بطولات", cur: Math.min(pb.owned.length, 5), goal: 5 },
+        { ic: "chart", t: "نخبة الشهر", d: "ادخل أفضل 3 في المتسابقين", cur: se.mrank >= 1 && se.mrank <= 3 ? 1 : 0, goal: 1 },
+        { ic: "rocket", t: "منظم الشهر", d: "تصدّر ترتيب المنظمين", cur: se.orank === 1 ? 1 : 0, goal: 1 },
+        { ic: "verified", t: "متسابق رسمي", d: "شارك في البطولة الرسمية", cur: lp ? 1 : 0, goal: 1 }
     ].map(b => Object.assign(b, { on: b.cur >= b.goal }));
 }
 
@@ -139,8 +145,8 @@ ${reg ? `<label class="ac-lbl">الاسم<input type="text" id="registerName" ma
 ${reg ? `<p class="ac-terms">بإنشاء الحساب توافق على <a href="#" onclick="event.preventDefault();openInfoPage('privacy')">سياسة الخصوصية</a></p>` : `<button type="button" id="forgotPassBtn" class="forgot-pass-btn" onclick="handleForgotPassword()">نسيت كلمة المرور؟</button>`}
 </div>
 <div class="ac-perks">
-<div>${ic("target")}<span><b>توقعات الموسم</b><small>توقّع الفائز ونافس على الترتيب</small></span></div>
-<div>${ic("trophy")}<span><b>بطولاتك الخاصة</b><small>نظّم بطولة لربعك بنقاطها وشعارها</small></span></div>
+<div>${ic("globe")}<span><b>البطولات العامة</b><small>سجّل في بطولات الناس ونافس على الموسم</small></span></div>
+<div>${ic("trophy")}<span><b>نظّم بطولتك</b><small>قوالب جاهزة أو خصّصها كاملة</small></span></div>
 <div>${ic("mic")}<span><b>البث المباشر</b><small>شارك بالمايك والجرس</small></span></div>
 </div>
 <button type="button" class="ac-ghost" onclick="openSettingsModal()">${ic("settings")} الإعدادات</button>
@@ -154,7 +160,7 @@ function acTogglePass(btn) {
     btn.classList.toggle("on", inp.type === "text");
 }
 
-/* ===== تبويب الحساب: ملف مثل التطبيقات (رأس، أرقام، زرين، وتبويبات داخلية) ===== */
+/* ===== تبويب الحساب: ملف مثل التطبيقات (رأس، أرقام، زرين، وتبويبات داخلية). الأرقام من البطولات العامة ===== */
 let acTab = "overview";
 function acSetTab(t) { acTab = t; renderFullAccountPage(); }
 function acCount(v, l, on) { return `<button type="button" class="pf-count" ${on ? `onclick="${on}"` : "disabled"}><b>${v}</b><span>${l}</span></button>`; }
@@ -174,10 +180,12 @@ function renderFullAccountPage() {
 
     const u = currentUserDocData || {};
     const name = acName();
-    const lp = acLinkedPlayer(), se = acSeason(), tr = acTournaments();
-    const badges = acBadges(lp, se, tr), got = badges.filter(b => b.on).length;
+    const lp = acLinkedPlayer(), se = acSeason(), mo = acMonth(), pb = acPublic(), tr = acTournaments();
+    se.mrank = mo.p.rank; se.orank = mo.o.rank;
+    const badges = acBadges(lp, se, pb), got = badges.filter(b => b.on).length;
+    const nTn = pb.reg.length + pb.live.length + pb.ended.length;
     const joined = acJoinedText();
-    const role = isAdmin ? `<span class="pf-role gold">${ic("crown")}منظم المنصة</span>` : lp ? `<span class="pf-role">${ic("verified")}متسابق</span>` : "";
+    const role = isAdmin ? `<span class="pf-role gold">${ic("crown")}منظم المنصة</span>` : se.t ? `<span class="pf-role gold">${ic("crown")}بطل</span>` : nTn ? `<span class="pf-role">${ic("verified")}متسابق</span>` : "";
     const tabs = [["overview", "نظرة عامة"], ["tournaments", "بطولاتي"], ["badges", "الأوسمة"]];
     if (!tabs.some(t => t[0] === acTab)) acTab = "overview";
 
@@ -189,9 +197,9 @@ function renderFullAccountPage() {
 <div class="pf-id">
 <button type="button" class="pf-av" onclick="openSettingsModal('profile')" aria-label="ملفك"><img loading="lazy" decoding="async" src="${safeSrc(acAvatar(name, u.photoURL))}" alt=""></button>
 <div class="pf-counts">
-${acCount(se.p || 0, "نقطة", "showTab(null,'season')")}
-${acCount(se.rank ? se.rank : "—", "المركز", "showTab(null,'season')")}
-${acCount(tr.owned.length + tr.joined.length, "بطولة", "acSetTab('tournaments')")}
+${acCount(mo.p.p || 0, "نقطة الشهر", "seasonOpen('players')")}
+${acCount(mo.p.rank ? mo.p.rank : "—", "المركز", "seasonOpen('players')")}
+${acCount(nTn, "بطولة", "acSetTab('tournaments')")}
 </div>
 </div>
 <div class="pf-name"><h2>${escapeHTML(name)}</h2>${role}</div>
@@ -203,49 +211,83 @@ ${u.bio && u.bio.trim() ? `<p class="pf-bio">${escapeHTML(u.bio)}</p>` : ""}
 </div>
 </div>
 <nav class="pf-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" class="${acTab === t[0] ? "on" : ""}" aria-selected="${acTab === t[0]}" onclick="acSetTab('${t[0]}')">${t[1]}${t[0] === "badges" ? ` <small><bdi dir="ltr">${got}/${badges.length}</bdi></small>` : ""}</button>`).join("")}</nav>
-<div class="pf-body">${acTab === "tournaments" ? acTabTournaments(tr) : acTab === "badges" ? acTabBadges(badges, got) : acTabOverview(lp, se)}</div>
+<div class="pf-body">${acTab === "tournaments" ? acTabTournaments(pb, tr) : acTab === "badges" ? acTabBadges(badges, got) : acTabOverview(lp, se, pb, mo)}</div>
 </div>`;
 }
 
-function acTabOverview(lp, se) {
-    const acc = se.a ? Math.round((se.c || 0) / se.a * 100) : 0;
+function acPbRow(t, note) {
+    return `<button type="button" class="pf-tn" onclick="acOpenPublic(${jsArg(t.id)})">
+<span class="pf-tn-e">${escapeHTML(t.emoji || "🏆")}</span>
+<span class="pf-tn-b"><b>${escapeHTML(t.name)}</b><small>${note}</small></span>
+<span class="sp-chev">${ic("chevron-right")}</span></button>`;
+}
+function acPbNote(t) {
+    const me = currentUser ? currentUser.uid : "";
+    const own = t.ownerUid === me ? "أنت المنظم · " : "";
+    if (t.phase === "reg") return `${own}تنتظر متسابقين · <bdi dir="ltr">${t.entries.length}/${t.max}</bdi>${t.startAt ? " · " + escapeHTML(pbDateText(t.startAt)) : ""}`;
+    if (t.phase === "live") return `${own}جارية · <bdi dir="ltr">${pbPlayed(t)}/${pbTotal(t)}</bdi> مواجهة`;
+    return `${own}${t.champ ? (t.champ.uid === me ? "🏆 أنت البطل" : "البطل " + escapeHTML(t.champ.n)) : "انتهت"}`;
+}
+
+function acTabOverview(lp, se, pb, mo) {
+    const wr = se.gp ? Math.round(se.w / se.gp * 100) : 0;
+    const mp = mo.p, mon = typeof pbMonthName === "function" ? pbMonthName(pbMonthNow()) : "";
+    const month = mp.p || mo.o.p ? `
+<article class="pf-card">
+<div class="pf-card-h"><h4>موسم ${escapeHTML(mon)}</h4><button type="button" onclick="seasonOpen('players')">الترتيب</button></div>
+${mp.p ? `<div class="pf-rank"><b>${mp.rank ? "#" + mp.rank : "—"}</b><span>بين المتسابقين<br><em>${mp.p} نقطة · ${mp.tn} مشاركة · ${mp.w} فوز</em></span></div>` : ""}
+${mo.o.p ? `<div class="pf-rank org"><b>#${mo.o.rank}</b><span>بين المنظمين<br><em>${mo.o.p} نقطة · ${mo.o.tn} بطولة · ${mo.o.m} مواجهة</em></span></div>` : ""}
+<p class="pf-note">ينتهي بعد ${pbDaysLeft()} يوم ويبدأ موسم جديد</p>
+</article>` : `
+<article class="pf-card pf-empty">
+${ic("crown")}<b>موسم ${escapeHTML(mon)} ينتظرك</b><span>شارك في بطولة عامة أو نظّم وحدة، وتدخل ترتيب الشهر</span>
+<button type="button" onclick="acGoTournaments(false)">تصفّح البطولات</button>
+</article>`;
+    const season = se.gp || se.tn ? `
+<article class="pf-card">
+<div class="pf-card-h"><h4>مسيرتي</h4></div>
+<div class="pf-wdl"><span class="w"><b>${se.w}</b>فوز</span><span class="d"><b>${se.d}</b>تعادل</span><span class="l"><b>${se.l}</b>خسارة</span></div>
+<div class="pf-kpis">
+<div><b>${se.t}</b><span>لقب</span></div>
+<div><b>${se.tn}</b><span>بطولة</span></div>
+<div><b>${se.gp ? wr + "%" : "—"}</b><span>نسبة الفوز</span></div>
+<div><b>${pb.owned.length}</b><span>نظّمت</span></div>
+</div>
+${se.gp ? `<div class="pf-bar" aria-label="نسبة الفوز ${wr}%"><i style="width:${wr}%"></i></div>` : ""}
+</article>` : "";
+    const waiting = pb.reg.concat(pb.live).slice(0, 4);
+    const up = waiting.length ? `
+<article class="pf-card">
+<div class="pf-card-h"><h4>بطولاتي الحالية</h4><button type="button" onclick="acSetTab('tournaments')">الكل</button></div>
+<div class="pf-list flat">${waiting.map(t => acPbRow(t, acPbNote(t))).join("")}</div>
+</article>` : "";
     const career = lp ? `
 <article class="pf-card">
-<div class="pf-card-h"><h4>مسيرتي في ${escapeHTML(ELITE_TITLE)}</h4><button type="button" onclick="openUserProfile(${jsArg(currentUser.uid)}, ${jsArg(lp.name)})">التفاصيل</button></div>
+<div class="pf-card-h"><h4>${escapeHTML(ELITE_TITLE)}</h4><button type="button" onclick="openUserProfile(${jsArg(currentUser.uid)}, ${jsArg(lp.name)})">التفاصيل</button></div>
 <div class="pf-rank"><b>#${lp.rank}</b><span>من ${lp.total} متسابق<br><em>${lp.p.pts} نقطة · ${lp.played} مواجهة</em></span></div>
 <div class="pf-wdl"><span class="w"><b>${lp.p.w}</b>فوز</span><span class="d"><b>${lp.p.d}</b>تعادل</span><span class="l"><b>${lp.p.l}</b>خسارة</span></div>
 ${lp.next ? `<div class="pf-next">${ic("alarm")}<span>مواجهتك الجاية<b>ضد ${escapeHTML(lp.next.p1.name === lp.name ? lp.next.p2.name : lp.next.p1.name)} · الجولة ${lp.next.round}</b></span></div>` : ""}
 </article>` : "";
-    const season = se.picks || se.a ? `
-<article class="pf-card">
-<div class="pf-card-h"><h4>توقعات الموسم</h4><button type="button" onclick="showTab(null,'season')">الترتيب</button></div>
-<div class="pf-kpis">
-<div><b>${se.p || 0}</b><span>نقطة</span></div>
-<div><b>${se.rank ? "#" + se.rank : "—"}</b><span>المركز</span></div>
-<div><b>${se.picks}</b><span>توقع</span></div>
-<div><b>${se.a ? acc + "%" : "—"}</b><span>الدقة</span></div>
-</div>
-${se.a ? `<div class="pf-bar" aria-label="الدقة ${acc}%"><i style="width:${acc}%"></i></div><p class="pf-note">${se.c || 0} صح من ${se.a} توقع انحسب</p>` : ""}
-</article>` : `
-<article class="pf-card pf-empty">
-${ic("target")}<b>ما توقعت للحين</b><span>توقّع فائز المواجهات الجاية واجمع نقاط الموسم</span>
-<button type="button" onclick="showTab(null,'season')">ابدأ التوقع</button>
-</article>`;
-    return career + season;
+    return month + up + season + career;
 }
 
-function acTabTournaments(tr) {
-    const row = (o, mine) => `<button type="button" class="pf-tn" onclick="acOpenTournament(${jsArg(o.id)})">
-<span class="pf-tn-e">${escapeHTML(o.emoji || "🏆")}</span>
-<span class="pf-tn-b"><b>${escapeHTML(o.name)}</b><small>${mine ? "أنت المنظم" : "المنظم " + escapeHTML(o.ownerName || "-")}${o.total ? ` · ${o.played || 0}/${o.total} مواجهة` : ""}</small></span>
+function acTabTournaments(pb, tr) {
+    const me = currentUser ? currentUser.uid : "";
+    const part = pb.reg.concat(pb.live, pb.ended).filter(t => t.ownerUid !== me);
+    const owned = pb.owned.slice().sort((a, b) => ["reg", "live", "ended"].indexOf(a.phase) - ["reg", "live", "ended"].indexOf(b.phase));
+    const prow = (o, mine) => `<button type="button" class="pf-tn" onclick="acOpenTournament(${jsArg(o.id)})">
+<span class="pf-tn-e">${escapeHTML(o.emoji || "🔒")}</span>
+<span class="pf-tn-b"><b>${escapeHTML(o.name)}</b><small>${mine ? "خاصة · أنت المنظم" : "خاصة · " + escapeHTML(o.ownerName || "-")}${o.total ? ` · <bdi dir="ltr">${o.played || 0}/${o.total}</bdi> مواجهة` : ""}</small></span>
 <span class="sp-chev">${ic("chevron-right")}</span></button>`;
-    if (!tr.owned.length && !tr.joined.length) return `
-<article class="pf-card pf-empty">${ic("trophy")}<b>ما عندك بطولات</b><span>نظّم بطولة لربعك أو تابع بطولة بالرمز</span>
-<button type="button" onclick="acGoTournaments(true)">أنشئ بطولة</button></article>`;
+    if (!part.length && !owned.length && !tr.owned.length && !tr.joined.length) return `
+<article class="pf-card pf-empty">${ic("trophy")}<b>ما عندك بطولات</b><span>سجّل في بطولة عامة أو نظّم وحدة</span>
+<button type="button" onclick="acGoTournaments(false)">تصفّح البطولات</button></article>
+<button type="button" class="pf-add" onclick="acGoTournaments(true)">${ic("plus")}نظّم بطولة عامة</button>`;
     return `
-${tr.owned.length ? `<h5 class="pf-h">نظّمتها (${tr.owned.length})</h5><div class="pf-list">${tr.owned.map(o => row(o, true)).join("")}</div>` : ""}
-${tr.joined.length ? `<h5 class="pf-h">أتابعها (${tr.joined.length})</h5><div class="pf-list">${tr.joined.map(o => row(o, false)).join("")}</div>` : ""}
-<button type="button" class="pf-add" onclick="acGoTournaments(true)">${ic("plus")}بطولة جديدة</button>`;
+${part.length ? `<h5 class="pf-h">أشارك فيها (${part.length})</h5><div class="pf-list">${part.map(t => acPbRow(t, acPbNote(t))).join("")}</div>` : ""}
+${owned.length ? `<h5 class="pf-h">نظّمتها (${owned.length})</h5><div class="pf-list">${owned.map(t => acPbRow(t, acPbNote(t))).join("")}</div>` : ""}
+<button type="button" class="pf-add" onclick="acGoTournaments(true)">${ic("plus")}نظّم بطولة عامة</button>
+${tr.owned.length || tr.joined.length ? `<h5 class="pf-h">الخاصة (${tr.owned.length + tr.joined.length})</h5><div class="pf-list">${tr.owned.map(o => prow(o, true)).join("")}${tr.joined.map(o => prow(o, false)).join("")}</div>` : ""}`;
 }
 
 function acTabBadges(badges, got) {
@@ -259,19 +301,26 @@ ${b.goal > 1 && !b.on ? `<div class="pf-bar sm"><i style="width:${Math.round(b.c
 
 function acGoTournaments(create) {
     showTab(null, "tournaments");
-    if (typeof tnSetList === "function") tnSetList("private");
-    if (create && typeof tnOpenCreate === "function") setTimeout(tnOpenCreate, 200);
+    if (typeof tn !== "undefined" && tn.open) tnBack();
+    if (typeof tnSetList === "function") tnSetList("public");
+    if (create && typeof pbOpenCreate === "function") setTimeout(pbOpenCreate, 200);
     window.scrollTo(0, 0);
 }
 function acOpenTournament(id) {
     showTab(null, "tournaments");
     setTimeout(() => tnOpenPrivate(id), 60);
 }
+function acOpenPublic(id) {
+    showTab(null, "tournaments");
+    setTimeout(() => pbOpen(id), 60);
+}
 async function acShareProfile() {
     const name = acName(), lp = acLinkedPlayer(), se = acSeason();
     const lines = [`${name} على سجال النخبة`];
+    const mo = acMonth();
+    if (mo.p.rank) lines.push(`المركز ${mo.p.rank} في موسم ${pbMonthName(pbMonthNow())} (${mo.p.p} نقطة)`);
+    if (se.gp) lines.push(`${se.w} فوز${se.t ? " و " + se.t + " لقب" : ""} في البطولات`);
     if (lp) lines.push(`المركز ${lp.rank} في ${ELITE_TITLE} (${lp.p.pts} نقطة)`);
-    if (se.rank) lines.push(`المركز ${se.rank} في ترتيب الموسم (${se.p} نقطة)`);
     lines.push("https://sijal.feekaro.com/");
     const text = lines.join("\n");
     if (navigator.share) { try { await navigator.share({ title: name, text: text }); } catch (e) {} return; }
@@ -316,7 +365,7 @@ function acSettingsPage(p, arg) {
 ${signed ? `<button type="button" class="sp-me" onclick="stGo('profile')">
 <img src="${safeSrc(acAvatar(acName(), u.photoURL))}" alt="">
 <span><b>${escapeHTML(acName())}</b><small>الاسم والصورة والنبذة</small></span><span class="sp-chev">${ic("chevron-right")}</span></button>`
-: `<div class="sp-signin">${ic("user")}<span><b>سجّل دخولك</b><small>عشان تعدّل ملفك وتحفظ توقعاتك وبطولاتك</small></span><button type="button" onclick="spClose('${ST_M}');setTimeout(()=>showTab(null,'accountTab'),250)">دخول</button></div>`}
+: `<div class="sp-signin">${ic("user")}<span><b>سجّل دخولك</b><small>عشان تعدّل ملفك وتشارك في البطولات</small></span><button type="button" onclick="spClose('${ST_M}');setTimeout(()=>showTab(null,'accountTab'),250)">دخول</button></div>`}
 ${spSec(
     spRow({ ic: "palette", tone: "purple", t: "المظهر", val: escapeHTML(acc.n), on: "stGo('look')" }) +
     spRow({ ic: "volume-2", tone: "orange", t: "البث والصوت", val: voice ? "المذيع شغال" : "المذيع مقفل", on: "stGo('sound')" }) +
@@ -342,7 +391,7 @@ ${spSec(
 
     if (p === "name") return { title: "الاسم", act: { t: "حفظ", on: "acSaveName()" }, html: `
 ${spField({ id: "stName", label: "اسمك", value: acName(), max: 40, ph: "اسمك اللي يطلع للناس", ac: "name" })}
-<p class="sp-foot">يطلع في الترتيب والتوقعات والبث.</p>` };
+<p class="sp-foot">يطلع في البطولات والموسم والبث.</p>` };
 
     if (p === "bio") return { title: "النبذة", act: { t: "حفظ", on: "acSaveBio()" }, html: `
 ${spField({ id: "stBio", label: "نبذة عنك", value: u.bio || "", max: AC_BIO_MAX, area: true, rows: 4, ph: "مثلاً: أحب التاريخ والجغرافيا" })}` };
@@ -405,7 +454,7 @@ ${spButton("غيّر كلمة المرور", "acChangePassword()", "primary")}
 
     if (p === "delete") return { title: "حذف الحساب", html: `
 <div class="sp-warn">${ic("alert")}<b>الحذف نهائي وما يرجع</b>
-<ul><li>ملفك وصورتك ونبذتك</li><li>توقعاتك ونقاطك في الموسم</li><li>بطولاتك الخاصة اللي نظّمتها</li></ul>
+<ul><li>ملفك وصورتك ونبذتك</li><li>توقعاتك في البث</li><li>بطولاتك الخاصة، والعامة اللي ما بدأت، وتسجيلاتك فيها</li></ul>
 <small>ربطك بمتسابق في البطولة الرئيسية ونتائجه تبقى.</small></div>
 ${spField({ id: "stDelWord", label: "اكتب كلمة: حذف", ph: "حذف" })}
 ${spField({ id: "stDelPass", label: "كلمة المرور", type: "password", dir: "ltr", ac: "current-password" })}
@@ -509,6 +558,9 @@ async function acDownloadData() {
         out.predictions = pr.docs.map(d => Object.assign({ id: d.id }, plain(d.data())));
         const t = await firebaseDB.collection("privateTournaments").where("ownerUid", "==", uid).get();
         out.tournaments = t.docs.map(d => Object.assign({ id: d.id }, plain(d.data())));
+        const pb = await firebaseDB.collection("publicTournaments").where("ownerUid", "==", uid).get();
+        out.publicTournaments = pb.docs.map(d => Object.assign({ id: d.id }, plain(d.data())));
+        out.publicEntries = (typeof pbAll !== "undefined" ? pbAll : []).filter(x => x.entryMap && x.entryMap[uid]).map(x => ({ id: x.id, name: x.name, phase: x.phase }));
     } catch (e) { out.error = String(e && e.message || e); }
     out.devicePrefs = PREFS;
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
@@ -534,6 +586,11 @@ async function acDeleteAccount() {
         await Promise.all(pr.docs.map(d => d.ref.delete().catch(() => {})));
         const t = await db.collection("privateTournaments").where("ownerUid", "==", uid).get();
         await Promise.all(t.docs.map(d => d.ref.delete().catch(() => {})));
+        /* البطولات العامة: اللي نظّمتها وما بدأت تنحذف، وتسجيلاتي اللي ما بدأت تنشال. اللي بدأت تبقى بنتايجها */
+        const pb = await db.collection("publicTournaments").where("ownerUid", "==", uid).get();
+        await Promise.all(pb.docs.filter(d => (d.data() || {}).phase === "reg").map(d => d.ref.delete().catch(() => {})));
+        const regs = (typeof pbAll !== "undefined" ? pbAll : []).filter(x => x.phase === "reg" && x.ownerUid !== uid && x.entryMap && x.entryMap[uid]);
+        await Promise.all(regs.map(x => db.collection("publicTournaments").doc(x.id).update({ ["entries." + uid]: firebase.firestore.FieldValue.delete() }).catch(() => {})));
         await db.collection("contacts").doc(uid).delete().catch(() => {});
         await db.collection("users").doc(uid).delete();
         await currentUser.delete();

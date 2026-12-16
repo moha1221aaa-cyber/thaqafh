@@ -82,6 +82,7 @@ try {
 
     /* الأزرار الحقيقية: إعادة القرعة بمجموعتين (prompt ثم confirm) */
     await host.click('.bottom-nav .tab[data-sec="tournaments"]');
+    await host.click('#tnList .tn-top button:nth-child(2)');
     await host.click("#tnList .tn-item:nth-of-type(1)");
     await host.click(".tn-more-btn"); await host.click("#tnMenu button:nth-child(2)");
     const p1d = await until(vis, 3000);
@@ -101,7 +102,7 @@ try {
     let n1 = 0; p1.removeAllListeners("dialog"); p1.on("dialog", d => { n1++; d.dismiss(); });
     await until(() => p1.evaluate(() => typeof tnOpenCreate === "function" && !!currentUser), 10000);
     await p1.click('.bottom-nav .tab[data-sec="tournaments"]');
-    await p1.click('#tnList .tn-top button:nth-child(2)');
+    await p1.click('#tnList .tn-top button:nth-child(3)');
     await p1.evaluate(() => tnOpenCreate());
     await p1.fill("#tnName", "بطولة للحذف"); await p1.fill("#tnPlayers", "أ، ب، ج");
     await p1.click("#tnCreateBtn");

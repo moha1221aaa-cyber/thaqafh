@@ -10,7 +10,7 @@ function navCurrentTab() {
 }
 function navState() {
     const tab = navCurrentTab(), st = { tab: tab };
-    if (tab === "tournaments" && typeof tn !== "undefined" && tn.open) st.tn = tn.mode === "private" ? { priv: tn.priv || "" } : { off: tn.official };
+    if (tab === "tournaments" && typeof tn !== "undefined" && tn.open) st.tn = tn.mode === "private" ? { priv: tn.priv || "" } : tn.mode === "public" ? { pub: tn.pub || "" } : { off: tn.official };
     if (tab === "majlis" && typeof sj !== "undefined") { st.mj = { pane: sj.pane }; if (sj.pane === "session" && sj.sid) st.mj.sess = sj.sid; }
     return st;
 }
@@ -35,6 +35,7 @@ function navApply(n) {
         if (tab === "tournaments") {
             if (n.tn && n.tn.off) { if (!(tn.open && tn.mode === "official" && tn.official === n.tn.off)) tnOpenOfficial(n.tn.off); }
             else if (n.tn && n.tn.priv) { if (!(tn.open && tn.priv === n.tn.priv)) tnOpenPrivate(n.tn.priv, true); }
+            else if (n.tn && n.tn.pub) { if (!(tn.open && tn.pub === n.tn.pub)) pbOpen(n.tn.pub, true); }
             else if (tn.open) tnBack();
         }
         if (tab === "majlis") {

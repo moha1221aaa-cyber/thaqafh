@@ -7,7 +7,11 @@ const check = (name, v, extra) => { if (!v) ok = false; console.log((v ? "PASS "
 const browser = await launch({ wav: "silence.wav" });
 const db = new FakeDB(30);
 seed(db, "intro", { sceneAt: Date.now() - 3000, status: "scheduled", startAt: Date.now() + 3600000 });
-db.docs.set("league/predBoard", { ver: 1, data: { u: { u_p1: { n: "سعد", p: 7, c: 2, a: 3 }, u_x: { n: "سارة", p: 9, c: 3, a: 3 } }, k: [] } });
+/* الموسم الشهري من البطولات العامة: سارة مشاركة 2 + فوزين 6 + اللقب 5 = 13، وسعد مشاركة 2 + فوز 3 = 5 (المركز 2) */
+db.docs.set("publicTournaments/SEEDAAAA", { ver: 1, data: { name: "دوري تجربة", ownerUid: "u_x", ownerName: "سارة", fmt: "league", gcount: 1, double: false, max: 3, phase: "ended", entries: {},
+    startedAt: { __ts: Date.now() - 7200000 }, endedAt: { __ts: Date.now() - 3600000 }, playersList: ["سعد", "سارة", "فهد"], uids: { "سعد": "u_p1", "سارة": "u_x", "فهد": "u_p2" },
+    matches: [{ p1: "سعد", p2: "فهد", s1: "3", s2: "1", round: 1 }, { p1: "سارة", p2: "سعد", s1: "2", s2: "1", round: 2 }, { p1: "سارة", p2: "فهد", s1: "2", s2: "0", round: 3 }],
+    champ: { n: "سارة", uid: "u_x" }, createdAt: { __ts: Date.now() - 86400000 }, updatedAt: { __ts: Date.now() - 3600000 } } });
 const shots = process.env.SHOTS;
 const shot = async (p, n) => { if (shots) await p.screenshot({ path: shots + "/" + n + ".png" }); };
 const p1 = await device(browser, db, "p1", { live: "none" });
@@ -18,14 +22,14 @@ try {
     await until(() => p1.evaluate(() => !!currentUser && typeof renderFullAccountPage === "function"), 10000);
     await p1.click('.bottom-nav .tab[data-sec="accountTab"]');
     check("الحساب: الرأس والأرقام والتبويبات", !!await until(() => p1.evaluate(() => !!document.querySelector(".pf-head") && document.querySelectorAll(".pf-counts .pf-count").length === 3 && document.querySelectorAll(".pf-tabs button").length === 3), 6000));
-    check("نقاط الموسم ومركزك من الترتيب (7، 2)", !!await until(() => p1.evaluate(() => { const s = [...document.querySelectorAll(".pf-counts .pf-count b")].map(b => b.textContent); return s[0] === "7" && s[1] === "2"; }), 6000));
-    check("نظرة عامة: مسيرتي وشارة متسابق", await p1.evaluate(() => /مسيرتي/.test(document.querySelector(".pf-body").textContent) && /متسابق/.test(document.querySelector(".pf-role").textContent)));
+    check("نقاط الشهر ومركزك من البطولات العامة (5، 2)", !!await until(() => p1.evaluate(() => { const s = [...document.querySelectorAll(".pf-counts .pf-count b")].map(b => b.textContent); return s[0] === "5" && s[1] === "2"; }), 6000));
+    check("نظرة عامة: الشهر ومسيرتي والبطولة الرسمية وشارة متسابق", await p1.evaluate(() => /بين المتسابقين/.test(document.querySelector(".pf-body").textContent) && /مسيرتي/.test(document.querySelector(".pf-body").textContent) && document.querySelector(".pf-body").textContent.includes(ELITE_TITLE) && /متسابق/.test(document.querySelector(".pf-role").textContent)));
     await sleep(700); await shot(p1, "1-account");
     await p1.click(".pf-tabs button:nth-child(3)");
     check("الأوسمة: 13 بتقدّم، ومتسابق رسمي حصلته", !!await until(() => p1.evaluate(() => document.querySelectorAll(".pf-badge").length === 13 && [...document.querySelectorAll(".pf-badge.on")].some(b => /متسابق رسمي/.test(b.textContent)) && !!document.querySelector(".pf-badge em")), 3000));
     await shot(p1, "1b-badges");
     await p1.click(".pf-tabs button:nth-child(2)");
-    check("بطولاتي: فاضية بزر إنشاء", !!await until(() => p1.evaluate(() => /ما عندك بطولات/.test(document.querySelector(".pf-body").textContent)), 3000));
+    check("بطولاتي: «أشارك فيها» فيها البطولة العامة وزر التنظيم", !!await until(() => p1.evaluate(() => /أشارك فيها/.test(document.querySelector(".pf-body").textContent) && /دوري تجربة/.test(document.querySelector(".pf-body").textContent) && !!document.querySelector(".pf-add")), 3000));
     await p1.click(".pf-tabs button:nth-child(1)");
 
     /* تعديل الملف ← النبذة: صفحة بحقل وزر حفظ */
@@ -86,19 +90,18 @@ try {
 
     /* البطولة الخاصة: الإنشاء بالخيارات الجديدة */
     await p1.click('.bottom-nav .tab[data-sec="tournaments"]');
-    await p1.click('#tnList .tn-top button:nth-child(2)');
+    await p1.click('#tnList .tn-top button:nth-child(3)');
     await p1.evaluate(() => tnOpenCreate());
     await p1.fill("#tnName", "بطولة الشلة");
     await p1.fill("#tnPlayers", "أحمد، مشاري، خلود، سعود");
     await p1.click('#tnCreateModal .tn-cf-opt[data-pt="2-1-0"]');
     await p1.fill("#tnDesc", "الجائزة عشاء");
-    await p1.click("#tnPubSw");
     await shot(p1, "3-create");
     await p1.click("#tnCreateBtn");
     const pk = await until(() => [...db.docs.keys()].find(k => /^privateTournaments\//.test(k)), 6000);
     const pt = pk && db.data(pk);
-    check("انسوت بالنقاط 2-1-0 والوصف وعامة", pt && pt.pts.w === 2 && pt.pts.d === 1 && pt.desc === "الجائزة عشاء" && pt.pub === true && pt.status === "open", pt && { pts: pt.pts, desc: pt.desc, pub: pt.pub });
-    check("الوصف والشارات تحت الرأس", !!await until(() => p1.evaluate(() => /الجائزة عشاء/.test((document.querySelector(".tn-desc") || {}).textContent || "") && /النقاط 2·1·0/.test(document.querySelector(".tn-chips").textContent) && /عامة/.test(document.querySelector(".tn-chips").textContent)), 5000));
+    check("انسوت بالنقاط 2-1-0 والوصف (الخاصة ما تطلع عامة)", pt && pt.pts.w === 2 && pt.pts.d === 1 && pt.desc === "الجائزة عشاء" && !pt.pub && pt.status === "open", pt && { pts: pt.pts, desc: pt.desc, pub: pt.pub });
+    check("الوصف والشارات تحت الرأس", !!await until(() => p1.evaluate(() => /الجائزة عشاء/.test((document.querySelector(".tn-desc") || {}).textContent || "") && /النقاط 2·1·0/.test(document.querySelector(".tn-chips").textContent)), 5000));
     /* نتيجة: فوز = 2 نقاط */
     await p1.evaluate(() => { privDoc.matches[0].s1 = "3"; privDoc.matches[0].s2 = "1"; privSave(); renderTournamentsPage(); });
     check("الترتيب بنظام النقاط الجديد (الفائز 2)", !!await until(() => p1.evaluate(() => document.querySelector("#standingsBox .pts-cell b").textContent === "2"), 4000));

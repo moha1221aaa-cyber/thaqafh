@@ -77,7 +77,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!tab || tab === "home" || !PREF_TABS[tab]) return;
     let q = "";
     try { q = location.search; } catch (e) {}
-    if (/[?&](t|s|live)=/.test(q)) return;
+    if (/[?&](t|p|s|live)=/.test(q)) return;
     setTimeout(() => {
         if (typeof showTabNow !== "function" || !document.getElementById(tab)) return;
         if (typeof navCurrentTab === "function" && navCurrentTab() !== "home") return;

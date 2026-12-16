@@ -532,6 +532,41 @@ await no("account delete: user deletes someone else's contact", ctx.p1.doc("cont
 await no("account delete: user deletes someone else's profile", ctx.p1.doc("users/u_p2").delete());
 await ok("account delete: user deletes own profile", ctx.p1.doc("users/u_p1").delete());
 
+/* ===== البطولات العامة (16 ديسمبر 2026): أي مسجّل ينظم، والكل يسجّل نفسه وقت التسجيل بس ===== */
+const PB = "publicTournaments/PUBT2345";
+const pbData = extra => Object.assign({ name: "كأس النخبة", ownerUid: "u_p1", ownerName: "سعد", emoji: "🏆", color: "", fmt: "cup", gcount: 1, double: false,
+    pts: { w: 3, d: 1, l: 0 }, max: 4, mode: "online", startAt: "", prize: "", desc: "", rules: "", phase: "reg", entries: {}, createdAt: TS(), updatedAt: TS() }, extra || {});
+await ok("pub: user creates a tournament", ctx.p1.doc(PB).set(pbData()));
+await no("pub: guest creates", ctx.guest.doc("publicTournaments/PUBT2346").set(pbData()));
+await no("pub: create in someone else's name", ctx.p2.doc("publicTournaments/PUBT2347").set(pbData()));
+await no("pub: create already started", ctx.p1.doc("publicTournaments/PUBT2348").set(pbData({ phase: "live" })));
+await no("pub: bad code", ctx.p1.doc("publicTournaments/abc").set(pbData()));
+await no("pub: max 40", ctx.p1.doc("publicTournaments/PUBT2349").set(pbData({ max: 40 })));
+await no("pub: bad format", ctx.p1.doc("publicTournaments/PUBT2350").set(pbData({ fmt: "x" })));
+await ok("pub: guest reads and lists", ctx.guest.collection("publicTournaments").get());
+await ok("pub: p2 joins", ctx.p2.doc(PB).update({ "entries.u_p2": { n: "فهد", at: TS() } }));
+await no("pub: p2 adds someone else", ctx.p2.doc(PB).update({ "entries.u_fan": { n: "مشاهد", at: TS() } }));
+await no("pub: fan joins with a client time", ctx.fan.doc(PB).update({ "entries.u_fan": { n: "مشاهد", at: firebase.firestore.Timestamp.now() } }));
+await no("pub: fan joins with an extra key", ctx.fan.doc(PB).update({ "entries.u_fan": { n: "مشاهد", at: TS(), w: 1 } }));
+await no("pub: guest joins", ctx.guest.doc(PB).update({ "entries.u_x": { n: "ضيف", at: TS() } }));
+await no("pub: p2 changes the name", ctx.p2.doc(PB).update({ name: "مخترقة" }));
+await no("pub: p2 starts it", ctx.p2.doc(PB).update({ phase: "live" }));
+await ok("pub: p2 leaves", ctx.p2.doc(PB).update({ "entries.u_p2": DEL() }));
+await seed(PB, pbData({ createdAt: new Date(), updatedAt: new Date(), max: 3, entries: { u_a: { n: "أ", at: new Date() }, u_b: { n: "ب", at: new Date() }, u_c: { n: "ج", at: new Date() } } }));
+await no("pub: p2 wipes the others' entries", ctx.p2.doc(PB).update({ entries: {} }));
+await no("pub: join when full", ctx.p2.doc(PB).update({ "entries.u_p2": { n: "فهد", at: TS() } }));
+await ok("pub: owner kicks", ctx.p1.doc(PB).update({ "entries.u_c": DEL(), updatedAt: TS() }));
+await ok("pub: owner adds a guest player", ctx.p1.doc(PB).update({ "entries.g_ab12": { n: "خالد", at: TS() }, updatedAt: TS() }));
+await ok("pub: owner starts with draw", ctx.p1.doc(PB).update({ phase: "live", playersList: ["أ", "ب", "خالد"], uids: { "أ": "u_a", "ب": "u_b" },
+    ko: [{ r: 0, i: 0, a: "أ", b: "", sa: "", sb: "", pa: "", pb: "", bye: true }], startedAt: TS(), updatedAt: TS() }));
+await no("pub: p2 joins after the start", ctx.p2.doc(PB).update({ "entries.u_p2": { n: "فهد", at: TS() } }));
+await no("pub: player writes a result", ctx.p2.doc(PB).update({ matches: [{ p1: "أ", p2: "ب", s1: 1, s2: 0 }] }));
+await ok("pub: owner writes a result", ctx.p1.doc(PB).update({ matches: [{ p1: "أ", p2: "ب", s1: 1, s2: 0, r: 1 }], updatedAt: TS() }));
+await ok("pub: owner ends it", ctx.p1.doc(PB).update({ phase: "ended", champ: "أ", endedAt: TS(), updatedAt: TS() }));
+await no("pub: owner hands it to someone else", ctx.p1.doc(PB).update({ ownerUid: "u_p2" }));
+await no("pub: p2 deletes", ctx.p2.doc(PB).delete());
+await ok("pub: admin deletes", ctx.admin.doc(PB).delete());
+
 await env.cleanup();
 if (failed) { console.log(failed + " failed"); process.exit(1); }
 console.log("all passed");

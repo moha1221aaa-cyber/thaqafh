@@ -51,6 +51,7 @@ try {
     host.removeAllListeners("dialog");
     host.on("dialog", d => d.type() === "prompt" ? d.accept("2") : d.accept());
     await host.click('.bottom-nav .tab[data-sec="tournaments"]');
+    await host.click('#tnList .tn-top button:nth-child(2)');
     await host.click("#tnList .tn-item:nth-of-type(1)");
     await host.click(".tn-more-btn"); await host.click("#tnMenu button:nth-child(2)");
     const g = await until(() => { const d = db.data("league/current"); return d.groups && d.groups.length === 2 && d.matches.length === 12 ? d : null; }, 6000);
@@ -97,6 +98,7 @@ try {
     const fan = await device(browser, db, "fan", { live: "none" });
     await until(() => fan.evaluate(() => typeof koStart === "function" && players.length === 6 && !!leagueKo), 10000);
     await fan.click('.bottom-nav .tab[data-sec="tournaments"]');
+    await fan.click("#tnList .tn-top button:nth-child(2)");
     await fan.click("#tnList .tn-item:nth-of-type(1)");
     await fan.click('#tnSub button[data-k="matches"]');
     check("viewer sees the knockout cards among the matches", await until(() => fan.evaluate(() => document.querySelectorAll(".ko-tie").length === 3), 4000));
@@ -112,7 +114,7 @@ try {
     await until(() => p1.evaluate(() => typeof tnOpenCreate === "function" && !!currentUser), 10000);
     p1.removeAllListeners("dialog"); p1.on("dialog", d => d.type() === "prompt" ? d.accept("4") : d.accept());
     await p1.click('.bottom-nav .tab[data-sec="tournaments"]');
-    await p1.click('#tnList .tn-top button:nth-child(2)');
+    await p1.click('#tnList .tn-top button:nth-child(3)');
     await p1.evaluate(() => tnOpenCreate());
     await p1.fill("#tnName", "كأس الشلة");
     await p1.fill("#tnPlayers", "س1، س2، س3، س4");

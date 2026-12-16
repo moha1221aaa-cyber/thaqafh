@@ -15,7 +15,7 @@ const TN_PTS = { "3-1-0": { w: 3, d: 1, l: 0 }, "2-1-0": { w: 2, d: 1, l: 0 }, "
 function tnPtsKey(pt) { return pt ? `${pt.w}-${pt.d}-${pt.l}` : "3-1-0"; }
 let tnPublic = [], tnPublicAt = 0, tnPublicLoading = false;
 
-const tn = { mode: "official", official: "elite", pane: "stand", open: false, list: "official", priv: null };   /* open: داخل صفحة بطولة (وإلا القائمة) */
+const tn = { mode: "official", official: "elite", pane: "stand", open: false, list: "public", priv: null, pub: null };   /* open: داخل صفحة بطولة (وإلا القائمة) */
 let qual = { players: [], matches: [], links: {}, groups: null, ko: null, exists: false };
 let privDoc = null;          /* البطولة الخاصة المفتوحة: { id, name, ownerUid, ownerName, double, players, matches } */
 let privUnsub = null;
@@ -52,6 +52,9 @@ function tnPlayedCount(list) {
 /* ===== السياق: وش المعروض الحين (الترتيب والمواجهات يرسمون منه) ===== */
 function tCtx() {
     if (!tn.open) return { kind: "none", players: [], matches: [], links: {}, canEdit: false, save: function () {}, live: false, profile: false, title: "", empty: "" };
+    if (tn.mode === "public") {
+        return (typeof pbCtx === "function" && pbCtx()) || { kind: "none", players: [], matches: [], links: {}, canEdit: false, save: function () {}, live: false, profile: false, title: "", empty: "" };
+    }
     if (tn.mode === "private") {
         if (privDoc) {
             return {
@@ -87,7 +90,14 @@ function initTournaments() {
             tnOpenPrivate(tnDeepLink.toUpperCase(), true);
         }, 400);
     }
+    if (typeof pbDeepLink !== "undefined" && pbDeepLink && /^[A-Z0-9]{8}$/.test(pbDeepLink.toUpperCase())) {
+        setTimeout(() => {
+            showTabNow(document.querySelector('.bottom-nav .tab[data-sec="tournaments"]'), "tournaments");
+            pbOpen(pbDeepLink.toUpperCase(), true);
+        }, 400);
+    }
     if (!firebaseReady || !firebaseDB) return;
+    if (typeof pbListen === "function") pbListen();
     firebaseDB.collection("league").doc("qualifiers").onSnapshot(doc => {
         if (doc.exists) {
             const d = doc.data();
@@ -157,6 +167,7 @@ function qualRebuild(names, groups) {
 /* ===== التنقل والرسم: قائمة بطولات، ونضغط على بطولة تفتح صفحتها (الترتيب والمواجهات داخلها) ===== */
 function tnOpenOfficial(k) {
     if (privUnsub) { privUnsub(); privUnsub = null; }
+    if (typeof pbClose === "function") pbClose();
     privDoc = null;
     tn.mode = "official";
     tn.list = "official";
@@ -172,8 +183,10 @@ function tnOpenOfficial(k) {
 function tnBack() {
     if (!navSilent && window.history.state && window.history.state.nav && window.history.state.nav.tn) { window.history.back(); return; }
     if (privUnsub) { privUnsub(); privUnsub = null; }
+    if (typeof pbClose === "function") pbClose();
     privDoc = null;
     tn.priv = null;
+    tn.pub = null;
     tn.open = false;
     renderTournamentsPage();
     window.scrollTo(0, 0);
@@ -189,6 +202,9 @@ function paintTnPane() {
     if (mt) mt.style.display = tn.pane === "matches" ? "" : "none";
     const lb = document.getElementById("liveMatchesBar");
     if (lb) lb.style.display = tn.mode === "official" && tn.official === "elite" ? "" : "none";
+    /* الإقصاء المباشر ما له ترتيب: المواجهات بس */
+    const sub = document.getElementById("tnSub");
+    if (sub) sub.style.display = tn.mode === "public" && pbDoc && pbDoc.fmt === "cup" ? "none" : "";
 }
 
 function tnRowHTML(icon, title, sub, action, cls) {
@@ -220,7 +236,7 @@ function tnMenuToggle(ev, id) {
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".tn-more")) tnMenuClose(); });
 
 function tnSetList(k) {
-    tn.list = k === "private" ? "private" : "official";
+    tn.list = k === "private" ? "private" : k === "official" ? "official" : "public";
     renderTournamentsPage();
 }
 
@@ -228,10 +244,12 @@ function tnSetList(k) {
 function renderTnList() {
     const box = document.getElementById("tnList");
     if (!box) return;
-    const seg = `<div class="tn-seg tn-top" role="tablist">
+    const seg = `<div class="tn-seg tn-top tn-seg3" role="tablist">
+<button type="button" class="${tn.list === "public" ? "active" : ""}" onclick="tnSetList('public')">${ic("globe")} العامة</button>
 <button type="button" class="${tn.list === "official" ? "active" : ""}" onclick="tnSetList('official')">${ic("trophy")} الرسمية</button>
 <button type="button" class="${tn.list === "private" ? "active" : ""}" onclick="tnSetList('private')">${ic("users")} الخاصة</button>
 </div>`;
+    if (tn.list === "public") { box.innerHTML = seg + pbListHTML(); return; }
     const sub = (n, played, total, g) => n ? `${n} متسابق${g ? " · " + g + " مجموعات" : ""} · ${played}/${total} مواجهة` : "لم تبدأ بعد";
     if (tn.list === "official") {
         box.innerHTML = seg + `
@@ -244,7 +262,7 @@ ${tnRowHTML("target", QUAL_TITLE, sub(qual.players.length, tnPlayedCount(qual.ma
     box.innerHTML = seg + `
 <div class="tn-intro">
 <h3>${ic("users")} بطولتك الخاصة</h3>
-<p>سوّ مسابقة ثقافية بينك وبين أصحابك: تكتب أسماءهم، والموقع يسوي القرعة والترتيب (دوري أو مجموعات)، وتدخل النتايج من جوالك. وأصحابك يتابعونها بالرمز أو الرابط.</p>
+<p>بينك وبين ربعك: تكتب أسماءهم وتدخل النتايج، وهم يتابعونها بالرمز أو الرابط. ما تدخل ترتيب الموسم.</p>
 <button type="button" class="tn-primary" onclick="tnOpenCreate()">${ic("plus")} بطولة خاصة جديدة</button>
 </div>
 <div class="tn-join">
@@ -254,9 +272,7 @@ ${tnRowHTML("target", QUAL_TITLE, sub(qual.players.length, tnPlayedCount(qual.ma
 ${currentUser ? (privOwned.length ? `<h4 class="tn-h">بطولاتي</h4>${privOwned.map(o => tnRowHTML("trophy", (o.emoji ? o.emoji + " " : "") + o.name, `${o.n} متسابق · ${o.played}/${o.total} مواجهة · الرمز ${o.id}`, `tnOpenPrivate(${jsArg(o.id)})`)).join("")}` : "") : `
 <div class="tn-login">${ic("lock")} سجّل دخولك من تبويب "الحساب" عشان تنشئ بطولة خاصة. المشاهدة بالرمز بدون حساب.
 <button type="button" onclick="showTab(null,'accountTab')">الذهاب للحساب</button></div>`}
-${joinedIds.length ? `<h4 class="tn-h">بطولات أتابعها</h4>${joinedIds.map(id => tnRowHTML("trophy", privJoined[id].name, `المنظم: ${privJoined[id].ownerName || "-"} · ${privJoined[id].n} متسابق`, `tnOpenPrivate(${jsArg(id)})`)).join("")}` : ""}
-${tnPublicHTML(joinedIds)}`;
-    tnLoadPublic();
+${joinedIds.length ? `<h4 class="tn-h">بطولات أتابعها</h4>${joinedIds.map(id => tnRowHTML("trophy", privJoined[id].name, `المنظم: ${privJoined[id].ownerName || "-"} · ${privJoined[id].n} متسابق`, `tnOpenPrivate(${jsArg(id)})`)).join("")}` : ""}`;
 }
 
 /* البطولات العامة: اللي أصحابها خلوها عامة (pub) تطلع للكل هنا */
@@ -304,8 +320,15 @@ function renderTournamentsPage() {
         return;
     }
     const head = document.getElementById("tnBodyHead");
-    detail.style.setProperty("--tnc", (tn.mode === "private" && privDoc && TN_COLORS[privDoc.color]) || "var(--brand)");
-    if (tn.mode === "private") {
+    detail.style.setProperty("--tnc", (tn.mode === "private" && privDoc && TN_COLORS[privDoc.color]) || (tn.mode === "public" && pbDoc && TN_COLORS[pbDoc.color]) || "var(--brand)");
+    const body = document.getElementById("tnBody"), reg = document.getElementById("tnReg");
+    const regOn = tn.mode === "public" && pbDoc && pbDoc.phase === "reg";
+    if (body) body.style.display = regOn || (tn.mode === "public" && !pbDoc) ? "none" : "";
+    if (reg) { reg.style.display = regOn ? "" : "none"; reg.innerHTML = regOn ? pbRegHTML() : ""; }
+    if (tn.mode === "public") {
+        head.innerHTML = pbDoc ? pbHeadHTML() : `<div class="empty-state">جاري التحميل...</div>`;
+        if (!pbDoc || regOn) return;
+    } else if (tn.mode === "private") {
         head.innerHTML = privDoc ? privHeadHTML() : "";
     } else {
         const q = tn.official === "qual";
@@ -392,7 +415,6 @@ function privBannerHTML(mine) {
     const chips = [];
     if (privDoc.pts && tnPtsKey(privDoc.pts) !== "3-1-0") chips.push(`${ic("chart")} النقاط <bdi dir="ltr">${privDoc.pts.w}·${privDoc.pts.d}·${privDoc.pts.l}</bdi>`);
     chips.push(`${ic("ball")} ${privDoc.double ? "ذهاب وإياب" : "مواجهة وحدة"}`);
-    if (privDoc.pub) chips.push(`${ic("users")} عامة`);
     bits.push(`<div class="tn-chips">${chips.map(c => `<span>${c}</span>`).join("")}</div>`);
     return `<div class="tn-banner">${bits.join("")}</div>`;
 }
@@ -519,6 +541,7 @@ function tnOpenPrivate(id, fromLink) {
     if (!firebaseReady || !firebaseDB) return;
     id = String(id || "").toUpperCase();
     if (privUnsub) { privUnsub(); privUnsub = null; }
+    if (typeof pbClose === "function") pbClose();
     tn.mode = "private";
     tn.list = "private";
     tn.priv = id;
@@ -654,7 +677,7 @@ function tsPage(p, arg) {
 ${spSec(
     spRow({ ic: "image", tone: "purple", t: "الاسم والشعار", val: escapeHTML(privDoc.emoji || "🏆"), on: "tsGo('identity')" }) +
     spRow({ ic: "star", tone: "orange", t: "نظام النقاط", val: ptsTxt(pts), on: "tsGo('points')" }) +
-    spRow({ ic: "eye", tone: "green", t: "الظهور والمشاركة", val: privDoc.pub ? "عامة" : "بالرمز", on: "tsGo('visibility')" }), "البطولة")}
+    spRow({ ic: "share", tone: "green", t: "المشاركة", val: `<span dir="ltr">${escapeHTML(privDoc.id)}</span>`, on: "tsGo('visibility')" }), "البطولة")}
 ${spSec(
     spRow({ ic: "users", tone: "blue", t: "المتسابقين", val: names.length, on: "tsGo('players')" }) +
     spRow({ ic: "grid", tone: "teal", t: "النظام والقرعة", val: tsFmtText(!!privDoc.double, gNow), on: "tsGo('format')" }) +
@@ -686,10 +709,7 @@ ${spSec(
 ${spButton("احفظ", "tsSavePoints()", "primary")}` };
     }
 
-    if (p === "visibility") return { title: "الظهور والمشاركة", html: `
-${spSec(
-    spPick("عامة", !!privDoc.pub, "tsSetPub(true)", `<span class="sp-ic t-green">${ic("globe")}</span>`, "تطلع للكل في «بطولات عامة»") +
-    spPick("بالرمز بس", !privDoc.pub, "tsSetPub(false)", `<span class="sp-ic t-gray">${ic("lock")}</span>`, "يشوفها اللي عنده الرمز أو الرابط"), "مين يشوفها")}
+    if (p === "visibility") return { title: "المشاركة", html: `
 ${spSec(
     spRow({ ic: "key", tone: "blue", t: "الرمز", val: `<span dir="ltr">${escapeHTML(privDoc.id)}</span>`, on: "tsCopyCode()" }) +
     spRow({ ic: "share", tone: "teal", t: "شارك رابط البطولة", on: "privShare()" }), "المشاركة", "النتايج يدخلها المنظم بس.")}` };
