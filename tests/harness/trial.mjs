@@ -17,7 +17,7 @@ try {
     host.removeAllListeners("dialog");
     const dialogs = [];
     host.on("dialog", d => { dialogs.push(d.message()); d.type() === "prompt" ? d.accept(NAMES) : d.accept(); });
-    const openTools = async () => { await until(() => host.evaluate(() => !!document.querySelector('#homeShort [data-k="admin"]')), 10000); await host.evaluate(() => { if (activeModalId !== "hmToolsModal") hmTools("admin"); }); await sleep(350); };
+    const openTools = async () => { await until(() => host.evaluate(() => !!document.querySelector('#homeHero [data-k="admin"]')), 10000); await host.evaluate(() => { if (activeModalId !== "hmToolsModal") hmTools("admin"); }); await sleep(350); };
     await openTools();
     check("admin sees trial button", await until(() => host.evaluate(() => { const b = document.getElementById("trialBtn"); return b && b.offsetParent !== null && /تجريبية/.test(b.textContent); }), 10000));
     check("bcId normal before trial", await host.evaluate(() => bcId(1) === "round_1"));
