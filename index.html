@@ -126,19 +126,18 @@
 
 <div id="home" class="section active">
 <div id="trialBanner"></div>
-<!-- الرئيسية للكل (16 ديسمبر 2026، js/home.js) -->
+<!-- الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، js/home.js) -->
 <div id="homeHero"></div>
-<div id="liveMatchesBarHome"></div>
-<div id="homeMine"></div>
-<div id="homeSeason"></div>
+<div id="homeFeature"></div>
+<div id="homeGrid"></div>
 <div id="homeOpen"></div>
-<div id="homeResults"></div>
-<section id="homeOfficial" class="hm-sec hm-off" style="display:none;">
-<div class="hm-h"><h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> البطولة الرسمية</h3><button type="button" onclick="hmOpenOfficial()">الترتيب والمواجهات<svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button></div>
+<div id="homeSeason"></div>
+<!-- البطولة الرسمية وشريط البث: مخفية في الرئيسية (لها أيقونة «الرسمية» و«المباشر»)، والكود يرسمها عادي -->
+<div id="liveMatchesBarHome" style="display:none;"></div>
+<section id="homeOfficial" style="display:none;">
 <div id="leagueSummaryBox" class="league-quick-summary"></div>
 <div id="homeUpcoming"></div>
 </section>
-<div id="homeHow"></div>
 <div id="adminControls" class="admin-controls-box" style="display:none;">
 <h4><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> أدوات التحكم بالدوري (خاص بالمسؤول)</h4>
 <div class="admin-btn-group">
@@ -265,6 +264,14 @@
 </div>
 
 <!-- مودال الإعدادات -->
+<!-- صفحات الرئيسية (المباشر، بطولاتي، النتائج، طريقة اللعب) js/home.js -->
+<div id="homeModal" class="modal-overlay sp-modal">
+<div class="modal-content sp-shell">
+<div class="sp-bar"></div>
+<div id="homeModalBody" class="sp-body"></div>
+</div>
+</div>
+
 <div id="settingsModal" class="modal-overlay sp-modal">
 <div class="modal-content sp-shell">
 <div class="sp-bar"></div>

@@ -189,7 +189,7 @@ function initLiveMatches() {
         }).join("|");
         if (sig !== liveMatchesSig) {
             liveMatchesSig = sig;
-            bcDeferPage("matches", () => { renderMatches(); renderLiveBars(); if (typeof pbBcRefresh === "function") pbBcRefresh(); });
+            bcDeferPage("matches", () => { renderMatches(); renderLiveBars(); if (typeof pbBcRefresh === "function") pbBcRefresh(); if (typeof renderHomeSoon === "function") renderHomeSoon(); });
         }
         if (openLiveId) { renderLiveScreen(); bcSyncAudio(); }
         if (bcDeepLink && next[bcDeepLink] && !openLiveId) {
