@@ -390,7 +390,7 @@ await ok("ptour: owner enters scores", ctx.p1.doc(PT).set({ matches: [{ p1: "أ"
 await no("ptour: other user enters scores", ctx.p2.doc(PT).set({ matches: [{ p1: "أ", p2: "ب", s1: "9", s2: "0", round: 1 }], updatedAt: TS() }, { merge: true }));
 await no("ptour: guest enters scores", ctx.guest.doc(PT).set({ matches: [], updatedAt: TS() }, { merge: true }));
 await no("ptour: owner transfers it", ctx.p1.doc(PT).set({ ownerUid: "u_p2" }, { merge: true }));
-await no("ptour: owner changes the players after the draw", ctx.p1.doc(PT).set({ playersList: ["أ", "ب"] }, { merge: true }));
+await ok("ptour: owner changes the players (settings, 16 Dec 2026)", ctx.p1.doc(PT).set({ playersList: ["أ", "ب"] }, { merge: true }));
 await no("ptour: other user deletes", ctx.p2.doc(PT).delete());
 await ok("ptour: owner deletes", ctx.p1.doc(PT).delete());
 
@@ -464,8 +464,8 @@ await ok("ptour groups: owner creates with 2 groups", ctx.p1.doc(GT).set(ptData(
 await no("ptour groups: more than 8 groups", ctx.p1.doc("privateTournaments/GRPS2346").set(ptData({ groups: Array.from({ length: 9 }, (_, i) => ({ n: "g" + i, p: ["x"] })) })));
 await no("ptour groups: groups not a list", ctx.p1.doc("privateTournaments/GRPS2347").set(ptData({ groups: "x" })));
 await ok("ptour groups: owner enters a score (groups unchanged)", ctx.p1.doc(GT).set({ matches: [{ p1: "أ", p2: "ب", s1: "2", s2: "0", round: 1, g: 0 }], updatedAt: TS() }, { merge: true }));
-await no("ptour groups: owner changes the groups after the draw", ctx.p1.doc(GT).set({ groups: [{ n: "أ", p: ["ج"] }, { n: "ب", p: ["أ"] }] }, { merge: true }));
-await no("ptour groups: owner removes the groups", ctx.p1.doc(GT).set({ groups: DEL() }, { merge: true }));
+await ok("ptour groups: owner redraws the groups (settings)", ctx.p1.doc(GT).set({ groups: [{ n: "أ", p: ["ج"] }, { n: "ب", p: ["أ"] }] }, { merge: true }));
+await ok("ptour groups: owner removes the groups (redraw as one league)", ctx.p1.doc(GT).set({ groups: DEL() }, { merge: true }));
 
 /* ===== الأدوار الإقصائية في البطولة الخاصة (8 نوفمبر 2026) ===== */
 const KT = "privateTournaments/KNOK2345";
@@ -510,6 +510,27 @@ await ok("rx: admin writes the summary", ctx.admin.doc("room/main/liveRx/round_2
 await ok("rx: guest reads the summary", ctx.guest.doc("room/main/liveRx/round_2").get());
 await no("rx: viewer writes a recording", ctx.fan.doc("liveSecrets/rec_1").set({ x: 1 }));
 await no("rx: viewer reads recordings list", ctx.fan.doc("liveSecrets/_recs").get());
+
+/* ===== تخصيص البطولة الخاصة وحذف الحساب (16 ديسمبر 2026) ===== */
+const CT = "privateTournaments/CUST2345";
+const cust = { desc: "الجائزة عشاء", emoji: "🏆", color: "red", pts: { w: 3, d: 1, l: 0 }, pub: true, status: "open" };
+await ok("ptour custom: owner creates with customization", ctx.p1.doc(CT).set(ptData(cust)));
+await ok("ptour custom: owner sets 2-1-0 points", ctx.p1.doc(CT).set({ pts: { w: 2, d: 1, l: 0 }, updatedAt: TS() }, { merge: true }));
+await no("ptour custom: points with extra key", ctx.p1.doc(CT).set({ pts: { w: 2, d: 1, l: 0, x: 1 } }, { merge: true }));
+await no("ptour custom: zero points for a win", ctx.p1.doc(CT).set({ pts: { w: 0, d: 0, l: 0 } }, { merge: true }));
+await no("ptour custom: points above 10", ctx.p1.doc(CT).set({ pts: { w: 99, d: 1, l: 0 } }, { merge: true }));
+await no("ptour custom: description too long", ctx.p1.doc(CT).set({ desc: "x".repeat(201) }, { merge: true }));
+await no("ptour custom: bad status", ctx.p1.doc(CT).set({ status: "hacked" }, { merge: true }));
+await no("ptour custom: pub not bool", ctx.p1.doc(CT).set({ pub: "yes" }, { merge: true }));
+await ok("ptour custom: owner ends the tournament", ctx.p1.doc(CT).set({ status: "ended", updatedAt: TS() }, { merge: true }));
+await no("ptour custom: other user changes the settings", ctx.p2.doc(CT).set({ name: "مخترقة" }, { merge: true }));
+await ok("ptour custom: guest lists public tournaments", ctx.guest.collection("privateTournaments").where("pub", "==", true).get());
+await ok("ptour custom: owner makes it private", ctx.p1.doc(CT).set({ pub: false, updatedAt: TS() }, { merge: true }));
+await ok("ptour custom: owner deletes", ctx.p1.doc(CT).delete());
+await ok("account delete: user deletes own contact", ctx.p1.doc("contacts/u_p1").delete());
+await no("account delete: user deletes someone else's contact", ctx.p1.doc("contacts/u_p2").delete());
+await no("account delete: user deletes someone else's profile", ctx.p1.doc("users/u_p2").delete());
+await ok("account delete: user deletes own profile", ctx.p1.doc("users/u_p1").delete());
 
 await env.cleanup();
 if (failed) { console.log(failed + " failed"); process.exit(1); }

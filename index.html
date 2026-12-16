@@ -28,6 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Tajawal:wght@500;700;800;900&display=swap">
 <script src="js/core.js"></script>
+<script src="js/prefs.js"></script>
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/room.css">
 <link rel="stylesheet" href="css/design.css">
@@ -261,7 +262,7 @@
 <div id="settingsModal" class="modal-overlay">
 <div class="modal-content">
 <div class="modal-header">
-<h3><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> الإعدادات والحساب</h3>
+<h3><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> الإعدادات</h3>
 <button class="modal-back-btn" onclick="goBackModal()"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg> رجوع</button>
 </div>
 <div id="settingsModalBody"></div>
@@ -326,9 +327,36 @@
 <option value="4">4 مجموعات</option>
 </select>
 </section>
+<section class="tn-cf-sec">
+<div class="tn-cf-h"><i>5</i> النقاط: فوز · تعادل · خسارة</div>
+<div class="tn-cf-opts three" role="radiogroup" aria-label="نظام النقاط">
+<button type="button" class="tn-cf-opt" data-pt="3-1-0" role="radio" onclick="tnPick('tnPts','3-1-0')"><b dir="ltr">3 · 1 · 0</b></button>
+<button type="button" class="tn-cf-opt" data-pt="2-1-0" role="radio" onclick="tnPick('tnPts','2-1-0')"><b dir="ltr">2 · 1 · 0</b></button>
+<button type="button" class="tn-cf-opt" data-pt="3-0-0" role="radio" onclick="tnPick('tnPts','3-0-0')"><b dir="ltr">3 · 0 · 0</b></button>
+</div>
+<select id="tnPts" class="tn-cf-native" onchange="tnFormSync()" aria-hidden="true" tabindex="-1">
+<option value="3-1-0">3-1-0</option><option value="2-1-0">2-1-0</option><option value="3-0-0">3-0-0</option>
+</select>
+</section>
+<section class="tn-cf-sec">
+<label class="tn-cf-h" for="tnDesc"><i>6</i> وصف البطولة</label>
+<textarea id="tnDesc" rows="2" maxlength="200" placeholder="الجائزة، المكان، أو أي شي يهم المتسابقين"></textarea>
+<div class="tn-cf-pub"><span><b>بطولة عامة</b></span><button type="button" id="tnPubSw" class="st-sw" role="switch" aria-checked="false" aria-label="بطولة عامة" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><i></i></button></div>
+</section>
 <div id="tnSummary" class="tn-cf-sum"></div>
 <button type="button" id="tnCreateBtn" onclick="tnCreatePrivate()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> إنشاء البطولة</button>
 </div>
+</div>
+</div>
+
+<!-- إعدادات البطولة الخاصة (16 ديسمبر 2026، js/tournaments.js privOpenSettings) -->
+<div id="tnSetModal" class="modal-overlay">
+<div class="modal-content">
+<div class="modal-header">
+<h3><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> إعدادات البطولة</h3>
+<button class="modal-back-btn" onclick="goBackModal()"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg> رجوع</button>
+</div>
+<div id="tnSetBody"></div>
 </div>
 </div>
 

@@ -36,6 +36,7 @@ async function enableNotifications() {
 const notifSeen = {};
 function notify(title, body, tag, url, force) {
     if (!notifOn()) return;
+    if (typeof prefNotifAllowed === "function" && !prefNotifAllowed(tag)) return;
     if (tag && notifSeen[tag] && !force) return;
     if (tag) notifSeen[tag] = 1;
     const opt = { body: body, tag: tag || undefined, icon: "logo.png", badge: "logo.png", lang: "ar", dir: "rtl", data: { url: url || "/" }, vibrate: [120, 60, 120] };

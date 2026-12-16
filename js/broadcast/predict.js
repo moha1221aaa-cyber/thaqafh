@@ -104,6 +104,7 @@ function prChanged() {
         if (openLiveId && liveMatchesCache[openLiveId]) { liveLastSig = ""; renderLiveScreen(); prPanelPaint(); }
         if (typeof renderPredictions === "function") { try { renderPredictions(); } catch (e) {} }
         if (typeof renderRankingUI === "function") { try { renderRankingUI(); } catch (e) {} }
+        if (typeof acRefreshSoon === "function") acRefreshSoon();
     }, 60);
 }
 

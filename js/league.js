@@ -117,8 +117,10 @@ openModal("viewProfileModal");
 }
 
 /* الحساب بس (بدون رسم): البث يحتاج الترتيب حتى لو رسم الجدول متأجل (bcDeferPage) */
-function tableStats(ps, ms) {
+function tableStats(ps, ms, pt) {
 ps = ps || players; ms = ms || matches;
+/* نظام النقاط: البطولة الخاصة تقدر تغيّره (16 ديسمبر 2026)، والافتراضي 3 للفوز و 1 للتعادل */
+const PW = pt && pt.w != null ? Number(pt.w) : 3, PD = pt && pt.d != null ? Number(pt.d) : 1, PL = pt && pt.l != null ? Number(pt.l) : 0;
 ps.forEach(p => { p.w = 0; p.d = 0; p.l = 0; p.gf = 0; p.ga = 0; p.pts = 0; });
 
 ms.forEach(m => {
@@ -130,9 +132,9 @@ if(isNaN(a) || isNaN(b)) return;
 m.p1.gf += a; m.p1.ga += b;
 m.p2.gf += b; m.p2.ga += a;
 
-if(a > b) { m.p1.w++; m.p1.pts += 3; m.p2.l++; }
-else if(a < b) { m.p2.w++; m.p2.pts += 3; m.p1.l++; }
-else { m.p1.d++; m.p2.d++; m.p1.pts += 1; m.p2.pts += 1; }
+if(a > b) { m.p1.w++; m.p1.pts += PW; m.p2.l++; m.p2.pts += PL; }
+else if(a < b) { m.p2.w++; m.p2.pts += PW; m.p1.l++; m.p1.pts += PL; }
+else { m.p1.d++; m.p2.d++; m.p1.pts += PD; m.p2.pts += PD; }
 });
 
 ps.sort((a,b) => b.pts - a.pts || ((b.gf-b.ga) - (a.gf-a.ga)) || b.gf - a.gf);
@@ -162,7 +164,7 @@ function table() {
 tableStats();
 renderLeagueSummary();
 let ctx = tCtx();
-if(ctx.players !== players) tableStats(ctx.players, ctx.matches);
+if(ctx.players !== players) tableStats(ctx.players, ctx.matches, ctx.pts);
 let box = document.getElementById("standingsBox");
 if(!box) return;
 box.innerHTML = "";
@@ -510,6 +512,7 @@ if(sectionId === 'majlis') {
 }
 if(sectionId === 'tournaments') renderTournamentsPage();
 if(sectionId === 'season' && typeof seasonRefresh === "function") seasonRefresh();
+if(sectionId === 'accountTab' && typeof renderFullAccountPage === "function") renderFullAccountPage();
 document.body.classList.toggle('room-tab', sectionId === 'majlis');
 document.documentElement.style.setProperty('--hdr-h', document.getElementById('mainHeader').offsetHeight + 'px');
 window.scrollTo(0, 0);

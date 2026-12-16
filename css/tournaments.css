@@ -284,3 +284,58 @@
 .tn-cf-sum.bad, .tn-cf-sum.bad .ic{ color: var(--danger); }
 .tn-cform #tnCreateBtn{ margin-top: 2px; border-radius: var(--r-lg); font-size: 15px; }
 @media (prefers-reduced-motion: reduce){ .tn-cf-opt{ transition: none; } }
+
+/* ===== تخصيص البطولة الخاصة (16 ديسمبر 2026) ===== */
+.tn-cf-opts.three{ grid-template-columns: repeat(3, 1fr); }
+.tn-cf-opts.three .tn-cf-opt b{ font-variant-numeric: tabular-nums; }
+.tn-cf-pub{ display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.tn-cf-pub span{ flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.tn-cf-pub b{ font-size: 13.5px; }
+.tn-cf-pub small{ font-size: 11.5px; color: var(--text-3); }
+#tnDetail .tn-phead{ border-bottom: 2px solid color-mix(in srgb, var(--tnc, var(--brand)) 55%, transparent); }
+.tn-banner{ display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.tn-desc{ margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.7; background: var(--surface); border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--tnc, var(--brand)); border-radius: 12px; padding: 10px 12px; }
+.tn-chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.tn-chips span{ display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-2);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.tn-chips .ic{ width: 13px; height: 13px; color: var(--tnc, var(--brand)); }
+.tn-champ{ display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 14px;
+  background: linear-gradient(135deg, var(--gold-soft), rgba(245,158,11,.06)); border: 1px solid rgba(245,197,66,.35); color: var(--text); }
+.tn-champ > .ic{ width: 22px; height: 22px; color: var(--gold); flex: none; }
+.tn-champ span{ flex: 1; }
+.tn-champ b{ color: var(--gold); }
+.tn-champ button{ width: auto; flex: none; padding: 6px 12px !important; font-size: 12px; background: var(--surface-3) !important; box-shadow: none !important; }
+
+/* صفحة الإعدادات */
+.ts-preview{ display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; color: var(--text);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tnc) 28%, var(--surface-2)), var(--surface-2)); border: 1px solid color-mix(in srgb, var(--tnc) 40%, transparent); }
+.ts-logo{ width: 52px; height: 52px; flex: none; border-radius: 15px; display: grid; place-items: center; font-size: 28px; background: color-mix(in srgb, var(--tnc) 30%, var(--surface)); }
+.ts-preview > span:last-child{ display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ts-preview b{ font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-preview small{ font-size: 12px; color: var(--text-2); }
+.ts-form{ padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.ts-lbl{ display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.ts-lbl input, .ts-lbl textarea{ width: 100%; max-width: none; }
+.ts-emojis{ display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.ts-emojis button{ aspect-ratio: 1; padding: 0 !important; font-size: 20px; border-radius: 12px !important; background: var(--surface-3) !important;
+  box-shadow: none !important; border: 2px solid transparent !important; }
+.ts-emojis button.on{ border-color: var(--tnc) !important; background: color-mix(in srgb, var(--tnc) 22%, var(--surface-3)) !important; }
+.ts-pts{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ts-pts label{ display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-3); text-align: center; }
+.ts-pts input{ text-align: center; font-weight: 800; font-size: 16px; width: 100%; }
+.ts-save{ width: 100%; margin-top: 10px; background: var(--tnc) !important; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.ts-save .ic{ width: 17px; height: 17px; }
+.ts-player .st-ic{ font-weight: 800; font-size: 14px; }
+.ts-mini{ width: 34px; height: 34px; flex: none; padding: 0 !important; border-radius: 10px !important; background: var(--surface-3) !important;
+  box-shadow: none !important; color: var(--text-2) !important; display: grid; place-items: center; }
+.ts-mini .ic{ width: 15px; height: 15px; }
+.ts-mini.danger{ color: #f87171 !important; background: rgba(239,68,68,.12) !important; }
+.st-seg button:disabled{ opacity: .35; }
+.ts-emojis{ grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.ts-emojis button{ min-width: 0 !important; width: 100%; height: auto; }
+.ts-lbl input, .ts-lbl textarea, .ts-pts input{ box-sizing: border-box; min-width: 0; margin: 0; }
+@media (max-width: 380px){ .ts-emojis{ grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.mj-form .st-sw{ margin: 0 !important; background: var(--surface-3) !important; }
+.mj-form .st-sw.on{ background: var(--brand) !important; }
+#tnPubSw.on{ background: var(--brand) !important; border-color: transparent !important; }

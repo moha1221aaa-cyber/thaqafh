@@ -145,6 +145,7 @@ function rxListen(d) {
 }
 /* يطيّر الإيموجيات (بالكثير 12 بالدفعة، موزعة على ثانيتين) */
 function rxBurst(b, skipUid) {
+    if (typeof prefGet === "function" && !prefGet("rx")) return;   /* الإعدادات: إيموجيات الجمهور مقفلة */
     const list = [];
     Object.keys(b || {}).forEach(uid => {
         if (uid === skipUid) return;

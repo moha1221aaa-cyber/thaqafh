@@ -84,7 +84,7 @@ try {
     check("created: owner, 4 unique players (dup removed), double round robin = 12 matches", pt && pt.ownerUid === "u_p1" && pt.playersList.length === 4 && pt.matches.length === 12, pt && [pt.playersList, pt.matches.length]);
     const code = [...db.docs.keys()].find(k => /^privateTournaments\//.test(k)).split("/")[1];
     check("code is 8 chars without confusing letters", /^[A-HJ-NP-Z2-9]{8}$/.test(code), code);
-    check("opens straight into the tournament (title + code + standings)", await until(() => p1.evaluate(c => document.querySelector(".tn-ptitle b") && document.querySelector(".tn-ptitle b").textContent === "بطولة الشلة" && document.querySelector(".tn-code").textContent === c && document.querySelectorAll("#standingsBox tbody tr").length === 4, code), 5000));
+    check("opens straight into the tournament (title + code + standings)", await until(() => p1.evaluate(c => document.querySelector(".tn-ptitle b") && /بطولة الشلة$/.test(document.querySelector(".tn-ptitle b").textContent) && document.querySelector(".tn-code").textContent === c && document.querySelectorAll("#standingsBox tbody tr").length === 4, code), 5000));
     await p1.click('#tnSub button[data-k="matches"]');
     check("owner can enter scores", await p1.evaluate(() => { const i = document.querySelector("#upcoming .match input"); return !!i && !i.disabled; }));
     await p1.evaluate(() => { const a = document.querySelectorAll("#upcoming .match input"); a[0].value = "3"; a[0].dispatchEvent(new Event("change")); a[1].value = "1"; a[1].dispatchEvent(new Event("change")); });

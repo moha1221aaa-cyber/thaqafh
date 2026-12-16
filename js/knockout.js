@@ -87,7 +87,7 @@ async function koStart() {
     if (ctx.players.length < 3) return alert("لازم 3 متسابقين على الأقل");
     const left = ctx.matches.filter(m => m.s1 === "" || m.s2 === "" || m.s1 == null || m.s2 == null).length;
     if (left && !await uiConfirm(`باقي ${left} مواجهة ما انلعبت في ${ctx.groups ? "دور المجموعات" : "الدوري"}، والمتأهلين يتحددون من الترتيب الحالي. نكمل؟`)) return;
-    tableStats(ctx.players, ctx.matches);
+    tableStats(ctx.players, ctx.matches, ctx.pts);
     let ko;
     const groups = ctx.groups && ctx.groups.length > 1 ? ctx.groups : null;
     if (groups) {

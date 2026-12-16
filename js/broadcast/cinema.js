@@ -92,7 +92,7 @@ function cineGraph() {
     /* ليمتر ناعم عشان ما يطلع أي صوت عالي فجأة */
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.3;
-    const master = c.createGain(); master.gain.value = 0.9;
+    const master = c.createGain(); master.gain.value = 0.9 * (typeof prefGet === "function" ? prefGet("sfx") / 100 : 1);
     comp.connect(master); master.connect(c.destination);
     /* duck: المؤثرات تنخفض في جوال المتسابق ومايكه مفتوح (cineDuckTick) */
     const duck = c.createGain(); duck.connect(comp);
