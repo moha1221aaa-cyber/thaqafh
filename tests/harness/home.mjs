@@ -53,7 +53,13 @@ try {
   const herrs = []; host.on("pageerror", e => herrs.push(String(e)));
   check("admin card: 4 buttons incl. tools + videos", !!await until(() => host.evaluate(() => document.querySelectorAll("#homeHero .hx-act").length === 4 && !!document.querySelector('#homeHero [data-k="admin"]') && !!document.querySelector('#homeHero [data-k="videos"]')), 8000));
   check("admin tools hidden until opened", await host.evaluate(() => document.getElementById("rehearsalBtn").offsetParent === null));
+  await host.evaluate(() => { for (const k of Object.keys(liveMatchesCache)) delete liveMatchesCache[k]; renderHome(); });
+  check("live card stays when nothing is live", /ما فيه بث الحين/.test(await txt(host, "homeFeature")));
+  check("action labels not truncated", await host.evaluate(() => [...document.querySelectorAll("#homeHero .hx-act span")].every(s => s.scrollWidth <= s.clientWidth + 1)));
   await shot(host, "home-host");
+  await host.click("#homeFeature .hx-feat.idle");
+  check("idle live card opens the live page", !!await until(() => host.evaluate(() => activeModalId === "homeModal"), 4000));
+  await host.evaluate(() => spClose("homeModal")); await sleep(400);
   await host.click('#homeHero [data-k="admin"]');
   check("admin tools open in a window", !!await until(() => host.evaluate(() => activeModalId === "hmToolsModal" && document.getElementById("rehearsalBtn").offsetParent !== null && document.getElementById("hmToolsVideos").style.display === "none"), 4000));
   await shot(host, "home-tools");

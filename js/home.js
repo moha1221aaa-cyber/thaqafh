@@ -104,7 +104,11 @@ ${hmActsHTML()}
 /* ===== البث المباشر (يطلع بس لو فيه بث) ===== */
 function hmFeatureHTML() {
     const lives = hmLives();
-    if (!lives.length) return "";
+    if (!lives.length) return `
+<button type="button" class="hx-feat idle" onclick="hmPage('live')">
+<span class="hx-feat-k"><i class="dot"></i> البث المباشر</span>
+<span class="hx-feat-row"><span class="hx-feat-ic">${ic("mic")}</span><span class="hx-feat-b"><b>ما فيه بث الحين</b><small>أول ما يبدأ بث أي بطولة يطلع هنا</small></span>${ic("chevron-left")}</span>
+</button>`;
     const { id, d } = lives[0];
     const more = lives.length > 1 ? `<button type="button" class="hx-feat-more" onclick="hmPage('live')">${lives.length} بث شغال ${ic("chevron-left")}</button>` : "";
     return `
