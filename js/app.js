@@ -14,6 +14,10 @@ let adminTimer = null;
 
 let currentUser = null;
 let currentUserDocData = null;
+/* 16 ديسمبر 2026 (محمد: "أحيان أدخل المنصة يطلع تسجيل دخول"): Firebase يرجّع الحساب بعد ما تتحمّل مكتبته،
+   وقبلها الصفحة كانت ترسم الضيف. thq:in يتذكر إن الجهاز مسجّل، فلين يرد Firebase (أو 8 ث) نعرض انتظار بدل نموذج الدخول */
+let authReady = false;
+function authPending() { if (authReady || currentUser) return false; try { return localStorage.getItem("thq:in") === "1"; } catch (e) { return false; } }
 
 let playerLinks = {};
 let leagueTrial = null;   /* league/current.trial لو المسابقة التجريبية شغالة */
@@ -48,8 +52,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById("debugText").textContent = "تم الاتصال بـ Firebase بنجاح";
 
+        setTimeout(() => { if (!authReady) { authReady = true; renderFullAccountPage(); if (typeof renderHomeSoon === "function") renderHomeSoon(); } }, 8000);
         firebaseAuth.onAuthStateChanged(user => {
             currentUser = user;
+            authReady = true;
+            try { if (user) localStorage.setItem("thq:in", "1"); else localStorage.removeItem("thq:in"); } catch (e) {}
             if (user) {
                 isAdmin = (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
                 if (isAdmin) setTimeout(() => { if (typeof recResume === "function") recResume(); }, 6000);   /* تسجيل بث باقي في الجهاز (record.js) */

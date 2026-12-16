@@ -50,6 +50,10 @@ try {
   check("card opens the tournament", !!await until(() => fan.evaluate(() => typeof tn !== "undefined" && tn.open && tn.mode === "public"), 5000));
   const guest = await device(browser, db, "guest", { live: "none" });
   check("guest bar: brand + login", !!await until(async () => /سجال النخبة/.test(await txt(guest, "homeHero")) && /دخول/.test(await txt(guest, "homeHero")), 6000));
+  check("no tagline on the guest card", !/المعرفة سجال/.test(await txt(guest, "homeHero")));
+  check("signed-in device waits instead of showing login", await guest.evaluate(() => { authReady = false; localStorage.setItem("thq:in", "1"); renderHome(); renderFullAccountPage();
+    const ok = !!document.querySelector("#homeHero .hx-wait") && !/دخول/.test(document.getElementById("homeHero").innerText) && !!document.querySelector("#fullAccountView .auth-wait");
+    authReady = true; localStorage.removeItem("thq:in"); renderHome(); renderFullAccountPage(); return ok; }));
   await guest.click('#homeHero .hx-btn.pri');
   check("guest «حساب جديد» goes to sign in", !!await until(() => guest.evaluate(() => document.getElementById("accountTab").classList.contains("active")), 4000));
   await shot(guest, "home-guest");

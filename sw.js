@@ -2,7 +2,7 @@
    - يخزن الصفحة الرئيسية والشعار مؤقتاً ليفتح الموقع بسرعة حتى مع نت ضعيف.
    - لا يخزن بيانات الدوري نفسها (النتائج، الشات، الغرفة)، فهذي دائماً تجي محدثة من الإنترنت.
    - رقم الإصدار CACHE_NAME: لازم يتغيّر مع كل تحديث كبير للموقع حتى يحمّل الأجهزة النسخة الجديدة. */
-const CACHE_NAME = "thaqafah-shell-v28";
+const CACHE_NAME = "thaqafah-shell-v29";
 /* أصوات البث (audio/*.mp3) في مخزن لحالها، تنقرا منه أول (بدون نت)، وما ينمسح مع تحديث الموقع.
    لو تغيّر ملف صوت بنفس الاسم: غيّر الرقم هنا وفي AUDIO_CACHE حق cinema.js */
 const AUDIO_CACHE = "thaqafah-audio-v1";
@@ -57,6 +57,34 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  /* 16 ديسمبر 2026 (فتح أسرع): ملفات js و css اللي فيها ?v=<commit> ما تتغيّر أبد (كل نشر رقم جديد)،
+     فتنقرا من الجوال أول بدون نت، وتنزل مرة وحدة بس */
+  if (/\.(js|css)$/.test(url.pathname) && url.searchParams.has("v")) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((hit) => hit || fetch(req).then((res) => {
+          if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});
+          return res;
+        }))
+      )
+    );
+    return;
+  }
+  /* الصفحة نفسها: من النت أول، ولو تأخر أكثر من 3 ث (نت ضعيف) تفتح النسخة المحفوظة على طول */
+  if (req.mode === "navigate") {
+    const net = fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {}); }
+      return res;
+    });
+    event.respondWith(new Promise((resolve) => {
+      let done = false;
+      const fall = () => caches.match(req).then((c) => c || caches.match("/")).then((c) => { if (c && !done) { done = true; resolve(c); } });
+      const t = setTimeout(fall, 3000);
+      net.then((res) => { clearTimeout(t); if (!done) { done = true; resolve(res); } })
+        .catch(() => { clearTimeout(t); caches.match(req).then((c) => c || caches.match("/index.html")).then((c) => { if (!done) { done = true; resolve(c || Response.error()); } }); });
+    }));
+    return;
+  }
   /* شبكة أولاً مع رجوع للنسخة المخزنة عند انقطاع النت (يضمن تحديثات الدوري الفورية) */
   event.respondWith(
     fetch(req)

@@ -203,3 +203,15 @@
 .hx-feat:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { .hx-feat-k .dot { animation: none; } }
 .pf-still .hx-feat-k .dot { animation: none; }
+
+/* انتظار رجوع تسجيل الدخول (authPending في app.js): بدل ما يطلع نموذج الدخول لحظة */
+.hx-wait .hx-sk, .hx-wait i.hx-sk { display: block; background: color-mix(in srgb, var(--line, #2a3157) 70%, transparent); border-radius: 10px; animation: hxSk 1.1s ease-in-out infinite alternate; }
+.hx-wait .hx-av.hx-sk { border-radius: 50%; }
+.hx-wait i.l1 { width: 55%; height: 18px; margin-bottom: 8px; }
+.hx-wait i.l2 { width: 38%; height: 13px; }
+.hx-wait .hx-me-top { padding-bottom: 18px; }
+.auth-wait { display: flex; justify-content: center; gap: 8px; padding: 80px 0; }
+.auth-wait span { width: 10px; height: 10px; border-radius: 50%; background: var(--brand, #3b6cff); animation: hxSk .7s ease-in-out infinite alternate; }
+.auth-wait span:nth-child(2) { animation-delay: .2s; } .auth-wait span:nth-child(3) { animation-delay: .4s; }
+@keyframes hxSk { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hx-wait .hx-sk, .auth-wait span { animation: none; } }

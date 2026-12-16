@@ -86,11 +86,14 @@ function hmActsHTML() {
     return `<div class="hx-acts" style="--n:${L.length}">${L.join("")}</div>`;
 }
 function hmHeroHTML() {
+    /* المسجّل قبل ولسه تسجيل دخوله ما رجع: بطاقة انتظار بدل «حساب جديد / دخول» */
+    if (!currentUser && typeof authPending === "function" && authPending()) return `
+<section class="hx-me hx-wait" aria-busy="true"><div class="hx-me-top"><span class="hx-av hx-sk"></span><span class="hx-me-b"><i class="hx-sk l1"></i><i class="hx-sk l2"></i></span></div></section>`;
     if (!currentUser) return `
 <section class="hx-me guest">
 <div class="hx-me-top">
 <img src="media/brand/logo.svg" alt="" class="hx-av sq">
-<span class="hx-me-b"><b>سجال النخبة</b><small>المعرفة سجال، والنخبة تحسم</small></span>
+<span class="hx-me-b"><b>سجال النخبة</b></span>
 </div>
 <div class="hx-me-cta">
 <button type="button" class="hx-btn pri" onclick="hmLogin()">${ic("user-plus")} حساب جديد</button>

@@ -169,6 +169,11 @@ function renderFullAccountPage() {
     const container = document.getElementById("fullAccountView");
     if (!container) return;
     /* الضيف: ما نعيد الرسم لو نفس النموذج معروض (عشان اللي يكتبه ما ينمسح) */
+    /* المسجّل قبل: لين يرجع تسجيل دخوله نعرض انتظار بدل نموذج الدخول (كان يطلع لحظة كأنه طالع من حسابه) */
+    if (!currentUser && typeof authPending === "function" && authPending()) {
+        if (container.dataset.mode !== "wait") { container.dataset.mode = "wait"; container.innerHTML = `<div class="auth-wait" aria-busy="true"><span></span><span></span><span></span></div>`; }
+        return;
+    }
     if (!currentUser) {
         const mode = "guest-" + acAuthMode;
         if (container.dataset.mode === mode && container.querySelector(".ac-guest")) return;
@@ -468,7 +473,7 @@ ${spSec(
 ${spSec(spRow({ ic: "shield", tone: "green", t: "سياسة الخصوصية", on: "stGo('info','privacy')" }))}` };
 
     if (p === "about") return { title: "عن المنصة", html: `
-<div class="sp-about"><img src="logo.png" alt=""><b>سجال النخبة</b><span>المعرفة سجال، والنخبة تحسم</span>${ver ? `<small dir="ltr">${escapeHTML(ver)}</small>` : ""}</div>
+<div class="sp-about"><img src="logo.png" alt=""><b>سجال النخبة</b>${ver ? `<small dir="ltr">${escapeHTML(ver)}</small>` : ""}</div>
 ${spSec(
     spRow({ ic: "rocket", tone: "purple", t: "ما الجديد", on: "stGo('info','whatsNew')" }) +
     spRow({ ic: "book", tone: "blue", t: "طريقة اللعب", on: "stGo('info','howToPlay')" }) +
