@@ -1,8 +1,7 @@
 /* الصفحة الرئيسية (إعادة تصميم 16 ديسمبر 2026: بطاقتك، المميز، الأقسام الأربعة، الاختصارات، تنتظر متسابقين، الموسم؛ وأدوات المنظم والفيديوهات في #hmToolsModal)
    الأصل: الصفحة الرئيسية للكل بشكل تطبيقات الألعاب (16 ديسمبر 2026، محمد: "نظمها مثل تطبيقات الألعاب، أيقونات وأقسام وأزرار، مو كلها في نفس الصفحة")
-   الرئيسية قصيرة: شريط اللاعب (#homeHero) ← البطاقة المميزة (#homeFeature: البث المباشر، أو مواجهتك الجاية، أو بطولة تنتظر، أو نظّم)
-   ← شبكة أيقونات (#homeGrid) كل وحدة تفتح صفحتها (#homeModal بصفحات spages) أو تبويبها ← تنتظر متسابقين (#homeOpen، صف يتمرر) ← الموسم (#homeSeason).
-   البطولة الرسمية (#homeOfficial) مخفية في الرئيسية ولها أيقونة. البيانات من pbAll و liveMatchesCache بدون قراءات زيادة. */
+   الحين: بطاقتك (#homeHero) ← مواجهاتك الجاية (#homeNext) ← تنتظر متسابقين (#homeOpen) ← آخر النتائج (#homeResults) ← الموسم (#homeSeason).
+   البث ما يطلع في الرئيسية أبد (16 ديسمبر 2026، محمد: "البث داخل البطولة بس"): زر البث داخل صفحة البطولة (pubtn.js pb-bc). البيانات من pbAll بدون قراءات زيادة. */
 let hmT = 0;
 const HM_M = "homeModal";
 function renderHomeSoon() { clearTimeout(hmT); hmT = setTimeout(renderHome, 80); }
@@ -13,7 +12,6 @@ function hmCreate() { if (!currentUser) return hmLogin(); hmGoPublic(true); }
 function hmLogin() { hmLeave(() => showTab(null, "accountTab")); }
 function hmOpenOfficial() { showTab(null, "tournaments"); setTimeout(() => tnOpenOfficial("elite"), 60); }
 function hmOpenT(id) { hmLeave(() => pbOpen(id)); }
-function hmWatch(id) { hmLeave(() => openLiveScreen(id)); }
 
 /* أنا في البطولة: مسجّل فيها، أو اسمي مربوط بحسابي بعد القرعة، أو منظمها */
 function hmIn(t, uid) { return !!uid && (t.ownerUid === uid || pbIn(t, uid) || Object.keys(t.uids || {}).some(n => t.uids[n] === uid)); }
@@ -33,16 +31,6 @@ function hmNextMatch(t, uid) {
     return null;
 }
 /* البثوث الشغالة (بدون البث الخاص) */
-function hmLives() {
-    if (typeof liveMatchesCache === "undefined" || typeof isLiveActive !== "function") return [];
-    return Object.keys(liveMatchesCache).filter(id => id !== "__replay" && !(typeof bcIsReh === "function" && bcIsReh(id)) && isLiveActive(liveMatchesCache[id]))
-        .map(id => ({ id, d: liveMatchesCache[id] })).sort((a, b) => (a.d.status === "live" ? 0 : 1) - (b.d.status === "live" ? 0 : 1));
-}
-function hmLiveSub(d) {
-    const o = typeof bcCur === "function" ? bcCur(d) : null;
-    return d.status === "scheduled" ? "يبدأ الساعة " + escapeHTML(bcTimeLabel(d.startAt || 0))
-        : o && bcInMatch(d) ? `${escapeHTML(o.p1)} <bdi dir="ltr">${d.s2 || 0} - ${d.s1 || 0}</bdi> ${escapeHTML(o.p2)}` : "على الهواء";
-}
 function hmOpenList() {
     const uid = currentUser ? currentUser.uid : "";
     return pbAll.filter(t => t.phase === "reg" && t.entries.length < t.max && !hmIn(t, uid))
@@ -102,22 +90,6 @@ ${hmActsHTML()}
 }
 
 /* ===== البث المباشر (يطلع بس لو فيه بث) ===== */
-function hmFeatureHTML() {
-    const lives = hmLives();
-    if (!lives.length) return `
-<button type="button" class="hx-feat idle" onclick="hmPage('live')">
-<span class="hx-feat-k"><i class="dot"></i> البث المباشر</span>
-<span class="hx-feat-row"><span class="hx-feat-ic">${ic("mic")}</span><span class="hx-feat-b"><b>ما فيه بث الحين</b><small>أول ما يبدأ بث أي بطولة يطلع هنا</small></span>${ic("chevron-left")}</span>
-</button>`;
-    const { id, d } = lives[0];
-    const more = lives.length > 1 ? `<button type="button" class="hx-feat-more" onclick="hmPage('live')">${lives.length} بث شغال ${ic("chevron-left")}</button>` : "";
-    return `
-<button type="button" class="hx-feat live" onclick="hmWatch(${jsArg(id)})">
-<span class="hx-feat-k"><i class="dot"></i> ${d.status === "scheduled" ? "بث قريب" : "مباشر الحين"}</span>
-<span class="hx-feat-row"><span class="hx-feat-ic">${ic("mic")}</span><span class="hx-feat-b"><b>${escapeHTML(bcRoundTitle(d))}</b><small>${hmLiveSub(d)}</small></span><span class="hx-feat-go">استمع</span></span>
-</button>${more}`;
-}
-
 /* ===== أقسام المحتوى ===== */
 function hmSec(icn, title, body, more) {
     return `<section class="hm-sec"><div class="hm-h"><h3>${ic(icn)} ${title}</h3>${more ? `<button type="button" onclick="${more}">الكل${ic("chevron-left")}</button>` : ""}</div>${body}</section>`;
@@ -127,7 +99,7 @@ function hmNextHTML() {
     const uid = currentUser ? currentUser.uid : "";
     const rows = uid ? hmMine().map(t => ({ t, nx: hmNextMatch(t, uid) })).filter(x => x.nx) : [];
     if (rows.length) return hmSec("zap", "مواجهاتك الجاية", `<div class="hm-list">${rows.slice(0, 3).map(({ t, nx }) => `<button type="button" class="hm-li" style="--c:${pbColor(t)}" onclick="hmOpenT(${jsArg(t.id)})"><span class="hm-li-ic">${ic("zap")}</span><span class="hm-li-b"><b>أنت ضد ${escapeHTML(nx.op)}</b><small>${escapeHTML(t.emoji)} ${escapeHTML(t.name)} · ${escapeHTML(nx.label)}</small></span><em>افتح</em></button>`).join("")}</div>`, rows.length > 3 ? "hmPage('mine')" : "");
-    if (!hmOpenList().length && !hmLives().length) return `<button type="button" class="hx-start" onclick="hmCreate()"><span class="hx-start-ic">${ic("trophy")}</span><span class="hm-li-b"><b>ابدأ أول بطولة</b><small>دوري أو كأس، وادعُ ربعك يتسجلون</small></span>${ic("chevron-left")}</button>`;
+    if (!hmOpenList().length) return `<button type="button" class="hx-start" onclick="hmCreate()"><span class="hx-start-ic">${ic("trophy")}</span><span class="hm-li-b"><b>ابدأ أول بطولة</b><small>دوري أو كأس، وادعُ ربعك يتسجلون</small></span>${ic("chevron-left")}</button>`;
     return "";
 }
 function hmResultsHTML() {
@@ -200,11 +172,6 @@ function hmResults(limit) {
 }
 function hmEmpty(i, t, s, btn, on) { return `<div class="pf-card pf-empty">${ic(i)}<b>${t}</b><span>${s}</span>${btn ? `<button type="button" onclick="${on}">${btn}</button>` : ""}</div>`; }
 function hmPageRender(p) {
-    if (p === "live") {
-        const L = hmLives();
-        return { title: "المباشر", html: L.length ? `<div class="hm-list">${L.map(({ id, d }) => `<button type="button" class="hm-li live" onclick="hmWatch(${jsArg(id)})"><span class="hm-li-ic">${ic("mic")}</span><span class="hm-li-b"><b>${escapeHTML(bcRoundTitle(d))}</b><small>${hmLiveSub(d)}</small></span><em>${d.status === "scheduled" ? "ادخل" : "استمع"}</em></button>`).join("")}</div>`
-            : hmEmpty("mic", "ما فيه بث الحين", "لما يبدأ بث أي بطولة يطلع هنا") };
-    }
     if (p === "mine") {
         const uid = currentUser ? currentUser.uid : "";
         const act = hmMine(), done = uid ? pbAll.filter(t => t.phase === "ended" && hmIn(t, uid)).slice(0, 10) : [];
@@ -226,7 +193,6 @@ function renderHome() {
     if (typeof pbListen === "function") pbListen();
     const put = (id, html) => { const el = document.getElementById(id); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
     put("homeHero", hmHeroHTML());
-    put("homeFeature", hmFeatureHTML());
     put("homeNext", hmNextHTML());
     put("homeResults", hmResultsHTML());
     put("homeOpen", hmOpenHTML());

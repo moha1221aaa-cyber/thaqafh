@@ -23,7 +23,12 @@ try {
   const errs = []; fan.on("pageerror", e => errs.push(String(e)));
   check("your card: name + 3 stats spread across", !!await until(async () => /مشاهد/.test(await txt(fan, "homeHero")) && await fan.evaluate(() => document.querySelectorAll("#homeHero .hx-st").length === 3), 6000));
   check("name is not cut off on a narrow phone with big font", await fan.evaluate(() => { const b = document.querySelector(".hx-me-b b"); return b.scrollWidth <= b.clientWidth + 1 && b.clientWidth > 60; }));
-  check("live broadcast card", /بث قريب|مباشر/.test(await txt(fan, "homeFeature")));
+  check("no broadcast on the home page (inside the tournament only)", await fan.evaluate(() => !document.getElementById("homeFeature") && !/مباشر الحين|بث قريب|استمع/.test(document.getElementById("home").innerText)));
+  await fan.evaluate(() => { liveMatchesCache.round_pLIVECCCC = { status: "live", pub: "LIVECCCC", pubName: "دوري الأحد", hostUid: "u_x", round: "2", order: [{ p1: "مشاهد", p2: "سارة" }], cur: 0, scene: "opening", s1: 0, s2: 0, updatedAt: bcNow(), hostSeen: bcNow() }; renderHome(); pbOpen("LIVECCCC"); });
+  check("a tournament broadcast still stays off the home page", await fan.evaluate(() => !/مباشر الحين|البث مباشر|استمع/.test(document.getElementById("home").innerText)));
+  const okBc = !!await until(() => fan.evaluate(() => !!document.querySelector(".pb-bc.on")), 5000);
+  check("broadcast button inside its tournament", okBc);
+  await fan.evaluate(() => showTab(null, "home")); await sleep(500);
   check("no duplicate of the bottom tabs or «how to play» on home", await fan.evaluate(() => { const t = document.getElementById("home").innerText; return !/طريقة اللعب/.test(t) && !document.querySelector("#home .hx-mode, #home .hx-sc"); }));
   check("viewer card buttons: organize + mine (no admin tools)", await fan.evaluate(() => document.querySelectorAll("#homeHero .hx-act").length === 2 && !!document.querySelector('#homeHero [data-k="new"]') && (document.querySelector('#homeHero [data-k="mine"] em') || {}).textContent === "1" && !document.querySelector('#homeHero [data-k="admin"]')));
   check("no admin tools / videos / trial banner on a viewer's home", await fan.evaluate(() => !document.getElementById("home").contains(document.getElementById("adminControls")) && !document.getElementById("home").contains(document.getElementById("trialBanner"))));
@@ -53,13 +58,8 @@ try {
   const herrs = []; host.on("pageerror", e => herrs.push(String(e)));
   check("admin card: 4 buttons incl. tools + videos", !!await until(() => host.evaluate(() => document.querySelectorAll("#homeHero .hx-act").length === 4 && !!document.querySelector('#homeHero [data-k="admin"]') && !!document.querySelector('#homeHero [data-k="videos"]')), 8000));
   check("admin tools hidden until opened", await host.evaluate(() => document.getElementById("rehearsalBtn").offsetParent === null));
-  await host.evaluate(() => { for (const k of Object.keys(liveMatchesCache)) delete liveMatchesCache[k]; renderHome(); });
-  check("live card stays when nothing is live", /ما فيه بث الحين/.test(await txt(host, "homeFeature")));
   check("action labels not truncated", await host.evaluate(() => [...document.querySelectorAll("#homeHero .hx-act span")].every(s => s.scrollWidth <= s.clientWidth + 1)));
   await shot(host, "home-host");
-  await host.click("#homeFeature .hx-feat.idle");
-  check("idle live card opens the live page", !!await until(() => host.evaluate(() => activeModalId === "homeModal"), 4000));
-  await host.evaluate(() => spClose("homeModal")); await sleep(400);
   await host.click('#homeHero [data-k="admin"]');
   check("admin tools open in a window", !!await until(() => host.evaluate(() => activeModalId === "hmToolsModal" && document.getElementById("rehearsalBtn").offsetParent !== null && document.getElementById("hmToolsVideos").style.display === "none"), 4000));
   await shot(host, "home-tools");
