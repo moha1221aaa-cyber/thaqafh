@@ -18,20 +18,13 @@ let file = fileInput.files[0];
 if(!title) return alert("يرجى كتابة عنوان للفيديو");
 if(!file) return alert("يرجى اختيار ملف فيديو للرفع");
 
-let formData = new FormData();
-formData.append('file', file);
-formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
 if(progressDiv) {
 progressDiv.style.display = "block";
 progressDiv.textContent = "جاري رفع الفيديو عبر Cloudinary...";
 }
 
-fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`, {
-method: 'POST',
-body: formData
-})
-.then(res => res.json())
+cldUpload(file, "video")
 .then(data => {
 if(data.secure_url) {
 return firebaseDB.collection("videos").add({

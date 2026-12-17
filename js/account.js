@@ -622,18 +622,10 @@ function handleProfilePhotoUpload(event) {
 let file = event.target.files[0];
 if(!file || !currentUser) return;
 
-let formData = new FormData();
-formData.append('file', file);
-formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
 document.getElementById("firebaseStatus").style.display = "block";
 document.getElementById("firebaseStatus").textContent = "جاري رفع الصورة الشخصية...";
 
-fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
-method: 'POST',
-body: formData
-})
-.then(res => res.json())
+cldUpload(file, "avatar")
 .then(data => {
 document.getElementById("firebaseStatus").style.display = "none";
 if(data.secure_url) {

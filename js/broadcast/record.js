@@ -175,12 +175,7 @@ async function recUpload(rid) {
     REC_UP[rid] = (async () => {
         const x = await recLocal("get", rid);
         if (!x) return;
-        const fd = new FormData();
-        fd.append("file", x.audio, "bc_" + rid + (/mp4/.test(x.meta.mime) ? ".m4a" : ".webm"));
-        fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-        const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`, { method: "POST", body: fd });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.secure_url) throw new Error((j.error && j.error.message) || ("رفع الصوت " + r.status));
+        const j = await cldUpload(x.audio, "rec", "bc_" + rid + (/mp4/.test(x.meta.mime) ? ".m4a" : ".webm"));
         const enc = await recGzipB64(x.tl);
         const parts = [];
         for (let i = 0; i < enc.b64.length; i += REC_CHUNK) parts.push(enc.b64.slice(i, i + REC_CHUNK));
