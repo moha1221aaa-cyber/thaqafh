@@ -238,12 +238,17 @@ service cloud.firestore {
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 60))
         && (!('updatedAt' in predKeys()) || request.resource.data.updatedAt == request.time);
     }
+    // 17 ديسمبر 2026: ما ينحفظ توقع لمواجهة نتيجتها انسجلت (مفتاحها في league/predRes.k، يكتبه المنظم مع النتيجة)
+    function predOpen() {
+      let rp = /databases/$(database)/documents/league/predRes;
+      return !exists(rp) || !('k' in get(rp).data) || !(request.resource.data.matchId in get(rp).data.k);
+    }
     match /predictions/{pid} {
       allow read: if true;
-      allow create: if signedIn() && predOk(pid)
+      allow create: if signedIn() && predOk(pid) && predOpen()
         && pid.matches(request.auth.uid + '_.+')
         && !('userEmail' in request.resource.data);
-      allow update: if signedIn() && predOk(pid)
+      allow update: if signedIn() && predOk(pid) && predOpen()
         && pid.matches(request.auth.uid + '_.+')
         && !('userEmail' in changedKeys());
       allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);

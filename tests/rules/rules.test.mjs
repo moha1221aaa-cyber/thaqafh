@@ -288,6 +288,12 @@ await no("pred: value 3", PD(ctx.fan).set(pbase({ g4: 3, t4: TS() }), { merge: t
 await no("pred: doc id not matching the match", ctx.fan.doc("predictions/u_fan_other").set(pbase({ w: 1, tw: TS() })));
 await no("pred: fake updatedAt", PD(ctx.fan).set(pbase({ w: 1, tw: TS(), updatedAt: new Date(0) }), { merge: true }));
 await no("pred: guest", ctx.guest.doc("predictions/x_r2_سعد_فهد").set({ userId: "x", matchId: "r2_سعد_فهد", w: 1, tw: TS() }));
+/* 17 ديسمبر 2026: بعد ما تنسجل النتيجة (league/predRes.k) ما ينحفظ توقع جديد ولا تعديل */
+await seed("league/predRes", { k: { "r2_سعد_فهد": { sw: null, lk: { w: Date.now() } } } });
+await no("pred: change after the result", PD(ctx.fan).set(pbase({ w: 1, tw: TS() }), { merge: true }));
+await no("pred: new after the result", ctx.p1.doc("predictions/u_p1_r2_سعد_فهد").set({ userId: "u_p1", matchId: "r2_سعد_فهد", w: 1, tw: TS(), updatedAt: TS() }));
+await ok("pred: another match still open", ctx.p1.doc("predictions/u_p1_r3_سعد_فهد").set({ userId: "u_p1", matchId: "r3_سعد_فهد", w: 1, tw: TS(), updatedAt: TS() }));
+await ok("pred: owner can still delete after the result", PD(ctx.fan).delete());
 await no("pred board: viewer writes the season board", ctx.fan.doc("league/predBoard").set({ u: { u_fan: { n: "x", p: 999, c: 9, a: 9 } } }));
 await ok("pred board: admin writes", ctx.admin.doc("league/predBoard").set({ u: {}, k: [], at: TS() }));
 await no("pred res: viewer writes the lock times", ctx.fan.doc("league/predRes").set({ k: {} }));

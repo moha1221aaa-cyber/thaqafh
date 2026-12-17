@@ -185,6 +185,7 @@ function prCanPick(d, k) {
 }
 function prSave(key, k, v) {
     if (!currentUser || !key || !(v === 0 || v === 1 || v === 2)) return Promise.resolve(false);
+    if (PR.res && PR.res.k && PR.res.k[key]) { roomToast("انسجلت نتيجة المواجهة، والتوقع انقفل", "alert"); return Promise.resolve(false); }   /* القواعد ترفضه بعد (predOpen) */
     const cur = PR.mine[key] || {};
     if (cur[k] === v) return Promise.resolve(true);   /* نفس الاختيار: ما نكتب (وقته يبقى) */
     const name = String((typeof currentUserDocData !== "undefined" && currentUserDocData && currentUserDocData.name) || currentUser.displayName || "مشاهد").slice(0, 60);
