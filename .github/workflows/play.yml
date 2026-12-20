@@ -19,8 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check secret
         run: |
-          if [ ${#ANDROID_KEY_PASS} -lt 12 ]; then
-            echo "::error::حط سر ANDROID_KEY_PASS في Settings > Secrets and variables > Actions (12 حرف أو أكثر)"; exit 1; fi
+          if [ ${#ANDROID_KEY_PASS} -lt 16 ]; then
+            echo "::error::حط سر ANDROID_KEY_PASS في Settings > Secrets and variables > Actions (16 حرف أو أكثر: المفتاح ينحفظ في مستودع عام ومحمي بها)"; exit 1; fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Create upload key (first time only)

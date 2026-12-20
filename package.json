@@ -1,8 +1,5 @@
 {
   "name": "masro7-league",
   "version": "1.0.0",
-  "private": true,
-  "dependencies": {
-    "agora-token": "^2.0.3"
-  }
+  "private": true
 }

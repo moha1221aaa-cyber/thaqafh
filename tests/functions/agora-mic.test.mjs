@@ -1,6 +1,6 @@
 /* functions/agora-token.js: صلاحية المايك في البث لأصحاب الأدوار بس (ثغرة المايك، 16 ديسمبر 2026) */
-import { check, done } from "./helpers.mjs";
-import { micAllowed, liveSpeaker } from "../../functions/agora-token.js";
+import { check, done, fakeCaches } from "./helpers.mjs";
+import { micAllowed, liveSpeaker, onRequest } from "../../functions/agora-token.js";
 import { ADMIN_EMAIL } from "../../lib/admin.js";
 
 const DOCS = {
@@ -27,6 +27,20 @@ check("rehearsal: organizer only", !(await micAllowed(U("u_a"), "thaqafah_live_r
 check("broadcast that does not exist: no mic", !(await micAllowed(U("u_a"), ch("nope"), read)));
 check("old shared live channel: listen only", !(await micAllowed(U("u_a"), "thaqafah_live_round", read)));
 check("voice room unchanged (signed-in can talk)", await micAllowed(U("u_x"), "thaqafah_main_room", read));
-check("database error: does not cut contestants off", await micAllowed(U("u_x"), ch("2"), async () => { throw new Error("x"); }));
+const down = async () => { throw new Error("x"); };
+check("database error: a stranger gets no mic", !(await micAllowed(U("u_x"), ch("2"), down)));
+check("database error: an approved contestant keeps the mic", await micAllowed(U("u_a"), ch("2"), down));
+check("database error: approval is per broadcast", !(await micAllowed(U("u_a"), ch("pabcd1234"), down)));
+await micAllowed(U("u_guest"), ch("2"), async k => (k === "2" ? { order: DOCS["2"].order } : null));
+check("removed mic guest loses the remembered approval", !(await micAllowed(U("u_guest"), ch("2"), down)));
 check("liveSpeaker ignores empty doc", !liveSpeaker(null, "u_a") && !liveSpeaker({}, "u_a"));
+/* حد الطلبات: 30 بالدقيقة لكل جهاز، والجهاز الثاني ما يتأثر (فحص 20 ديسمبر 2026) */
+fakeCaches();
+const env = { AGORA_APP_CERTIFICATE: "0123456789abcdef0123456789abcdef" };
+const call = ip => onRequest({ env, request: new Request("https://x.test/agora-token?channel=thaqafah_main_room", { headers: { "CF-Connecting-IP": ip } }) });
+const codes = [];
+for (let i = 0; i < 31; i++) codes.push((await call("1.1.1.1")).status);
+check("token: first 30 requests from one device pass", codes.slice(0, 30).every(c => c === 200));
+check("token: request 31 in the same minute is limited (429)", codes[30] === 429);
+check("token: another device is not affected", (await call("2.2.2.2")).status === 200);
 done();

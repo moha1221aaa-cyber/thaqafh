@@ -89,19 +89,43 @@ export function liveSpeaker(d, uid) {
   return order.some(o => o && (o.uid1 === uid || o.uid2 === uid ||
     (Array.isArray(o.t1) && o.t1.indexOf(uid) !== -1) || (Array.isArray(o.t2) && o.t2.indexOf(uid) !== -1)));
 }
+/* فحص 20 ديسمبر 2026: لو Firestore ما رد كان أي مسجّل ياخذ مايك (وحصة القراءات المجانية ممكن أحد يخلّصها بطلبات كثيرة).
+   الحين لو ما رد: المايك بس للي انوافق له قبل في نفس البث خلال آخر ساعتين، فالمتسابق ما ينقطع والغريب ما ياخذ مايك */
+const APPROVED = new Map();
+const APPROVED_MS = 2 * 3600 * 1000;
 export async function micAllowed(user, channel, readDoc) {
   if (!user) return false;
   if (isAdminUser(user)) return true;
   if (channel === "thaqafah_live_rehearsal") return false;
   const m = /^thaqafah_live_round_([a-z0-9]{1,24})$/.exec(channel);
   if (!m) return channel === "thaqafah_main_room";   /* thaqafah_live_round القديمة بدون معرّف: استماع */
+  const ak = m[1] + "|" + user.uid;
   try {
     const rd = readDoc || liveDocFor;
     /* الذاكرة القصيرة للموافقة بس: لو قال لا نقرا من جديد، عشان ضيف المايك ياخذ صلاحيته لحظة ما يعطيه المقدم */
-    return liveSpeaker(await rd(m[1]), user.uid) || liveSpeaker(await rd(m[1], true), user.uid);
+    const ok = liveSpeaker(await rd(m[1]), user.uid) || liveSpeaker(await rd(m[1], true), user.uid);
+    if (ok) {
+      APPROVED.set(ak, Date.now());
+      if (APPROVED.size > 500) APPROVED.delete(APPROVED.keys().next().value);
+    } else APPROVED.delete(ak);
+    return ok;
   } catch (e) {
-    return true;   /* Firestore ما رد: ما نقطع صوت المتسابقين وسط البث (نفس السلوك القديم) */
+    const at = APPROVED.get(ak);
+    return !!at && Date.now() - at < APPROVED_MS;
   }
+}
+
+/* حد الطلبات (فحص 20 ديسمبر 2026): كل طلب ممكن يقرا وثيقة البث، فحد لكل جهاز (IP) بالدقيقة. الجوال يحفظ التوكن 20 دقيقة فالاستخدام العادي قليل */
+const TOKEN_PER_MIN = 30;
+async function overLimit(request, url) {
+  if (typeof caches === "undefined") return false;
+  const ip = request.headers.get("CF-Connecting-IP") || "x";
+  const key = new Request(url.origin + "/agora-rl/" + encodeURIComponent(ip) + "/" + Math.floor(Date.now() / 60000));
+  const hit = await caches.default.match(key);
+  const n = hit ? Number(await hit.text()) || 0 : 0;
+  if (n >= TOKEN_PER_MIN) return true;
+  await caches.default.put(key, new Response(String(n + 1), { headers: { "Cache-Control": "max-age=70" } }));
+  return false;
 }
 
 export async function onRequest(context) {
@@ -117,6 +141,7 @@ export async function onRequest(context) {
   if (!appCertificate) return json(500, { error: "متغير AGORA_APP_CERTIFICATE غير مضاف في Cloudflare" });
   if (!HEX32.test(appId)) return json(500, { error: "إعداد AGORA_APP_ID غير صحيح" });
   if (!HEX32.test(appCertificate)) return json(500, { error: "إعداد AGORA_APP_CERTIFICATE غير صحيح" });
+  if (await overLimit(context.request, url).catch(() => false)) return json(429, { error: "كثرت الطلبات، جرّب بعد دقيقة" });
 
   try {
     /* المسجّل دخول (توكن Firebase سليم) ياخذ صلاحية المايك، والضيف استماع بس */
